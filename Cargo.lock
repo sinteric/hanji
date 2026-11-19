@@ -51,12 +51,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc7bb162ec39d46ab1ca8c77bf72e890535becd1751bb45f64c597edb4c8c6b3"
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+
+[[package]]
 name = "alloc-stdlib"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e76a019e91224d279006ff972f1e984179a6e9feb050adba6ce8274aef23195"
 dependencies = [
- "alloc-no-stdlib",
+ "alloc-no-stdlib 2.0.4",
 ]
 
 [[package]]
@@ -66,7 +72,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "83b5535c25712f8ba509f2e9f134581e080ff8b6699f3fbf12bfda95d82fcb36"
 dependencies = [
  "bitreader",
- "brotli-decompressor",
+ "brotli-decompressor 5.0.3",
  "byteorder",
  "crc32fast",
  "encoding_rs",
@@ -310,8 +316,17 @@ version = "5.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a32acac15fe1967bc3986b2a6347dffc965602354ea6f450ad07e8bfd253583"
 dependencies = [
- "alloc-no-stdlib",
+ "alloc-no-stdlib 2.0.4",
  "alloc-stdlib",
+]
+
+[[package]]
+name = "brotli-decompressor"
+version = "6.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+dependencies = [
+ "alloc-no-stdlib 3.0.0",
 ]
 
 [[package]]
@@ -364,6 +379,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495"
 
 [[package]]
+name = "bytes"
+version = "1.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
+
+[[package]]
 name = "cbc"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -384,9 +405,9 @@ dependencies = [
 
 [[package]]
 name = "cfb"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f13298d9178622b7916ec5d01d470425c04273c8ed07e87b1c38b34c4f4612b"
+checksum = "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
 dependencies = [
  "fnv",
  "uuid",
@@ -928,6 +949,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
 name = "font-types"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -938,9 +965,9 @@ dependencies = [
 
 [[package]]
 name = "font-types"
-version = "0.12.5"
+version = "0.12.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8eb065f3251655b3c90e22e5e363f310fc5332fb3402e37bbc94752283248f6"
+checksum = "835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d"
 dependencies = [
  "bytemuck",
 ]
@@ -1425,6 +1452,12 @@ name = "imagesize"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "edcd27d72f2f071c64249075f42e205ff93c9a4c5f6c6da53e79ed9f9832c285"
+
+[[package]]
+name = "imagesize"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09e54e57b4c48b40f7aec75635392b12b3421fa26fe8b4332e63138ed278459c"
 
 [[package]]
 name = "imagesize"
@@ -2407,8 +2440,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "046a7d674daf459825b32f5062056d6882db0d2f5a479fbd76ccfc870ac18709"
 dependencies = [
  "bytemuck",
- "font-types 0.12.5",
+ "font-types 0.12.7",
  "once_cell",
+]
+
+[[package]]
+name = "read-fonts"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a39d2f8f681030a7bcbbcf3e8568775ac2393afd51401a2e2133ee89e3953897"
+dependencies = [
+ "bytemuck",
+ "foldhash",
+ "font-types 0.12.7",
+ "once_cell",
+ "smallvec",
+ "yoke",
 ]
 
 [[package]]
@@ -2468,6 +2515,23 @@ dependencies = [
 
 [[package]]
 name = "resvg"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9be183ad6a216aa96f33e4c8033b0988b8b3ea6fd2359d19af5bac4643fd8e81"
+dependencies = [
+ "gif 0.14.2",
+ "image-webp",
+ "log",
+ "pico-args",
+ "rgb",
+ "svgtypes 0.16.1",
+ "tiny-skia 0.12.0",
+ "usvg 0.47.0",
+ "zune-jpeg 0.5.15",
+]
+
+[[package]]
+name = "resvg"
 version = "0.48.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "67e3803f97b999e80cbf7c6ecdd07a8102204d92e1633cf48783720c521196bd"
@@ -2495,8 +2559,8 @@ dependencies = [
 
 [[package]]
 name = "rhwp"
-version = "0.8.7"
-source = "git+https://github.com/sinteric/rhwp?rev=d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924#d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924"
+version = "0.9.2"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
 dependencies = [
  "aes",
  "argon2",
@@ -2506,6 +2570,7 @@ dependencies = [
  "cbc",
  "cfb",
  "chacha20poly1305",
+ "chrono",
  "cipher",
  "codepage",
  "crc32fast",
@@ -2518,6 +2583,7 @@ dependencies = [
  "hmac",
  "image",
  "js-sys",
+ "libc",
  "ml-dsa",
  "ml-kem",
  "paste",
@@ -2526,51 +2592,69 @@ dependencies = [
  "pdf-writer 0.12.1",
  "quick-xml 0.42.0",
  "rand_core 0.10.1",
+ "read-fonts 0.47.0",
+ "resvg 0.47.0",
+ "rhwp-codec-resource",
  "rhwp-contracts",
+ "rhwp-jpeg-encoder",
  "rhwp-ooxml-chart",
  "rhwp-password-crypto",
+ "rhwp-svg2pdf",
+ "rhwp-zune-jpeg",
  "roxmltree 0.21.1",
  "rustybuzz",
  "serde",
  "serde_json",
  "sha1",
  "sha2",
+ "skera",
  "snafu",
  "strum",
- "subsetter",
- "svg2pdf",
  "svgtypes 0.16.1",
  "ttf-parser",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
  "unicode-properties",
  "unicode-segmentation",
  "unicode-width",
  "usvg 0.45.1",
  "wasm-bindgen",
  "web-sys",
+ "wuff",
  "zeroize",
  "zip",
 ]
 
 [[package]]
+name = "rhwp-codec-resource"
+version = "0.1.1"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+
+[[package]]
 name = "rhwp-contracts"
 version = "0.1.0"
-source = "git+https://github.com/sinteric/rhwp?rev=d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924#d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
+name = "rhwp-jpeg-encoder"
+version = "0.7.1-rhwp.1"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+
+[[package]]
 name = "rhwp-ooxml-chart"
-version = "0.1.0"
-source = "git+https://github.com/sinteric/rhwp?rev=d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924#d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924"
+version = "0.1.2"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
 dependencies = [
  "quick-xml 0.42.0",
 ]
 
 [[package]]
 name = "rhwp-password-crypto"
-version = "0.1.0"
-source = "git+https://github.com/sinteric/rhwp?rev=d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924#d2fdbebf32e5182bb7f2e365ed9642bf7f5a9924"
+version = "0.1.1"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -2586,6 +2670,33 @@ dependencies = [
  "sha1",
  "sha2",
  "zip",
+]
+
+[[package]]
+name = "rhwp-svg2pdf"
+version = "0.13.0-rhwp.1"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+dependencies = [
+ "fontdb 0.23.0",
+ "image",
+ "log",
+ "miniz_oxide 0.8.9",
+ "once_cell",
+ "pdf-writer 0.12.1",
+ "resvg 0.45.1",
+ "siphasher",
+ "subsetter",
+ "tiny-skia 0.11.4",
+ "ttf-parser",
+ "usvg 0.45.1",
+]
+
+[[package]]
+name = "rhwp-zune-jpeg"
+version = "0.5.15-rhwp.1"
+source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+dependencies = [
+ "zune-core 0.5.3",
 ]
 
 [[package]]
@@ -2903,6 +3014,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
+name = "skera"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02fa4a4dc04b2d2326e4cfdcf890234a58419d00953e512fbf2823d33965d26b"
+dependencies = [
+ "foldhash",
+ "hashbrown",
+ "read-fonts 0.47.0",
+ "skrifa 0.50.0",
+ "thiserror",
+ "write-fonts 0.56.0",
+]
+
+[[package]]
 name = "skrifa"
 version = "0.42.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2920,6 +3045,19 @@ checksum = "819ab7d62b1d3e72d9d9dea5650bac30424f9111364bb94928dbf5ecad1baa68"
 dependencies = [
  "bytemuck",
  "read-fonts 0.41.0",
+]
+
+[[package]]
+name = "skrifa"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe"
+dependencies = [
+ "bytemuck",
+ "once_cell",
+ "read-fonts 0.47.0",
+ "smallvec",
+ "yoke",
 ]
 
 [[package]]
@@ -2958,7 +3096,7 @@ version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "287f59010008f0d7cf5e3b03196d666c1acc46c8d3e9cf34c28a1a7157601e72"
 dependencies = [
- "heck 0.4.1",
+ "heck 0.5.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -3082,7 +3220,7 @@ dependencies = [
  "kurbo 0.13.1",
  "rustc-hash",
  "skrifa 0.42.1",
- "write-fonts",
+ "write-fonts 0.48.1",
 ]
 
 [[package]]
@@ -3090,25 +3228,6 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
-
-[[package]]
-name = "svg2pdf"
-version = "0.13.0"
-source = "git+https://github.com/edwardkim/svg2pdf?rev=2caeb0a038f9128b79833d803b94c2667565c4da#2caeb0a038f9128b79833d803b94c2667565c4da"
-dependencies = [
- "fontdb 0.23.0",
- "image",
- "log",
- "miniz_oxide 0.8.9",
- "once_cell",
- "pdf-writer 0.12.1",
- "resvg 0.45.1",
- "siphasher",
- "subsetter",
- "tiny-skia 0.11.4",
- "ttf-parser",
- "usvg 0.45.1",
-]
 
 [[package]]
 name = "svgtypes"
@@ -3471,6 +3590,34 @@ dependencies = [
 
 [[package]]
 name = "usvg"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d46cf96c5f498d36b7a9693bc6a7075c0bb9303189d61b2249b0dc3d309c07de"
+dependencies = [
+ "base64 0.22.1",
+ "data-url",
+ "flate2",
+ "fontdb 0.23.0",
+ "imagesize 0.14.0",
+ "kurbo 0.13.1",
+ "log",
+ "pico-args",
+ "roxmltree 0.21.1",
+ "rustybuzz",
+ "simplecss",
+ "siphasher",
+ "strict-num",
+ "svgtypes 0.16.1",
+ "tiny-skia-path 0.12.0",
+ "ttf-parser",
+ "unicode-bidi",
+ "unicode-script",
+ "unicode-vo",
+ "xmlwriter",
+]
+
+[[package]]
+name = "usvg"
 version = "0.48.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "977d0a4abdef933f424a99fe09f95576e089b90aebc6f016a3bc813762493e91"
@@ -3716,10 +3863,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "write-fonts"
+version = "0.56.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "944049531d52f9002812ea9de23ec8aa4e9577a7bee6869a1d0f297c679817ea"
+dependencies = [
+ "font-types 0.12.7",
+ "log",
+ "read-fonts 0.47.0",
+]
+
+[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "wuff"
+version = "0.2.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6a992b57b3d1ee972b2e3fd9225e44793104d49818836dd812d5459187712dd"
+dependencies = [
+ "brotli-decompressor 6.4.2",
+ "bytes",
+ "flate2",
+]
 
 [[package]]
 name = "xmlwriter"
