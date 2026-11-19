@@ -9,5 +9,5 @@ description = "Re-opens every hwpx export of the corpus test with rhwp (§9 vali
 [workspace]
 
 [dependencies]
-rhwp = { git = "https://github.com/edwardkim/rhwp", rev = "680111ec7bea2fe11110de18c3676ba5a1cf7847", default-features = false }
-zip = { version = "8", default-features = false, features = ["deflate"] }
+rhwp = { git = "https://github.com/sinteric/rhwp", rev = "de097d21301e8d53d6d8703241292ff0a60ab228", default-features = false }
+zip = { version = "9.0.4", default-features = false, features = ["deflate"] }

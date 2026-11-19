@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Bump rhwp from sinteric/rhwp `d2fdbebf` (0.8.7) to sinteric/rhwp main
+  `de097d2` (0.9.2, sinteric/rhwp#9: upstream edwardkim/rhwp `c5208776a`
+  plus the fork patches). The HWPX preview opens documents through `DocumentCore`,
+  because rhwp since 0.9.1 builds `wasm_api` only with its `wasm-api`
+  feature. rhwp now vendors its svg2pdf fork, so the workspace
+  `[patch.crates-io]` entry for it is gone. `hanji-hwpx/validate` now pins
+  the same sinteric/rhwp revision (it pinned upstream edwardkim/rhwp
+  `680111ec`) and zip 9.0.4.
 - Give a node added to a pptx SmartArt graphic its sibling's look
   (DESIGN.md §5.3 Diagrams): its point copies the sibling's `dgm:prSet`
   `custT` and `dgm:spPr` fill, and its text is one run per paragraph with
