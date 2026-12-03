@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r8-pictures-A-1",
+  "decision": "pictures",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r8-pictures-A-1.md",
+  "prompt_chars": 6948,
+  "seed_chars": 866,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r8-pictures-B-1",
+  "decision": "pictures",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r8-pictures-B-1.md",
+  "prompt_chars": 6874,
+  "seed_chars": 792,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r8-pictures-A-2",
+  "decision": "pictures",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r8-pictures-A-2.md",
+  "prompt_chars": 6891,
+  "seed_chars": 882,
+  "n_tasks": 8,
+  "tasks": [
+   "press2-q1",
+   "press2-w",
+   "press2-e1",
+   "press2-e2",
+   "press2-e3",
+   "press2-e4",
+   "press2-e5",
+   "press2-r"
+  ]
+ },
+ {
+  "unit_id": "r8-pictures-B-2",
+  "decision": "pictures",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r8-pictures-B-2.md",
+  "prompt_chars": 6832,
+  "seed_chars": 823,
+  "n_tasks": 8,
+  "tasks": [
+   "press2-q1",
+   "press2-w",
+   "press2-e1",
+   "press2-e2",
+   "press2-e3",
+   "press2-e4",
+   "press2-e5",
+   "press2-r"
+  ]
+ },
+ {
+  "unit_id": "r8-pictures-A-3",
+  "decision": "pictures",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r8-pictures-A-3.md",
+  "prompt_chars": 6854,
+  "seed_chars": 969,
+  "n_tasks": 8,
+  "tasks": [
+   "launch3-q1",
+   "launch3-w",
+   "launch3-e1",
+   "launch3-e2",
+   "launch3-e3",
+   "launch3-e4",
+   "launch3-e5",
+   "launch3-r"
+  ]
+ },
+ {
+  "unit_id": "r8-pictures-B-3",
+  "decision": "pictures",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r8-pictures-B-3.md",
+  "prompt_chars": 6713,
+  "seed_chars": 828,
+  "n_tasks": 8,
+  "tasks": [
+   "launch3-q1",
+   "launch3-w",
+   "launch3-e1",
+   "launch3-e2",
+   "launch3-e3",
+   "launch3-e4",
+   "launch3-e5",
+   "launch3-r"
+  ]
+ }
+]

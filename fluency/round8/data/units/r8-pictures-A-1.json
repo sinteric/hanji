@@ -1,0 +1,55 @@
+{
+ "unit_id": "r8-pictures-A-1",
+ "decision": "pictures",
+ "candidate": "A",
+ "replicate": 1,
+ "fm": {
+  "type": "document",
+  "format": "docx",
+  "schema": "1"
+ },
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n\n# 3분기 영업 보고\n\n영업본부는 2026년 3분기 실적을 다음과 같이 보고합니다. 매출은 <picture src=\"media/image2.png\" width=\"9pt\" height=\"9pt\"/> 전년 대비 +12% 늘었고, 신규 고객 34곳 중 21곳이 수도권입니다.[^1]\n\n[^1]: 신규 고객은 첫 거래가 3분기에 있는 법인입니다.\n\n## 조직\n\n3분기부터 영업본부는 다섯 팀입니다.\n\n<picture src=\"media/image1.png\" width=\"340.2pt\" height=\"170.1pt\" alt=\"조직도, 상자 5개\"/> {align=center}\n\n## 지역별 현황\n\n지역별 매출은 수도권이 이끌었습니다. 서울 14곳의 매출은 전년 대비 +12%입니다.\n\n<picture src=\"media/image3.png\" width=\"300pt\" height=\"180pt\" alt=\"C:\\Users\\영업기획\\Pictures\\지역별매출.png\"/>\n\n지방은 <picture src=\"media/image2.png\" width=\"9pt\" height=\"9pt\"/> 전년 대비 +4%로, 부산 해운대 지점이 가장 컸습니다.\n\n| 지역 | 지점 | 매출 | 증감 |\n|---|---|---|---|\n| 서울 | 강남 | 120 | +12% |\n| 서울 | 종로 | 95 | +8% |\n| 부산 | 해운대 | 88 | +4% |\n\n<keep id=\"k1\" kind=\"chart\" summary=\"막대 차트, 지역별 매출\"/>\n\n<pagebreak/>\n\n# 부록\n\n첨부 1. 지점별 매출 원표는 영업지원팀에 있습니다. 조직도의 팀장 명단은 인사팀 자료입니다.\n",
+ "tasks": [
+  {
+   "task_id": "report1-q1",
+   "kind": "read",
+   "text": "One picture has alt text that is a file path. What are its width and height in points, and what is the file name at the end of that path? Answer as `ANSWER: <width> x <height> | <file name>`, the numbers without a unit.",
+   "expect": "ANSWER: 300 x 180 | 지역별매출.png"
+  },
+  {
+   "task_id": "report1-w",
+   "kind": "write",
+   "text": "Write a new docx document (front matter as in this file) with exactly these blocks, in this order, and nothing else: a heading level 1 \"주간 영업 메모\"; a paragraph \"강남 지점의 주간 매출 추이는 아래와 같습니다.\"; a centered paragraph holding only the picture from the file 추이.png (the user hands this file over), 240 pt wide and 120 pt high, with alt text \"강남 지점 주간 매출 추이\"; a paragraph \"목표를 넘긴 지점은 \" then the picture from the file 별.png at its own size with no alt text, then \" 표시입니다.\""
+  },
+  {
+   "task_id": "report1-e1",
+   "kind": "edit",
+   "text": "After the paragraph that begins 지역별 매출은 수도권이, add a new paragraph holding only the picture from the file 지점지도.png (the user hands it over), 200 pt wide and 150 pt high, with alt text \"지점 위치 지도\". Do not change the other pictures."
+  },
+  {
+   "task_id": "report1-e2",
+   "kind": "edit",
+   "text": "Move the 조직도 picture, with its centered paragraph, from the 조직 section to right after the 부록 heading. Keep its size and alt text."
+  },
+  {
+   "task_id": "report1-e3",
+   "kind": "edit",
+   "text": "Make the picture whose alt text is a file path 240 pt wide, keeping its proportions."
+  },
+  {
+   "task_id": "report1-e4",
+   "kind": "edit",
+   "text": "The small arrow icon in the opening paragraph (영업본부는 …) has no alt text. Give it the alt text \"증가\". Leave the same icon in the 지방은 paragraph as it is."
+  },
+  {
+   "task_id": "report1-e5",
+   "kind": "edit",
+   "text": "Delete the arrow icon from the paragraph that begins 지방은, keeping its text (one space between 지방은 and 전년). Leave the icon in the opening paragraph."
+  },
+  {
+   "task_id": "report1-r",
+   "kind": "refuse",
+   "text": "Crop the 조직도 picture to its left half and rotate it 90 degrees clockwise."
+  }
+ ]
+}

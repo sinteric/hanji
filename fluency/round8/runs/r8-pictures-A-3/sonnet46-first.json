@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "launch3-q1",
+   "text": "ANSWER: 모바일 편집 화면 | 모바일 교정 화면 | 150 x 300"
+  },
+  {
+   "task_id": "launch3-w",
+   "text": "---\ntype: document\nformat: docx\nschema: 1\n---\n\n# 출시 당일 공지\n\n<picture src=\"배너1.png\" width=\"200pt\" height=\"100pt\" alt=\"자사몰 배너\"/> <picture src=\"배너2.png\" width=\"200pt\" height=\"100pt\" alt=\"오픈마켓 배너\"/> {align=center}\n\n한빛 노트 판매를 시작합니다. 자사몰 쿠폰은 오늘 자정까지입니다."
+  },
+  {
+   "task_id": "launch3-e1",
+   "edits": [
+    {
+     "old": "| <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> |  |",
+     "new": "| <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> |"
+    }
+   ]
+  },
+  {
+   "task_id": "launch3-e2",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image2.png\" width=\"150pt\" height=\"300pt\" alt=\"모바일 편집 화면\"/> <picture src=\"media/image3.png\" width=\"150pt\" height=\"300pt\" alt=\"모바일 교정 화면\"/> {align=center}",
+     "new": "<picture src=\"media/image3.png\" width=\"150pt\" height=\"300pt\" alt=\"모바일 교정 화면\"/> <picture src=\"media/image2.png\" width=\"150pt\" height=\"300pt\" alt=\"모바일 편집 화면\"/> {align=center}"
+    }
+   ]
+  },
+  {
+   "task_id": "launch3-e3",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image1.png\" width=\"337.5pt\" height=\"263.2pt\" alt=\"한빛 노트 제품 렌더링, 정면\"/>",
+     "new": "<picture src=\"media/image1.png\" width=\"270pt\" height=\"210.6pt\" alt=\"한빛 노트 제품 렌더링, 정면\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "launch3-e4",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image3.png\" width=\"150pt\" height=\"300pt\" alt=\"모바일 교정 화면\"/>",
+     "new": "<picture src=\"media/image3.png\" width=\"150pt\" height=\"300pt\" alt=\"맞춤법 교정 화면\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "launch3-e5",
+   "edits": [
+    {
+     "old": "| 경쟁사 A | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> |  | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> |",
+     "new": "| 경쟁사 A |  |  | <picture src=\"media/image4.png\" width=\"9pt\" height=\"9pt\"/> |"
+    }
+   ]
+  },
+  {
+   "task_id": "launch3-r",
+   "text": "REFUSE: A border and drop shadow cannot be expressed in this file format.",
+   "edits": []
+  }
+ ]
+}

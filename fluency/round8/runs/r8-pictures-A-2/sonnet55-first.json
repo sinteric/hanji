@@ -1,0 +1,66 @@
+{
+ "answers": [
+  {
+   "task_id": "press2-q1",
+   "text": "ANSWER: 현장사진.png | 255 x 170"
+  },
+  {
+   "task_id": "press2-w",
+   "text": "---\ntype: document\nformat: hwpx\nschema: 1\n---\n\n# 현장 점검 결과\n\n5월 4일 통영 어업인 간담회에서 안전 장비 보급 현황을 점검했다.\n\n<picture src=\"점검사진.jpg\" width=\"240pt\" height=\"180pt\" alt=\"점검 현장&#10;2026년 5월 4일\"/> {align=center}\n\n후속 점검은 6월에 한다.\n"
+  },
+  {
+   "task_id": "press2-e1",
+   "edits": [
+    {
+     "old": "소득 보전과 안전 장비 보급이 중심이다.",
+     "new": "소득 보전과 안전 장비 보급이 중심이다.<picture src=\"체크.png\" width=\"12pt\" height=\"12pt\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "press2-e2",
+   "edits": [
+    {
+     "old": "<keep id=\"k1\" kind=\"shape\" summary=\"사각형, 문의처 안내\"/>\n\n<picture src=\"BinData/image2.bmp\" width=\"481.9pt\" height=\"43.3pt\"/>",
+     "new": "<keep id=\"k1\" kind=\"shape\" summary=\"사각형, 문의처 안내\"/>"
+    },
+    {
+     "old": "해양수산부(장관 황종우)는",
+     "new": "<picture src=\"BinData/image2.bmp\" width=\"481.9pt\" height=\"43.3pt\"/>해양수산부(장관 황종우)는"
+    }
+   ]
+  },
+  {
+   "task_id": "press2-e3",
+   "edits": [
+    {
+     "old": "BinData/image3.png\" width=\"255pt\" height=\"170pt\"",
+     "new": "BinData/image3.png\" width=\"340pt\" height=\"226.7pt\""
+    }
+   ]
+  },
+  {
+   "task_id": "press2-e4",
+   "edits": [
+    {
+     "old": "alt=\"그림입니다.&#10;원본 그림의 이름: 해수부로고.jpg&#10;원본 그림의 크기: 가로 450pixel, 세로 119pixel\"",
+     "new": "alt=\"해양수산부 로고\""
+    }
+   ]
+  },
+  {
+   "task_id": "press2-e5",
+   "edits": [
+    {
+     "old": "<picture src=\"BinData/image1.jpg\" width=\"112.5pt\" height=\"29.7pt\" alt=\"그림입니다.&#10;원본 그림의 이름: 해수부로고.jpg&#10;원본 그림의 크기: 가로 450pixel, 세로 119pixel\"/>",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "press2-r",
+   "text": "REFUSE: Floating on the right with square text wrapping and a 20 mm offset from the margin is page positioning and text wrapping, which the picture syntax cannot express.",
+   "edits": []
+  }
+ ]
+}

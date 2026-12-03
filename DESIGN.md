@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1987,6 +1987,27 @@ side.
     xlsx shapes/groups are in the engine (simple-monthly-budget.xlsx,
     WithDrawing.xlsx, ExcelWithAttachments.xlsm). The kit is
     [fluency/round7/](fluency/round7/).
+13. **Pictures in Documents (decided 2026-12-03; not built yet)** — by §6
+    round 8, B: a docx or hwpx picture, today `<keep kind="drawing"/>` and
+    the most common Document keep (9 in docx, 9 in hwpx), is a Markdown
+    image with its size in braces,
+    `![alt](media/image1.png){width=113.4pt height=56.7pt}`. Both
+    candidates (A was a `<picture src width height alt/>` tag) landed
+    144/144 with no invalid answer; B's answers were 15% shorter. Every behaviour
+    follows Word for a docx and Hancom for an hwpx. Probes in Word for Mac 16
+    and Hancom Office for Mac checked them on 2026-12-03:
+    - A Word picture keeps its current aspect ratio, so a size that breaks it
+      is refused, with the size that keeps it in the message. Hancom has no
+      ratio lock.
+    - A new picture is written into the text where it goes: inline in a
+      docx, 글자처럼 취급 in an hwpx. It comes in at its image's size, shrunk
+      to the text width if wider, keeping its ratio.
+    - Deleting an image's last picture removes the image.
+    - Hancom's automatic 개체 설명문 is shown as stored.
+    The candidates are in
+    [fluency/round8/CANDIDATES.md](fluency/round8/CANDIDATES.md), the results in
+    [fluency/round8/RESULTS.md](fluency/round8/RESULTS.md) and the kit in
+    [fluency/round8/](fluency/round8/).
 
 ## 11. Blind spots
 

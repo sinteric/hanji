@@ -17,7 +17,9 @@ its results are in [round4/RESULTS.md](round4/RESULTS.md). Round 5 (Presentation
 [round6/](round6/README.md), with the candidates on real corpus samples in [round6/CANDIDATES.md](round6/CANDIDATES.md)
 and the results in [round6/RESULTS.md](round6/RESULTS.md). Round 7 (inline page/column breaks, xlsx shapes/groups,
 xlsx dataBar conditional formats) is in [round7/](round7/README.md), with the candidates on the corpus samples
-in [round7/CANDIDATES.md](round7/CANDIDATES.md) and the results in [round7/RESULTS.md](round7/RESULTS.md).
+in [round7/CANDIDATES.md](round7/CANDIDATES.md) and the results in [round7/RESULTS.md](round7/RESULTS.md). Round 8 (pictures in docx and hwpx Documents) is in
+[round8/](round8/README.md), with the candidates and the Word and Hancom behaviours they follow in
+[round8/CANDIDATES.md](round8/CANDIDATES.md) and the results in [round8/RESULTS.md](round8/RESULTS.md).
 
 | decision | A | B |
 |---|---|---|

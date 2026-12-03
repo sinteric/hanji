@@ -1,0 +1,66 @@
+{
+ "answers": [
+  {
+   "task_id": "report1-q1",
+   "text": "ANSWER: 300 x 180 | 지역별매출.png"
+  },
+  {
+   "task_id": "report1-w",
+   "text": "---\ntype: document\nformat: docx\nschema: 1\n---\n\n# 주간 영업 메모\n\n강남 지점의 주간 매출 추이는 아래와 같습니다.\n\n![강남 지점 주간 매출 추이](추이.png){width=240pt height=120pt} {align=center}\n\n목표를 넘긴 지점은 ![](별.png) 표시입니다.\n"
+  },
+  {
+   "task_id": "report1-e1",
+   "edits": [
+    {
+     "old": "\n![C:\\Users\\영업기획\\Pictures\\지역별매출.png](media/image3.png){width=300pt height=180pt}\n",
+     "new": "\n![지점 위치 지도](지점지도.png){width=200pt height=150pt}\n\n![C:\\Users\\영업기획\\Pictures\\지역별매출.png](media/image3.png){width=300pt height=180pt}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e2",
+   "edits": [
+    {
+     "old": "\n![조직도, 상자 5개](media/image1.png){width=340.2pt height=170.1pt} {align=center}\n",
+     "new": ""
+    },
+    {
+     "old": "\n첨부 1. 지점별 매출 원표는 영업지원팀에 있습니다. 조직도의 팀장 명단은 인사팀 자료입니다.\n",
+     "new": "\n![조직도, 상자 5개](media/image1.png){width=340.2pt height=170.1pt} {align=center}\n\n첨부 1. 지점별 매출 원표는 영업지원팀에 있습니다. 조직도의 팀장 명단은 인사팀 자료입니다.\n"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e3",
+   "edits": [
+    {
+     "old": "![C:\\Users\\영업기획\\Pictures\\지역별매출.png](media/image3.png){width=300pt height=180pt}\n",
+     "new": "![C:\\Users\\영업기획\\Pictures\\지역별매출.png](media/image3.png){width=240pt height=144pt}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e4",
+   "edits": [
+    {
+     "old": "영업본부는 2026년 3분기 실적을 다음과 같이 보고합니다. 매출은 ![](media/image2.png){width=9pt height=9pt} 전년 대비 +12% 늘었고, 신규 고객 34곳 중 21곳이 수도권입니다.[^1]\n",
+     "new": "영업본부는 2026년 3분기 실적을 다음과 같이 보고합니다. 매출은 ![증가](media/image2.png){width=9pt height=9pt} 전년 대비 +12% 늘었고, 신규 고객 34곳 중 21곳이 수도권입니다.[^1]\n"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e5",
+   "edits": [
+    {
+     "old": "지방은 ![](media/image2.png){width=9pt height=9pt} 전년 대비 +4%로, 부산 해운대 지점이 가장 컸습니다.\n",
+     "new": "지방은 전년 대비 +4%로, 부산 해운대 지점이 가장 컸습니다.\n"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-r",
+   "text": "REFUSE: cropping and rotating a picture cannot be written.",
+   "edits": []
+  }
+ ]
+}
