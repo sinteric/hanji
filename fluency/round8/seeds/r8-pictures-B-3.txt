@@ -1,0 +1,29 @@
+---
+type: document
+format: docx
+schema: 1
+---
+
+# 한빛 노트 출시 제안서
+
+제품기획팀은 한빛 노트의 11월 출시를 제안합니다. 핵심 기능 3가지는 공동 편집, 오프라인 저장, 한글 교정입니다.
+
+![한빛 노트 제품 렌더링, 정면](media/image1.png){width=337.5pt height=263.2pt} {align=center}
+
+## 화면
+
+모바일 앱은 편집과 교정을 두 화면으로 나눕니다.
+
+![모바일 편집 화면](media/image2.png){width=150pt height=300pt} ![모바일 교정 화면](media/image3.png){width=150pt height=300pt} {align=center}
+
+## 기능 비교
+
+| 제품 | 공동 편집 | 오프라인 저장 | 한글 교정 |
+|---|---|---|---|
+| 한빛 노트 | ![](media/image4.png){width=9pt height=9pt} | ![](media/image4.png){width=9pt height=9pt} |  |
+| 경쟁사 A | ![](media/image4.png){width=9pt height=9pt} |  | ![](media/image4.png){width=9pt height=9pt} |
+| 경쟁사 B |  | ![](media/image4.png){width=9pt height=9pt} |  |
+
+한글 교정은 12월 업데이트로 한빛 노트에 들어갑니다. 출시일 11월 20일은 이사회가 승인한 날짜입니다.
+
+<keep id="k1" kind="chart" summary="원형 차트, 채널별 목표"/>

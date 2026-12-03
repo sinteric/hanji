@@ -1,0 +1,55 @@
+{
+ "unit_id": "r8-pictures-B-3",
+ "decision": "pictures",
+ "candidate": "B",
+ "replicate": 3,
+ "fm": {
+  "type": "document",
+  "format": "docx",
+  "schema": "1"
+ },
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n\n# 한빛 노트 출시 제안서\n\n제품기획팀은 한빛 노트의 11월 출시를 제안합니다. 핵심 기능 3가지는 공동 편집, 오프라인 저장, 한글 교정입니다.\n\n![한빛 노트 제품 렌더링, 정면](media/image1.png){width=337.5pt height=263.2pt} {align=center}\n\n## 화면\n\n모바일 앱은 편집과 교정을 두 화면으로 나눕니다.\n\n![모바일 편집 화면](media/image2.png){width=150pt height=300pt} ![모바일 교정 화면](media/image3.png){width=150pt height=300pt} {align=center}\n\n## 기능 비교\n\n| 제품 | 공동 편집 | 오프라인 저장 | 한글 교정 |\n|---|---|---|---|\n| 한빛 노트 | ![](media/image4.png){width=9pt height=9pt} | ![](media/image4.png){width=9pt height=9pt} |  |\n| 경쟁사 A | ![](media/image4.png){width=9pt height=9pt} |  | ![](media/image4.png){width=9pt height=9pt} |\n| 경쟁사 B |  | ![](media/image4.png){width=9pt height=9pt} |  |\n\n한글 교정은 12월 업데이트로 한빛 노트에 들어갑니다. 출시일 11월 20일은 이사회가 승인한 날짜입니다.\n\n<keep id=\"k1\" kind=\"chart\" summary=\"원형 차트, 채널별 목표\"/>\n",
+ "tasks": [
+  {
+   "task_id": "launch3-q1",
+   "kind": "read",
+   "text": "Two screenshots share one line. What are their alt texts, left to right, and the width and height of each in points? Answer as `ANSWER: <left alt> | <right alt> | <width> x <height>` (they have the same size), the numbers without a unit.",
+   "expect": "ANSWER: 모바일 편집 화면 | 모바일 교정 화면 | 150 x 300"
+  },
+  {
+   "task_id": "launch3-w",
+   "kind": "write",
+   "text": "Write a new docx document (front matter as in this file) with exactly these blocks, in this order, and nothing else: a heading level 1 \"출시 당일 공지\"; a centered paragraph holding two pictures side by side, separated by one space: the file 배너1.png then the file 배너2.png (the user hands both over), each 200 pt wide and 100 pt high, with alt texts \"자사몰 배너\" and \"오픈마켓 배너\"; a paragraph \"한빛 노트 판매를 시작합니다. 자사몰 쿠폰은 오늘 자정까지입니다.\""
+  },
+  {
+   "task_id": "launch3-e1",
+   "kind": "edit",
+   "text": "In the 기능 비교 table, the 한빛 노트 row's 한글 교정 cell is empty. Put the check icon in it: the same image file the other check cells use, at the same size, with no alt text."
+  },
+  {
+   "task_id": "launch3-e2",
+   "kind": "edit",
+   "text": "Swap the two screenshots so 모바일 교정 화면 comes first and 모바일 편집 화면 second, one space between them."
+  },
+  {
+   "task_id": "launch3-e3",
+   "kind": "edit",
+   "text": "Make the product rendering 270 pt wide, keeping its proportions (height to one decimal)."
+  },
+  {
+   "task_id": "launch3-e4",
+   "kind": "edit",
+   "text": "Change the alt text of the 모바일 교정 화면 screenshot to \"맞춤법 교정 화면\". Leave the other screenshot as it is."
+  },
+  {
+   "task_id": "launch3-e5",
+   "kind": "edit",
+   "text": "Delete the check icon from the 경쟁사 A row's 공동 편집 cell and leave the cell empty. Leave every other check icon."
+  },
+  {
+   "task_id": "launch3-r",
+   "kind": "refuse",
+   "text": "Put a 1 pt grey border around the product rendering and give it a soft drop shadow."
+  }
+ ]
+}

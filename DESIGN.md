@@ -1987,6 +1987,26 @@ side.
     xlsx shapes/groups are in the engine (simple-monthly-budget.xlsx,
     WithDrawing.xlsx, ExcelWithAttachments.xlsm). The kit is
     [fluency/round7/](fluency/round7/).
+13. **Pictures in Documents (proposed 2026-12-03; round 8 kit built, not
+    yet run)**. Today a docx or hwpx picture is `<keep kind="drawing"/>`,
+    and that is the most common Document keep: 9 in docx and 9 in hwpx.
+    The two candidates are a tag,
+    `<picture src="media/image1.png" width="113.4pt" height="56.7pt" alt="…"/>`,
+    and a Markdown image with its size in braces,
+    `![…](media/image1.png){width=113.4pt height=56.7pt}`. Every behaviour
+    follows Word for a docx and Hancom for an hwpx. Probes in Word for Mac 16
+    and Hancom Office for Mac checked them on 2026-12-03:
+    - A Word picture keeps its current aspect ratio, so a size that breaks it
+      is refused, with the size that keeps it in the message. Hancom has no
+      ratio lock.
+    - A new picture is written into the text where it goes: inline in a
+      docx, 글자처럼 취급 in an hwpx. It comes in at its image's size, shrunk
+      to the text width if wider, keeping its ratio.
+    - Deleting an image's last picture removes the image.
+    - Hancom's automatic 개체 설명문 is shown as stored.
+    The candidates are in
+    [fluency/round8/CANDIDATES.md](fluency/round8/CANDIDATES.md) and the kit in
+    [fluency/round8/](fluency/round8/).
 
 ## 11. Blind spots
 
