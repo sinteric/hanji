@@ -72,7 +72,7 @@ for a paragraph.
 
 The braces after the image are the picture's and the braces after a space are the paragraph's.
 
-**Expected:** B. Models write Markdown images by habit, and round 7's `databar` showed that habit wins:
+**Result:** B ([RESULTS.md](RESULTS.md): both 144/144, B 15% shorter). **Expected:** B. Models write Markdown images by habit, and round 7's `databar` showed that habit wins:
 models wrote `min=` / `fill=` even when the file used other names. B also follows the Document's rule of using
 Markdown where Markdown has the thing (footnotes, emphasis). Its risks are the braces: a model may drop them
 when adding a picture, put a space before them (which makes them the paragraph's), or write `size=`. A's risk

@@ -2,7 +2,7 @@
 
 Pictures are the most widespread `<keep/>` in Documents (9 in docx, 9 in hwpx). The owner approved giving them
 a syntax, and the candidates and the behaviours behind them are in [CANDIDATES.md](CANDIDATES.md). The probes
-in Word for Mac 16 and Hancom Office for Mac settled those behaviours. Round 8 measures the two candidates.
+in Word for Mac 16 and Hancom Office for Mac settled those behaviours. Round 8 measures the two candidates; B won, and the results are in [RESULTS.md](RESULTS.md).
 
 | decision | A | B | seeds | tasks |
 |---|---|---|---|---|
