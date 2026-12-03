@@ -963,7 +963,6 @@ impl<'a> Importer<'a> {
                     .collect();
                 let (x, f) = (self.frag(&shell), self.fp(&[Some(&shell)]));
                 let at = self.pos();
-                // A simple field's tag tells conversion reports what it was.
                 let meta = Meta {
                     tag: if name == "w:fldSimple" {
                         name.into()

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Remove exporting a Document in its other format (docx ↔ hwpx, DESIGN.md
+  §5.5): docx and hwpx differ in features as well as format, so a document
+  now exports in its own format only. Gone are `hanji export --format`, the
+  store's `ExportOptions.format` and `with_format`, `Exported.conversion` and
+  `Conversion`; `ExportOptions::new` takes two arguments. `Theme::resolve` in
+  hanji-docx, which only the conversion used, is removed too.
 - Write and edit no longer take time quadratic in a document's paragraphs:
   DOCX and HWPX completion searched the remainder from the front for every
   paragraph's entry, and now looks each up in one index
