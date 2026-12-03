@@ -293,6 +293,12 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
             4 => Atom::Comment(["note", "re-check", "a $ b", ""][r.below(4)].into()),
             5 => Atom::Ins(["added", "8%", "a $ b", ""][r.below(4)].into()),
             6 => Atom::Del(["gone", "frog", "a $ b", ""][r.below(4)].into()),
+            7 => Atom::Picture(Box::new(Picture {
+                alt: ["", "조직도, 상자 5개", "a [b]\\ c\nd &#10;", "x](y)"][r.below(4)].into(),
+                src: ["media/image1.png", "BinData/a (1).jpg", "지도.png"][r.below(3)].into(),
+                size: [None, Some((1134, 567)), Some((90, 5))][r.below(3)],
+            })),
+            8 => Atom::Char('!'),
             _ => Atom::Char(*r.pick(ALPHABET)),
         };
         units.push(Unit::new(atom, marks));
@@ -301,6 +307,12 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
     if allow_spans && units.len() > 2 && r.below(3) == 0 {
         let a = r.below(units.len() - 1);
         let b = a + 1 + r.below(units.len() - a - 1);
+        // A picture cannot be inside a link or a field.
+        for u in &mut units[a..b] {
+            if matches!(u.atom, Atom::Picture(_)) {
+                u.atom = Atom::Char('p');
+            }
+        }
         let kind = if r.below(2) == 0 {
             SpanKind::Link("https://e.x/p?q=1&r=(2)".into())
         } else {

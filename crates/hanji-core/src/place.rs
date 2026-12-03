@@ -59,7 +59,7 @@ fn cell_keys(cell: &Cell, out: &mut Vec<u32>) {
                 if k > 0 {
                     out.push(4);
                 }
-                out.extend(keys(&p.content));
+                out.extend(likeness(&p.content));
             }
         }
         Cell::Up => out.extend([0x5e, 0x5e]),
@@ -77,9 +77,22 @@ fn row_keys(row: &[Cell], out: &mut Vec<u32>) {
     }
 }
 
+/// A paragraph's keys for how alike two blocks are: a picture counts as a
+/// picture whatever its image, so a paragraph whose image changed is still
+/// that paragraph.
+fn likeness(i: &Inline) -> Vec<u32> {
+    i.units
+        .iter()
+        .map(|u| match &u.atom {
+            Atom::Picture(_) => 0x0011_0000,
+            a => crate::model::key(a),
+        })
+        .collect()
+}
+
 fn content(b: &Block) -> Vec<u32> {
     match b {
-        Block::Para(p) => keys(&p.content),
+        Block::Para(p) => likeness(&p.content),
         Block::Table(t) => {
             let mut out = vec![];
             for (r, row) in t.rows.iter().enumerate() {
@@ -900,6 +913,7 @@ impl<'a> Placer<'a> {
             }
         }
         self.spanning_wraps();
+        self.picture_anchors();
         self.comment_anchors();
         self.revision_anchors();
         self.equation_anchors();
@@ -1388,6 +1402,71 @@ impl<'a> Placer<'a> {
         }
     }
 
+    /// A picture's wrap (`meta.tag` [`PICTURE`]) must still cover exactly one
+    /// picture. One the text lost track of takes a picture no wrap covers:
+    /// first one showing its image (the picture was moved), then one in the
+    /// paragraph its own went to, in order (its image was changed). A wrap
+    /// left over goes with its picture.
+    fn picture_anchors(&mut self) {
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<&'a Entry> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap || e.meta.tag != PICTURE {
+                continue;
+            }
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. }) if covers_picture(self.new, entry) => {
+                    covered.insert((entry.path.clone(), entry.start.unwrap_or(0)));
+                }
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push(e),
+            }
+        }
+        let mut free: Vec<(Path, usize, &str)> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if let Atom::Picture(p) = &u.atom {
+                    if !covered.contains(&(path.clone(), c)) {
+                        free.push((path.clone(), c, p.src.as_str()));
+                    }
+                }
+            }
+        }
+        let src_of = |e: &Entry| match inline_at(self.old, &e.path)
+            .and_then(|i| i.units.get(e.start.unwrap_or(0)))
+            .map(|u| &u.atom)
+        {
+            Some(Atom::Picture(p)) => Some(p.src.clone()),
+            _ => None,
+        };
+        let mut left = vec![];
+        for e in orphans {
+            let src = src_of(e);
+            match free.iter().position(|f| Some(f.2) == src.as_deref()) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => left.push(e),
+            }
+        }
+        for e in left {
+            let to = self.para_map.get(&e.path).cloned();
+            match free.iter().position(|f| Some(&f.0) == to.as_ref()) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out.insert(
+                        e.id,
+                        Status::Removed("the picture was deleted".into()).into(),
+                    );
+                }
+            }
+        }
+    }
+
     /// A comment balloon wrap must still cover exactly one `<comment>` atom;
     /// range markers of a deleted comment go with it.
     fn comment_anchors(&mut self) {
@@ -1788,6 +1867,14 @@ impl<'a> Placer<'a> {
             }
         }
     }
+}
+
+/// The `meta.tag` of a wrap holding a picture's XML (§5.2): it covers one
+/// [`Atom::Picture`].
+pub const PICTURE: &str = "picture";
+
+fn covers_picture(blocks: &[Block], e: &Entry) -> bool {
+    covers_atom(blocks, e, |a| matches!(a, Atom::Picture(_)))
 }
 
 fn covers_comment(blocks: &[Block], e: &Entry) -> bool {

@@ -26,6 +26,16 @@ fn drawing_body(p: &Inline, w: &Entry) -> String {
         .collect()
 }
 
+/// What a run writes in place of its atoms: its drawings with text,
+/// symbols and pictures, and the paragraph's path.
+#[derive(Clone, Copy)]
+struct Objects<'b, 'e> {
+    drawings: &'b [&'e Entry],
+    symbols: &'b [&'e Entry],
+    pictures: &'b [&'e Entry],
+    path: &'b [usize],
+}
+
 pub struct Exporter<'a> {
     styles: &'a StyleSet,
     by: HashMap<(Vec<usize>, Kind), Vec<&'a Entry>>,
@@ -42,6 +52,9 @@ pub struct Exporter<'a> {
     track: Option<&'a Track>,
     /// Formatting (§5.2), where the file shows it.
     fmt: Option<Fmt>,
+    entries: &'a [Entry],
+    /// The write's pictures, resolved against the package (§5.2).
+    pictures: Option<&'a crate::picture::Plan<'a>>,
 }
 
 /// What export writes formatting against: the theme, and each paragraph
@@ -132,6 +145,8 @@ impl<'a> Exporter<'a> {
             lists,
             track: None,
             fmt: None,
+            entries,
+            pictures: None,
         };
         for e in entries {
             match e.kind {
@@ -149,6 +164,12 @@ impl<'a> Exporter<'a> {
             }
         }
         ex
+    }
+
+    /// Write the text's pictures as `plan` resolved them.
+    pub fn pictures(mut self, plan: &'a crate::picture::Plan<'a>) -> Self {
+        self.pictures = Some(plan);
+        self
     }
 
     /// Write formatting (§5.2) against `fmt`.
@@ -500,6 +521,7 @@ impl<'a> Exporter<'a> {
             .copied()
             .filter(|e| is_symbol(e) && e.meta.run.is_some())
             .collect();
+        let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
         for w in &wraps {
             if is_comment(w) || is_revision(w) || is_note(w) {
                 pkeep.insert(w.start.unwrap(), w);
@@ -516,7 +538,7 @@ impl<'a> Exporter<'a> {
             markers.iter().map(|m| m.start.unwrap()).collect();
         bounds.extend(zruns.iter().map(|z| z.start.unwrap()));
         for w in &wraps {
-            if is_drawing(w) || is_symbol(w) {
+            if is_drawing(w) || is_symbol(w) || is_picture(w) {
                 continue;
             }
             bounds.insert(w.start.unwrap());
@@ -644,7 +666,13 @@ impl<'a> Exporter<'a> {
         }
         let mut items: Vec<(usize, u8, u64, It)> = vec![];
         for w in &wraps {
-            if is_comment(w) || is_revision(w) || is_note(w) || is_drawing(w) || is_symbol(w) {
+            if is_comment(w)
+                || is_revision(w)
+                || is_note(w)
+                || is_drawing(w)
+                || is_symbol(w)
+                || is_picture(w)
+            {
                 continue;
             }
             items.push((w.start.unwrap(), 0, w.seq, It::Open(w)));
@@ -769,8 +797,12 @@ impl<'a> Exporter<'a> {
                             .get(&Target::Seg(si))
                             .map(Vec::as_slice)
                             .unwrap_or(&[]),
-                        &drawings,
-                        &symbols,
+                        &Objects {
+                            drawings: &drawings,
+                            symbols: &symbols,
+                            pictures: &pictures,
+                            path,
+                        },
                     )?;
                     if let Some(f) = &self.fmt {
                         let (a, _, own) = segs[si];
@@ -805,9 +837,14 @@ impl<'a> Exporter<'a> {
         eff: &[Marks],
         seg: (usize, usize, Option<&Entry>),
         rmarkers: &[&Entry],
-        drawings: &[&Entry],
-        symbols: &[&Entry],
+        objs: &Objects<'_, '_>,
     ) -> Result<Element, String> {
+        let Objects {
+            drawings,
+            symbols,
+            pictures,
+            path,
+        } = *objs;
         let (a, b, own) = seg;
         let (mut r, mut rpr, t_attrs): (Element, Option<Element>, Vec<Element>) = match own {
             Some(o) => (
@@ -922,6 +959,18 @@ impl<'a> Exporter<'a> {
                     return Err("a footnote that was not in the file cannot be created".into())
                 }
                 Atom::Math(_) => return Err("math is not supported by the docx engine yet".into()),
+                Atom::Picture(pic) => {
+                    flush(&mut buf, &mut r, &mut tcount);
+                    let plan = self
+                        .pictures
+                        .ok_or_else(|| "pictures are written with their plan".to_string())?;
+                    let x = match pictures.iter().find(|w| w.start == Some(c)) {
+                        Some(w) => plan.apply(&w.xml[0], pic)?,
+                        None => plan
+                            .new_drawing(pic, crate::picture::room(self.entries, &path.to_vec()))?,
+                    };
+                    r.children.push(node(fragment(&x)));
+                }
                 &_ => {}
             }
         }

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para, StyleDef, StyleSet, Table};
 use hanji_format::{
-    styled, Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Props, Unit,
+    styled, Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Picture, Props, Unit,
 };
 
 use crate::format;
@@ -66,6 +66,8 @@ pub struct Importer<'a> {
     /// A spanning field wrap opened in an earlier paragraph, waiting for
     /// its `end` run (DESIGN.md §5.1).
     open_span: Option<usize>,
+    /// The document part's images: relationship id → `src` (§5.2).
+    images: HashMap<String, String>,
 }
 
 /// Import-time checkpoint, so a table that turns out not to be a pipe
@@ -106,7 +108,15 @@ impl<'a> Importer<'a> {
             values: HashMap::new(),
             text_base: Props::new(),
             open_span: None,
+            images: HashMap::new(),
         }
+    }
+
+    /// The document part's images by relationship id, so a drawing that
+    /// holds one of them is shown as a picture (§5.2).
+    pub fn with_images(mut self, images: HashMap<String, String>) -> Self {
+        self.images = images;
+        self
     }
 
     /// The values of paragraph style `id` (§5.2).
@@ -1076,6 +1086,56 @@ impl<'a> Importer<'a> {
         Ok(())
     }
 
+    /// A drawing the text shows as a picture, and its `src`.
+    fn shown_picture(&self, el: &Element) -> Option<(crate::picture::Shown, String)> {
+        let sh = crate::picture::shown(el)?;
+        let src = self.images.get(&sh.rid)?.clone();
+        Some((sh, src))
+    }
+
+    /// A picture (§5.2): a length-1 wrap over an [`Atom::Picture`], holding
+    /// the original drawing. Placement, crop and look stay in the wrap.
+    fn picture(
+        &mut self,
+        el: &Element,
+        path: &[usize],
+        run: u64,
+        marks: Marks,
+    ) -> Result<(), String> {
+        let (sh, src) = self
+            .shown_picture(el)
+            .ok_or_else(|| "a drawing holds no picture".to_string())?;
+        let f = self.fp(&[Some(&crate::picture::fingerprint_el(el))]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run),
+                tag: hanji_core::place::PICTURE.into(),
+                ..Default::default()
+            },
+        );
+        self.push(
+            Atom::Picture(Box::new(Picture {
+                alt: sh.alt,
+                src,
+                size: Some((crate::picture::tenths(sh.cx), crate::picture::tenths(sh.cy))),
+            })),
+            marks,
+        );
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
+        Ok(())
+    }
+
     /// An inline `w:ins` / `w:del` whose text the model shows: a length-1
     /// wrap over [`Atom::Ins`] / [`Atom::Del`], holding the original element
     /// (DESIGN.md §5.1).
@@ -1386,6 +1446,9 @@ impl<'a> Importer<'a> {
                             ..Default::default()
                         },
                     );
+                }
+                _ if self.shown_picture(c).is_some() => {
+                    self.picture(c, path, run_id, marks)?;
                 }
                 _ if crate::drawing::shown(c).is_some() => {
                     self.txbx(c, path, Some(run_id), marks)?;

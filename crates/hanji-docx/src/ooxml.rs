@@ -57,6 +57,11 @@ pub(crate) fn is_drawing(e: &Entry) -> bool {
 }
 
 /// A shown `w:sym`: a length-1 wrap whose XML is the original symbol.
+/// A picture's wrap (§5.2).
+pub(crate) fn is_picture(e: &Entry) -> bool {
+    e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::PICTURE
+}
+
 pub(crate) fn is_symbol(e: &Entry) -> bool {
     crate::symbol::is_symbol(e)
 }

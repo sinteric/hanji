@@ -8,7 +8,9 @@ use hanji_core::{
     Block, Entry, KeepIds, Kind, ListDefs, ListItem, Meta, Para, StyleDef, StyleSet, Table,
 };
 use hanji_format::styled::{self, StyleTable};
-use hanji_format::{Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Props, Unit};
+use hanji_format::{
+    Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Picture, Props, Unit,
+};
 use hanji_package::clip;
 use hanji_package::xml::{canon, fp, is_blank, unescape, Element, Node, Scope};
 
@@ -95,6 +97,8 @@ pub struct Importer<'a> {
     /// Next footnote / endnote label (`1`, `2`, … / `e1`, `e2`, …).
     fn_n: u32,
     en_n: u32,
+    /// The package's images: manifest item → `src` (§5.2, pictures).
+    images: HashMap<String, String>,
 }
 
 /// A list item's indent: its level's, which a new item, or one the text
@@ -122,6 +126,7 @@ impl<'a> Importer<'a> {
             unit_cp: vec![],
             fn_n: 0,
             en_n: 0,
+            images: HashMap::new(),
             entries: vec![],
             next_id: 1,
             next_seq: 1000,
@@ -134,6 +139,12 @@ impl<'a> Importer<'a> {
             tracked_ids: BTreeSet::new(),
             next_group: 1,
         }
+    }
+
+    /// The package's images a picture may show (manifest item → `src`).
+    pub fn with_images(mut self, images: HashMap<String, String>) -> Self {
+        self.images = images;
+        self
     }
 
     pub fn finish(mut self, blocks: Vec<Block>) -> Split {
@@ -950,6 +961,8 @@ impl<'a> Importer<'a> {
                 self.auto_num(c, path, run_id, marks);
             } else if c.is("hp:equation") {
                 self.equation(c, path, run_id, marks);
+            } else if let Some((sh, src)) = self.shown_picture(c) {
+                self.picture(c, sh, src, path, run_id, marks);
             } else if let Some(bits) = draw_bits(c) {
                 self.draw_text(c, bits, path, run_id, marks);
             } else {
@@ -1093,6 +1106,55 @@ impl<'a> Importer<'a> {
             },
         );
         self.push(Atom::Math(script), marks);
+        let end = self.buf.len();
+        let close = self.seq();
+        let w = &mut self.entries[idx];
+        w.end = Some(end);
+        w.meta.seq_close = close;
+    }
+
+    /// An `hp:pic` the text shows, and its image's `src`.
+    fn shown_picture(&self, e: &Element) -> Option<(crate::picture::Shown, String)> {
+        let sh = crate::picture::shown(e)?;
+        let src = self.images.get(&sh.item)?.clone();
+        Some((sh, src))
+    }
+
+    /// A picture (§5.2), as a character or floating: a length-1 wrap over
+    /// an [`Atom::Picture`] where it is anchored, holding the original
+    /// object. Placement, crop and look stay in the wrap.
+    fn picture(
+        &mut self,
+        e: &Element,
+        sh: crate::picture::Shown,
+        src: String,
+        path: &[usize],
+        run_id: u64,
+        marks: Marks,
+    ) {
+        let f = self.fp(&[Some(&crate::picture::fingerprint_el(e))]);
+        let at = self.buf.len();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![e.to_xml()],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run_id),
+                tag: hanji_core::place::PICTURE.into(),
+                ..Default::default()
+            },
+        );
+        self.push(
+            Atom::Picture(Box::new(Picture {
+                alt: sh.alt,
+                src,
+                size: Some((crate::picture::tenths(sh.w), crate::picture::tenths(sh.h))),
+            })),
+            marks,
+        );
         let end = self.buf.len();
         let close = self.seq();
         let w = &mut self.entries[idx];

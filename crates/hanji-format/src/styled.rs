@@ -157,7 +157,9 @@ pub fn common_text(inl: &Inline) -> Props {
 
 /// Whether a paragraph shows formatting: it has a unit that takes properties.
 pub fn shows(inl: &Inline) -> bool {
-    inl.units.iter().any(Unit::takes_props)
+    inl.units
+        .iter()
+        .any(|u| u.takes_props() || matches!(u.atom, Atom::Picture(_)))
 }
 
 /// The value most of `vals` have, and how many: ties go to the first seen.

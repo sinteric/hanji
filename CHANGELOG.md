@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Show docx and hwpx pictures in a Document's text (DESIGN.md §5.2, §10
+  item 13; fluency round 8, B): `![alt](src){width=… height=…}` where the
+  picture is anchored, inline or floating, instead of `<keep kind="drawing"/>`.
+  Alt text, size and image can be edited, a picture moved or deleted, and a
+  new one written inline at its image's own size shrunk to the column or
+  cell. Word's aspect lock and Hancom's 크기 고정 are kept as refusals; an
+  hwpx resize is written as Hancom writes it; deleting an image's last
+  picture drops the image. `DocxEngine::export_with_files` and
+  `HwpxEngine::export_with_files` take images the host hands the write;
+  `hanji_package::image` reads an image's type, pixel size and resolution.
 - Remove exporting a Document in its other format (docx ↔ hwpx, DESIGN.md
   §5.5): docx and hwpx differ in features as well as format, so a document
   now exports in its own format only. Gone are `hanji export --format`, the

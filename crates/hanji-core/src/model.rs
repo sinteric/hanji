@@ -977,6 +977,7 @@ pub fn key(a: &Atom) -> u32 {
         Atom::Ins(c) => h(6, c),
         Atom::Del(c) => h(7, c),
         Atom::ColumnBreak => h(8, ""),
+        Atom::Picture(p) => h(9, &p.src),
         _ => h(255, ""),
     }
 }

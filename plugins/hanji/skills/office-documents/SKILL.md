@@ -117,9 +117,14 @@ two of them: use them to show the person what changed.
 
 ## Leave alone
 
-`<keep …/>` lines stand for pictures, charts, footnotes and other objects the
-text does not model. Keep them as they are; you may move a line or delete it
-when the person asks, never write a new one.
+`<keep …/>` lines stand for charts, footnotes and other objects the text does
+not model. Keep them as they are; you may move a line or delete it when the
+person asks, never write a new one.
+
+In a `.docx` or `.hwpx`, a picture is `![alt](media/image1.png){width=113.4pt
+height=56.7pt}`: change its alt text, its size or its image (another of the
+file's images, by `src`), move it, or delete it. A new picture uses an image
+the file already has; `hanji guide` has the rules.
 
 ## If the launcher fails
 

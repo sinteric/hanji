@@ -39,20 +39,19 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |         10 |   117 |
-| hwpx   |    16 |      0 |          8 |    22 |
+| docx   |    13 |      0 |          8 |   108 |
+| hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |         16 |    40 |
 | xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         45 |   197 |
+| all    |   102 |      0 |         41 |   181 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
 | docx   | field           |    73 |     3 |
-| docx   | drawing         |    22 |     9 |
 | pptx   | table           |    15 |    10 |
-| hwpx   | drawing         |     9 |     6 |
+| docx   | drawing         |    13 |     6 |
 | docx   | object          |     8 |     2 |
 | xlsx   | chart           |     8 |     6 |
 | pptx   | field           |     7 |     1 |
@@ -67,6 +66,7 @@ date.
 | hwpx   | text            |     3 |     1 |
 | docx   | math            |     2 |     2 |
 | docx   | tracked-move    |     2 |     1 |
+| hwpx   | drawing         |     2 |     2 |
 | xlsx   | pivot-table     |     2 |     1 |
 | docx   | endnote         |     1 |     1 |
 | docx   | footnote        |     1 |     1 |
@@ -79,32 +79,32 @@ date.
 | `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     3 | content-control 1, endnote 1, footnote 1 |
 | `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     9 | drawing 4, object 5 |
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
-| `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     3 | drawing 1, table 2 |
-| `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     2 | drawing 2 |
-| `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |    74 | drawing 5, field 69 |
-| `prototype/remainder/corpus/korean-report.docx`                      | docx   |     1 | drawing 1 |
-| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     3 | drawing 2, math 1 |
-| `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     3 | drawing 3 |
+| `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |
+| `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |
+| `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |    73 | drawing 4, field 69 |
+| `prototype/remainder/corpus/korean-report.docx`                      | docx   |     0 | |
+| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     2 | drawing 1, math 1 |
+| `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    16 | content-control 4, drawing 3, field 2, math 1, object 3, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    15 | content-control 4, drawing 2, field 2, math 1, object 3, table 1, tracked-move 2 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/fdi-2025q2.hwpx`                           | hwpx   |     1 | drawing 1 |
-| `crates/hanji-hwpx/corpus/field-multipara-clickhere.hwpx`            | hwpx   |     3 | drawing 2, table 1 |
+| `crates/hanji-hwpx/corpus/fdi-2025q2.hwpx`                           | hwpx   |     0 | |
+| `crates/hanji-hwpx/corpus/field-multipara-clickhere.hwpx`            | hwpx   |     1 | table 1 |
 | `crates/hanji-hwpx/corpus/footnote-01.hwpx`                          | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/footnote-tbox-01.hwpx`                     | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/form-01.hwpx`                              | hwpx   |     5 | form-control 5 |
 | `crates/hanji-hwpx/corpus/hcar-001.hwpx`                             | hwpx   |     3 | table 3 |
-| `crates/hanji-hwpx/corpus/hy-002.hwpx`                               | hwpx   |     2 | drawing 2 |
+| `crates/hanji-hwpx/corpus/hy-002.hwpx`                               | hwpx   |     1 | drawing 1 |
 | `crates/hanji-hwpx/corpus/issue1535_coanchored_float_exclusion.hwpx` | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/issue1948_cross_para_fieldend.hwpx`        | hwpx   |     3 | drawing 2, table 1 |
+| `crates/hanji-hwpx/corpus/issue1948_cross_para_fieldend.hwpx`        | hwpx   |     2 | drawing 1, table 1 |
 | `crates/hanji-hwpx/corpus/landscape-001.hwpx`                        | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/mel-001.hwpx`                              | hwpx   |     4 | drawing 1, text 3 |
+| `crates/hanji-hwpx/corpus/mel-001.hwpx`                              | hwpx   |     3 | text 3 |
 | `crates/hanji-hwpx/corpus/para-001.hwpx`                             | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/table-text.hwpx`                           | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/tb-img-03.hwpx`                            | hwpx   |     1 | drawing 1 |
+| `crates/hanji-hwpx/corpus/tb-img-03.hwpx`                            | hwpx   |     0 | |
 | `crates/hanji-pptx/corpus/45545_Comment.pptx`                        | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/60810.pptx`                                | pptx   |     4 | diagram 4 |
 | `crates/hanji-pptx/corpus/EmbeddedVideo.pptx`                        | pptx   |     1 | picture 1 |

@@ -15,6 +15,7 @@ pub mod import;
 pub mod note;
 pub mod numbering;
 pub mod ooxml;
+pub mod picture;
 pub mod revision;
 pub mod safety;
 pub mod styles;
@@ -48,6 +49,10 @@ pub(crate) struct DocShell {
     /// `<w:body …>` start tag.
     body_open: String,
     after_body: String,
+    /// The image relationships the document's pictures used at import: the
+    /// ones a write may drop once no picture uses them (§5.2).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) images: Vec<String>,
 }
 
 impl DocShell {
@@ -96,6 +101,7 @@ impl DocxEngine {
     pub fn complete(blocks: &mut [hanji_core::Block], rem: &mut Remainder) {
         use hanji_core::{Block, Kind};
         use hanji_format::{styled, Cell, Inline, Props};
+        picture::complete_sizes(blocks, rem);
         if !rem.styles.formatting {
             return;
         }
@@ -224,6 +230,7 @@ impl DocxEngine {
             &numbering,
             &fmt,
         )
+        .with_images(picture::images(&parts))
         .body(body)
         .map_err(|e| EngineError::Package(format!("{DOC_PART}: {e}")))?;
         hanji_core::model::mark_shown(&mut split.styles, &split.blocks);
@@ -235,6 +242,7 @@ impl DocxEngine {
             before_body: xml::write_nodes(&root.children[..body_at]),
             body_open: body.open_tag(),
             after_body: xml::write_nodes(&root.children[body_at + 1..]),
+            images: picture_rels(&split.entries),
         };
         let namespaces = root
             .attrs
@@ -298,14 +306,39 @@ impl Engine for DocxEngine {
     }
 
     fn export(&self, text: &str, rem: &Remainder) -> Result<Vec<u8>, EngineError> {
+        self.export_with_files(text, rem, &picture::Files::new())
+    }
+}
+
+impl DocxEngine {
+    /// [`Engine::export`] with the files the host hands the write, by the
+    /// name a picture's `src` gives them (§5.2, a picture from a file).
+    pub fn export_with_files(
+        &self,
+        text: &str,
+        rem: &Remainder,
+        files: &picture::Files,
+    ) -> Result<Vec<u8>, EngineError> {
         let hanji_core::Resolved { blocks, styles, .. } =
             hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
         comment::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         note::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
-        write_package(&rem, export_document(&blocks, &rem)?)
+        write_package(&rem, export_document_with(&blocks, &rem, files)?)
     }
+}
+
+/// The relationship ids the picture wraps of `entries` show.
+fn picture_rels(entries: &[hanji_core::Entry]) -> Vec<String> {
+    let mut out: Vec<String> = entries
+        .iter()
+        .filter(|e| e.kind == hanji_core::Kind::Wrap && e.meta.tag == hanji_core::place::PICTURE)
+        .filter_map(|e| picture::shown(&xml::fragment(e.xml.first()?)).map(|s| s.rid))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
 }
 
 /// What export writes: `word/document.xml`, `word/numbering.xml` when a
@@ -316,6 +349,8 @@ pub struct Exported {
     pub document: Vec<u8>,
     pub numbering: Option<Vec<u8>>,
     pub styles: Option<Vec<u8>>,
+    /// Pictures' relationships, new images and images no picture uses.
+    pub pictures: picture::Changes,
 }
 
 /// The package: `rem`'s parts, with the exported ones in place.
@@ -337,6 +372,19 @@ pub fn write_package(rem: &Remainder, out: Exported) -> Result<Vec<u8>, EngineEr
     if let Some(data) = out.styles {
         if package::get(&parts, "word/styles.xml").is_none() {
             add_styles_part(&mut parts, data)?;
+        }
+    }
+    parts.retain(|p| !out.pictures.remove.contains(&p.name));
+    for (name, data) in out.pictures.put {
+        match parts.iter_mut().find(|p| p.name == name) {
+            Some(p) => p.data = data,
+            None => parts.push(hanji_core::Part {
+                name,
+                data,
+                dos_time: parts.first().map_or(0, |p| p.dos_time),
+                external_attr: 0,
+                deflate: false,
+            }),
         }
     }
     package::write(&parts).map_err(EngineError::Package)
@@ -489,20 +537,35 @@ pub fn export_document(
     blocks: &[hanji_core::Block],
     rem: &Remainder,
 ) -> Result<Exported, EngineError> {
+    export_document_with(blocks, rem, &picture::Files::new())
+}
+
+/// [`export_document`] with the files the host hands the write.
+pub fn export_document_with(
+    blocks: &[hanji_core::Block],
+    rem: &Remainder,
+    files: &picture::Files,
+) -> Result<Exported, EngineError> {
     let shell = DocShell::of(rem)?;
+    let plan = picture::Plan::new(blocks, rem, files).map_err(EngineError::Refused)?;
     let mut numbering = numbering::Numbering::read(&rem.parts);
     let lists = hanji_core::plan_lists(blocks, &rem.entries, &mut numbering)
         .map_err(EngineError::Refused)?;
     let (styles, styles_part) = written_styles(rem)?;
-    let mut ex = export::Exporter::new(&styles, &rem.entries, &numbering, lists);
+    let mut ex = export::Exporter::new(&styles, &rem.entries, &numbering, lists).pictures(&plan);
     if styles.formatting {
         ex = ex.formatted(export::Fmt::new(&styles, format::Theme::read(&rem.parts)));
     }
     let body = ex.body(blocks).map_err(EngineError::Refused)?;
+    let document = shell.document(&body).into_bytes();
+    let pictures = plan
+        .changes(&document, &shell.images)
+        .map_err(EngineError::Refused)?;
     Ok(Exported {
-        document: shell.document(&body).into_bytes(),
+        document,
         numbering: numbering.part(),
         styles: styles_part,
+        pictures,
     })
 }
 

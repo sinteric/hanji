@@ -15,6 +15,7 @@ pub mod format;
 pub mod header;
 pub mod import;
 pub mod owpml;
+pub mod picture;
 pub mod safety;
 
 use std::collections::{BTreeSet, HashMap};
@@ -58,6 +59,10 @@ pub struct SectionShell {
 pub struct PackageShell {
     pub sections: Vec<SectionShell>,
     pub tracked: Vec<(String, String)>,
+    /// The manifest items the document's pictures showed at import: the
+    /// ones a write may drop once no picture shows them (§5.2).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<String>,
 }
 
 /// The package's section parts, in section order.
@@ -114,7 +119,7 @@ impl HwpxEngine {
         }
         safety::surface(&parts, &sections, &mut report);
         let header = Header::read(package::get(&parts, HEADER_PART)).map_err(pkg)?;
-        let mut imp = import::Importer::new(&header);
+        let mut imp = import::Importer::new(&header).with_images(picture::images(&parts));
         let mut blocks = vec![];
         let mut shells = vec![];
         for (k, (name, d)) in sections.iter().enumerate() {
@@ -148,6 +153,7 @@ impl HwpxEngine {
         let shell = PackageShell {
             sections: shells,
             tracked: split.tracked,
+            images: picture_items(&split.entries),
         };
         let rem = Remainder {
             format: "hwpx".into(),
@@ -178,12 +184,47 @@ impl Engine for HwpxEngine {
     }
 
     fn export(&self, text: &str, rem: &Remainder) -> Result<Vec<u8>, EngineError> {
+        self.export_with_files(text, rem, &picture::Files::new())
+    }
+}
+
+impl HwpxEngine {
+    /// [`Engine::export`] with the files the host hands the write, by the
+    /// name a picture's `src` gives them (§5.2, a picture from a file).
+    pub fn export_with_files(
+        &self,
+        text: &str,
+        rem: &Remainder,
+        files: &picture::Files,
+    ) -> Result<Vec<u8>, EngineError> {
         let hanji_core::Resolved { blocks, styles, .. } =
             hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
-        write_package(&rem, export_sections(&blocks, &rem)?)
+        write_package(&rem, export_sections_with(&blocks, &rem, files)?)
     }
+}
+
+/// The manifest items the picture wraps of `entries` show.
+fn picture_items(entries: &[hanji_core::Entry]) -> Vec<String> {
+    let mut out: Vec<String> = entries
+        .iter()
+        .filter(|e| e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::PICTURE)
+        .filter_map(|e| picture::shown(&xml::fragment(e.xml.first()?)).map(|s| s.item))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The package shell of a remainder.
+fn shell_of(rem: &Remainder) -> Result<PackageShell, EngineError> {
+    serde_json::from_str(
+        rem.shell
+            .first()
+            .ok_or_else(|| EngineError::Package("remainder has no package shell".into()))?,
+    )
+    .map_err(|e| EngineError::Package(e.to_string()))
 }
 
 impl HwpxEngine {
@@ -197,6 +238,10 @@ impl HwpxEngine {
     /// `rem`'s entries stop marking a paragraph whose text shows it.
     pub fn complete(blocks: &mut [Block], rem: &mut Remainder) {
         use hanji_format::{styled, Cell, Inline, Props};
+        if let Ok(shell) = shell_of(rem) {
+            let width = |k: usize| shell.sections.get(k).map(|s| export::text_width(s) as i64);
+            picture::complete_sizes(blocks, rem, &width);
+        }
         if !rem.styles.formatting {
             return;
         }
@@ -430,6 +475,8 @@ impl HwpxEngine {
 pub struct Exported {
     pub sections: Vec<(String, Vec<u8>)>,
     pub header: Option<Vec<u8>>,
+    /// New images, their manifest items, and images no picture shows.
+    pub pictures: picture::Changes,
 }
 
 /// The package: `rem`'s parts, with the exported ones in place.
@@ -443,6 +490,19 @@ pub fn write_package(rem: &Remainder, out: Exported) -> Result<Vec<u8>, EngineEr
             if let Some(h) = &out.header {
                 p.data = h.clone();
             }
+        }
+    }
+    parts.retain(|p| !out.pictures.remove.contains(&p.name));
+    for (name, data, deflate) in out.pictures.put {
+        match parts.iter_mut().find(|p| p.name == name) {
+            Some(p) => p.data = data,
+            None => parts.push(hanji_core::Part {
+                name,
+                data,
+                dos_time: parts.first().map_or(0, |p| p.dos_time),
+                external_attr: 0,
+                deflate,
+            }),
         }
     }
     package::write(&parts).map_err(EngineError::Package)
@@ -469,13 +529,18 @@ pub fn layout_problems(package: &[u8]) -> Result<Vec<String>, String> {
 
 /// The section parts (and header) for resolved blocks placed against `rem`.
 pub fn export_sections(blocks: &[Block], rem: &Remainder) -> Result<Exported, EngineError> {
+    export_sections_with(blocks, rem, &picture::Files::new())
+}
+
+/// [`export_sections`] with the files the host hands the write.
+pub fn export_sections_with(
+    blocks: &[Block],
+    rem: &Remainder,
+    files: &picture::Files,
+) -> Result<Exported, EngineError> {
     let refused = EngineError::Refused;
-    let shell: PackageShell = serde_json::from_str(
-        rem.shell
-            .first()
-            .ok_or_else(|| EngineError::Package("remainder has no package shell".into()))?,
-    )
-    .map_err(|e| EngineError::Package(e.to_string()))?;
+    let shell = shell_of(rem)?;
+    let plan = picture::Plan::new(blocks, rem, files).map_err(refused)?;
     let mut header =
         Header::read(package::get(&rem.parts, HEADER_PART)).map_err(EngineError::Package)?;
     let lists = hanji_core::plan_lists(blocks, &rem.entries, &mut header).map_err(refused)?;
@@ -485,7 +550,8 @@ pub fn export_sections(blocks: &[Block], rem: &Remainder) -> Result<Exported, En
     if styles.formatting {
         header.write_styles(&mut styles).map_err(refused)?;
     }
-    let mut ex = export::Exporter::new(&styles, header, &shell, &rem.entries, lists);
+    let mut ex =
+        export::Exporter::new(&styles, header, &shell, &rem.entries, lists).pictures(&plan);
     if styles.formatting {
         ex = ex.formatted(export::Fmt::new(&styles));
     }
@@ -525,9 +591,11 @@ pub fn export_sections(blocks: &[Block], rem: &Remainder) -> Result<Exported, En
         x.push_str(&s.epilog);
         sections.push((name.to_string(), x.into_bytes()));
     }
+    let pictures = plan.changes(&sections, &shell.images).map_err(refused)?;
     Ok(Exported {
         sections,
         header: ex.header.part(),
+        pictures,
     })
 }
 
