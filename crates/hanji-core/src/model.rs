@@ -44,6 +44,8 @@ pub enum Place {
     Picture(fmt::PictureItem),
     /// A table: its box, columns, style and grid.
     Table(Box<fmt::TableItem>),
+    /// A chart: its box, type, title and data.
+    Chart(Box<fmt::ChartItem>),
 }
 
 impl Block {

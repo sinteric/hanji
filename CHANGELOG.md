@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Show pptx charts in a Presentation's text (DESIGN.md §5.3, §10 item 16;
+  fluency round 11, B): `<chart id name box type title categories="…"
+  series="name: 1|2; …"/>`, one line holding the chart's data, instead of
+  `<keep kind="chart"/>`. Values, categories, series, the type (13 gallery
+  types), the title and the box can be edited, a chart deleted, and a new
+  one written. Written as PowerPoint writes them: the chart's cache and its
+  embedded workbook (cells, dimension, table) change together, an added
+  series takes the next theme accent, a type change keeps every series, and
+  a new chart starts from PowerPoint's own *Insert › Chart* parts. A chart
+  whose sheet is not the usual layout, a linked or 3-D or combination
+  chart, one in a group or a placeholder stays a placeholder.
+  `hanji_package::chart` reads and writes DrawingML charts and their
+  embedded workbooks; `hanji_format::chart` reads and writes the line's
+  data and ranges. The xlsx `<chart type data title/>` line the format
+  reserved, which no engine wrote, is now `<chart name anchor type title
+  categories series/>`.
 - Show pptx tables in a Presentation's text (DESIGN.md §5.3, §10 item 14;
   fluency round 9, A): `<table id name box cols style look>`, its rows as a
   pipe table, then `</table>`, instead of `<keep kind="table"/>`. Cells,

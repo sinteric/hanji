@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1010,7 +1010,47 @@ layout: Two Content
     rotation, a cell's gradient, pattern or picture fill written anew,
     paragraph styles in cells, and a table in a group or a placeholder
     (those stay `<keep kind="table"/>`).
-- **Charts** and other objects the format does not model are
+- **Charts** (built 2026-12-04, §10 item 16) are one line holding their
+  data, the table their embedded workbook keeps (categories down, series
+  across):
+
+  ```
+  <chart id="s3" name="Chart 2" box="64 120 480 340" type=column title="분기별 실적" categories="1분기|2분기|3분기" series="매출: 1.2|2.1|3.3; 해외 비용: 1.8||2.4"/>
+  ```
+
+  - The tag holds, in this order, `id` and `name` (an existing chart's; a
+    new chart has neither), `box`, `type` (`column`, `stacked-column`,
+    `percent-column`, `bar`, `stacked-bar`, `percent-bar`, `line`,
+    `stacked-line`, `area`, `stacked-area`, `pie`, `doughnut`, `scatter`),
+    `title` (none when the chart shows no title of its own),
+    `categories` (the names, separated by `|`) and `series` (each its name,
+    a colon and one value per category, separated by `|`; series separated
+    by `;`). An empty value is a gap; a value is a plain number; `\|`,
+    `\;`, `\:` and `\\` write those characters in a name.
+  - A chart is shown when its embedded workbook is in the package and its
+    references follow the usual layout of that sheet: categories down
+    column A from row 2, one series per column from B, each series' name in
+    row 1. The values shown are the chart's cache, which is what PowerPoint
+    draws. Legend, axes, colours, data labels and the chart style are not
+    shown and are kept.
+  - Written as PowerPoint writes them (probes of 2026-12-04, Excel and
+    PowerPoint for Mac 16): a changed value rewrites the cache and the
+    embedded sheet's cell; an added category or series writes a new row or
+    column, grows the sheet's table and extends every series' references
+    and caches; an added series takes the next theme accent, as PowerPoint
+    gives it, not its neighbour's look; a changed type rewrites the plot
+    element as *Change Chart Type* does, keeping every series (a pie or a
+    doughnut keeps them all and draws its first); a removed title deletes
+    it (`autoTitleDeleted`). A new chart starts from what PowerPoint's
+    *Insert › Chart* writes (its chart style, colours and embedded workbook
+    with its table), takes the data, type and title as written, and is
+    named `Chart N`. PowerPoint for Mac 16 opens such a deck with no repair
+    prompt and draws the charts (checked 2026-12-04).
+  - Left as shown, a chart's frame and parts are not touched (GetPut).
+    Still `<keep kind="chart"/>`: a chart whose sheet is not the usual
+    layout, a linked workbook, a combination, 3-D, stock, radar or other
+    chart, a chart in a group, and a chart filling a layout's placeholder.
+- **Other objects** the format does not model are
   a `<keep id kind summary box/>` line each (§5.1). They may be moved, resized,
   reordered or deleted, and their `id`, `kind` and `summary` never change;
   the id is made from the object without its geometry, so a moved or resized
@@ -2119,6 +2159,21 @@ side.
     [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
     results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and
     the kit in [fluency/round10/](fluency/round10/).
+16. **Charts (decided 2026-12-04; Presentations built 2026-12-04, §5.3)** —
+    by §6 round 11, B: a chart, until then a `<keep kind="chart"/>`, is one
+    line whose `categories` and `series` attributes hold its data
+    (Presentations, and Documents after them) or its ranges (Spreadsheets,
+    `<chart name anchor type title categories series/>`, placed like a
+    shape). A was a block, the tag, a pipe table and `</chart>`. B landed
+    144/144 and A 141/144 with no invalid answer and no syntax flag (A's
+    misses: a full stop added to a text box, a wrong column counted); B's
+    answers were 17% shorter for Presentations and 6% for Spreadsheets.
+    The owner chose B, and, outside the test, a Spreadsheet chart's
+    `anchor` like a shape's (it keeps the chart's size) rather than `at`.
+    The candidates and the Excel and PowerPoint probes are in
+    [fluency/round11/CANDIDATES.md](fluency/round11/CANDIDATES.md), the
+    results in [fluency/round11/RESULTS.md](fluency/round11/RESULTS.md) and
+    the kit in [fluency/round11/](fluency/round11/).
 
 ## 11. Blind spots
 

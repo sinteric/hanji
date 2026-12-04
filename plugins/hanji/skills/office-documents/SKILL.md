@@ -130,6 +130,12 @@ In a `.pptx`, a table is `<table id name box cols style look>`, its rows as a
 pipe table, then `</table>`: edit its cells, rows, columns, merges, style and
 style options; a new table has no id or name. `hanji guide` has the rules.
 
+In a `.pptx`, a chart is one line holding its data, `<chart id name box
+type=column title="…" categories="1분기|2분기" series="매출: 1.2|2.1; 비용: 1.8|2.0"/>`:
+change a value, add or delete a category or a series (a name and one value per
+category), change its type or title, move it; a new chart has no id or name.
+`hanji guide` has the rules.
+
 In a `.docx`, a form field is `<field name="Text1">value</field>`, a check box
 `<field name="Check1" type=checkbox checked/>`: fill it in by changing only
 its value (or `checked`); its name, limits and options stay as read.

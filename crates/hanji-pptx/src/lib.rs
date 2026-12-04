@@ -12,6 +12,7 @@
 //! written. Its `add_slide` makes a slide from the layout's placeholder types
 //! and indices, which is what export does here too.
 
+pub mod chart;
 pub mod deck;
 pub mod effects;
 pub mod export;
@@ -501,6 +502,7 @@ impl PptxEngine {
                 )
             });
             imp.rels = import::rels_of(&parts, part);
+            imp.charts = chart::charts_of(&parts, part);
             imp.slide(info, &roots[part], layout, notes)
                 .map_err(|e| pkg(format!("{part}: {e}")))?;
         }

@@ -37,8 +37,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use hanji_core::presentation::{
-    group_head, kind, line_head, object_head, picture_head, shape_head, slide_head, slot_head,
-    table_head, HeadKind,
+    chart_head, group_head, kind, line_head, object_head, picture_head, shape_head, slide_head,
+    slot_head, table_head, HeadKind,
 };
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para};
 use hanji_format::{
@@ -105,6 +105,8 @@ pub struct Stats {
     pub lines: usize,
     pub groups: usize,
     pub tables: usize,
+    /// Charts shown as `<chart/>`.
+    pub charts: usize,
     pub list_items: usize,
 }
 
@@ -132,6 +134,8 @@ pub struct Importer<'a> {
     pub rels: Rels,
     /// The deck's table styles, for the names its tables show.
     pub table_styles: crate::table::TableStyles,
+    /// The charts of the slide being read the text shows, by relationship id.
+    pub charts: std::collections::BTreeMap<String, crate::chart::Shown>,
     _deck: std::marker::PhantomData<&'a ()>,
 }
 
@@ -147,6 +151,7 @@ enum What<'s> {
     Group(String, String),
     Picture(PictureItem),
     Table(Box<TableItem>),
+    Chart(Box<hanji_format::ChartItem>),
     Object,
     Other,
 }
@@ -173,6 +178,7 @@ impl Importer<'_> {
             ustyle: vec![],
             rels: Rels::new(),
             table_styles: Default::default(),
+            charts: Default::default(),
             _deck: std::marker::PhantomData,
         }
     }
@@ -250,7 +256,14 @@ impl Importer<'_> {
                 tree.children.push(n);
                 continue;
             };
-            let what = what(&el, layout, &used, &self.rels, &self.table_styles);
+            let what = what(
+                &el,
+                layout,
+                &used,
+                &self.rels,
+                &self.table_styles,
+                &self.charts,
+            );
             match what {
                 What::Other => {
                     if !el.is("p:nvGrpSpPr") && !el.is("p:grpSpPr") && !el.is("p:extLst") {
@@ -340,6 +353,15 @@ impl Importer<'_> {
                         .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
                     self.blocks.push(table_head(&t));
                     self.name_shape(t.id.clone(), t.name.clone());
+                    self.whole(&el, &k.to_string());
+                }
+                What::Chart(c) => {
+                    k += 1;
+                    self.stats.charts += 1;
+                    tree.children
+                        .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
+                    self.blocks.push(chart_head(&c));
+                    self.name_shape(c.id.clone(), c.name.clone());
                     self.whole(&el, &k.to_string());
                 }
                 What::Bare(ref id, ref name)
@@ -942,6 +964,7 @@ fn what<'s>(
     used: &[String],
     rels: &Rels,
     styles: &crate::table::TableStyles,
+    charts: &std::collections::BTreeMap<String, crate::chart::Shown>,
 ) -> What<'s> {
     let ph = placeholder(el);
     let text = el.is("p:sp") && has_text(el);
@@ -976,6 +999,9 @@ fn what<'s>(
                 crate::table::read(el, styles, &layout.fonts).unwrap(),
             ))
         }
+        _ if crate::chart::item(el, charts, object_geom(el)).is_some() => What::Chart(Box::new(
+            crate::chart::item(el, charts, object_geom(el)).unwrap(),
+        )),
         _ if is_object(el) => What::Object,
         (false, Some(id)) if el.is("p:sp") && ph.is_none() => What::Bare(format!("s{id}"), name()),
         (_, Some(id)) if el.is("p:cxnSp") && geom::own(el).is_some() => {
@@ -1464,7 +1490,8 @@ fn show_attachments(
             (
                 HeadKind::Shape { id, .. }
                 | HeadKind::Picture { id, .. }
-                | HeadKind::Table { id, .. },
+                | HeadKind::Table { id, .. }
+                | HeadKind::Chart { id, .. },
                 _,
             ) => shown.extend(num(id).map(|n| (false, n))),
             (HeadKind::Group { id, .. }, Some(hanji_core::Place::Group(g))) => {
