@@ -39,11 +39,11 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          8 |    37 |
+| docx   |    13 |      0 |          8 |    34 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |          9 |    22 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         26 |    78 |
+| all    |   102 |      0 |         26 |    75 |
 
 ## By kind, most first
 
@@ -54,12 +54,12 @@ date.
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
 | pptx   | diagram         |     6 |     3 |
-| docx   | content-control |     5 |     2 |
 | hwpx   | form-control    |     5 |     1 |
 | hwpx   | table           |     5 |     3 |
 | docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
 | hwpx   | text            |     3 |     1 |
+| docx   | content-control |     2 |     1 |
 | docx   | math            |     2 |     2 |
 | docx   | tracked-move    |     2 |     1 |
 | hwpx   | drawing         |     2 |     2 |
@@ -75,7 +75,7 @@ date.
 
 | file                                                                 | format | keeps | kinds |
 | -------------------------------------------------------------------- | ------ | ----: | ----- |
-| `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     3 | content-control 1, endnote 1, footnote 1 |
+| `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     2 | endnote 1, footnote 1 |
 | `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     9 | drawing 4, object 5 |
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
 | `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |
@@ -86,7 +86,7 @@ date.
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    14 | content-control 4, drawing 1, field 2, math 1, object 3, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    12 | content-control 2, drawing 1, field 2, math 1, object 3, table 1, tracked-move 2 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |

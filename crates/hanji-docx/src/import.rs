@@ -11,6 +11,7 @@ use hanji_format::{
 };
 use hanji_package::chart_parts::Source;
 
+use crate::control::{Core, Stored};
 use crate::format;
 
 use crate::numbering::{num_pr, Numbering};
@@ -72,6 +73,8 @@ pub struct Importer<'a> {
     images: HashMap<String, String>,
     charts: BTreeMap<String, Source>,
     chart_para: bool,
+    core: Core,
+    control_pr: Option<Element>,
 }
 
 /// Import-time checkpoint, so a table that turns out not to be a pipe
@@ -115,7 +118,17 @@ impl<'a> Importer<'a> {
             images: HashMap::new(),
             charts: BTreeMap::new(),
             chart_para: false,
+            core: Core::new(),
+            control_pr: None,
         }
+    }
+
+    /// The document properties `docProps/core.xml` in `parts` holds, so a
+    /// content control bound to one is shown as a field when it agrees with
+    /// it (§5.2).
+    pub fn with_core(mut self, parts: &[hanji_core::Part]) -> Self {
+        self.core = crate::control::core(parts);
+        self
     }
 
     /// The document part's images by relationship id, so a drawing that
@@ -379,7 +392,7 @@ impl<'a> Importer<'a> {
     pub fn body(mut self, body: &Element) -> Result<Split, String> {
         let mut blocks = vec![];
         let mut pending: Vec<&Element> = vec![];
-        let items = expand_items(&body.children)?;
+        let items = expand_items(&body.children, &self.core)?;
         let p_els: Vec<&Element> = items
             .iter()
             .filter_map(|it| match it {
@@ -441,6 +454,11 @@ impl<'a> Importer<'a> {
                         "w:p" => {
                             let span = span_of.get(&p_i).copied();
                             p_i += 1;
+                            self.control_pr = sdt_stack
+                                .last()
+                                .and_then(|o| o.el.child("w:sdtPr"))
+                                .filter(|pr| crate::control::is_field_pr(pr))
+                                .cloned();
                             Block::Para(self.para(el, &[bi], span)?)
                         }
                         "w:tbl" => self.table(el, bi)?,
@@ -857,7 +875,10 @@ impl<'a> Importer<'a> {
         self.text_base = base.only(&Key::TEXT);
         self.buf.clear();
         self.chart_para = path.len() == 1 && item.is_none() && span.is_none() && self.lone_chart(p);
-        self.walk_para(p, path, span)?;
+        match self.control_pr.take() {
+            Some(pr) => self.block_field(&pr, p, path)?,
+            None => self.walk_para(p, path, span)?,
+        }
         let chart = std::mem::take(&mut self.chart_para);
         self.inherited.truncate(saved);
         let mut content = Inline {
@@ -1014,6 +1035,18 @@ impl<'a> Importer<'a> {
                 self.revision(k, path)?;
                 i += 1;
                 continue;
+            }
+            if name == "w:sdt" {
+                if let Some((f, prop)) = crate::control::inline(k) {
+                    if crate::control::agrees(&f, prop.as_ref(), &self.core) {
+                        let pr = k.child("w:sdtPr").map(crate::control::fingerprint);
+                        let fp = self.fp(&[pr.as_ref()]);
+                        let xml = vec![self.frag(k)];
+                        self.field_wrap(xml, fp, f, path);
+                        i += 1;
+                        continue;
+                    }
+                }
             }
             if name == "w:r" {
                 self.run(k, path)?;
@@ -1175,6 +1208,26 @@ impl<'a> Importer<'a> {
         let fpe = crate::form::fingerprint(parts);
         let fp = self.fp(&fpe.iter().map(Some).collect::<Vec<_>>());
         let xml = parts.iter().map(|e| self.frag(e)).collect();
+        self.field_wrap(xml, fp, f, path);
+    }
+
+    fn block_field(&mut self, pr: &Element, p: &Element, path: &[usize]) -> Result<(), String> {
+        let parts = crate::control::para_parts(p);
+        let f = Stored::Block {
+            pr: pr.clone(),
+            parts: parts.iter().map(|e| (*e).clone()).collect(),
+        }
+        .field()
+        .ok_or("a content control shown as a field no longer reads as one")?;
+        let fp = self.fp(&[Some(&crate::control::fingerprint(pr))]);
+        let xml = std::iter::once(pr.to_xml())
+            .chain(parts.iter().map(|e| self.frag(e)))
+            .collect();
+        self.field_wrap(xml, fp, f, path);
+        Ok(())
+    }
+
+    fn field_wrap(&mut self, xml: Vec<String>, fp: String, f: FormField, path: &[usize]) {
         let at = self.pos();
         let idx = self.entry(
             Kind::Wrap,
@@ -2095,19 +2148,27 @@ fn sdt_content_is_block(sdt: &Element) -> bool {
 
 fn expand_items<'a>(
     nodes: impl IntoIterator<Item = &'a Node>,
+    core: &Core,
 ) -> Result<Vec<WalkItem<'a>>, String> {
     let mut out = vec![];
-    expand_nodes(nodes, &mut out)?;
+    expand_nodes(nodes, &mut out, core)?;
     Ok(out)
+}
+
+fn block_field(sdt: &Element, core: &Core) -> bool {
+    crate::control::block(sdt).is_some_and(|(f, p)| crate::control::agrees(&f, p.as_ref(), core))
 }
 
 fn expand_nodes<'a>(
     nodes: impl IntoIterator<Item = &'a Node>,
     out: &mut Vec<WalkItem<'a>>,
+    core: &Core,
 ) -> Result<(), String> {
     for n in nodes {
         match n {
-            Node::El(e) if e.is("w:sdt") && sdt_shown(e) => expand_sdt(e, out)?,
+            Node::El(e) if e.is("w:sdt") && (sdt_shown(e) || block_field(e, core)) => {
+                expand_sdt(e, out, core)?
+            }
             Node::El(e) => out.push(WalkItem::El(e)),
             n if is_blank(n) => {}
             Node::Comment(_) | Node::Pi(_) => {
@@ -2122,13 +2183,17 @@ fn expand_nodes<'a>(
     Ok(())
 }
 
-fn expand_sdt<'a>(sdt: &'a Element, out: &mut Vec<WalkItem<'a>>) -> Result<(), String> {
+fn expand_sdt<'a>(
+    sdt: &'a Element,
+    out: &mut Vec<WalkItem<'a>>,
+    core: &Core,
+) -> Result<(), String> {
     let Some(content) = sdt.child("w:sdtContent") else {
         out.push(WalkItem::El(sdt));
         return Ok(());
     };
     out.push(WalkItem::OpenSdt(sdt));
-    expand_nodes(&content.children, out)?;
+    expand_nodes(&content.children, out, core)?;
     out.push(WalkItem::CloseSdt);
     Ok(())
 }

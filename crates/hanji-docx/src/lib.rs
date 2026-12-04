@@ -9,6 +9,7 @@
 
 pub mod chart;
 pub mod comment;
+mod control;
 pub mod drawing;
 pub mod export;
 pub mod form;
@@ -241,6 +242,7 @@ impl DocxEngine {
         )
         .with_images(picture::images(&parts))
         .with_charts(chart::sources(&parts))
+        .with_core(&parts)
         .body(body)
         .map_err(|e| EngineError::Package(format!("{DOC_PART}: {e}")))?;
         hanji_core::model::mark_shown(&mut split.styles, &split.blocks);
@@ -336,6 +338,8 @@ impl DocxEngine {
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
         comment::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         note::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
+        let changes = control::changes(&blocks, &rem.entries).map_err(EngineError::Refused)?;
+        control::apply(&mut rem.parts, &changes).map_err(EngineError::Refused)?;
         write_package(&rem, export_document_with(&blocks, &rem, files)?)
     }
 }
@@ -567,7 +571,9 @@ pub fn export_document_with(
     if styles.formatting {
         ex = ex.formatted(export::Fmt::new(&styles, format::Theme::read(&rem.parts)));
     }
-    let body = ex.body(blocks).map_err(EngineError::Refused)?;
+    let mut body = ex.body(blocks).map_err(EngineError::Refused)?;
+    let changes = control::changes(blocks, &rem.entries).map_err(EngineError::Refused)?;
+    control::sync_nodes(&mut body, &changes);
     let document = shell.document(&body).into_bytes();
     let pictures = plan
         .changes(&document, &shell.removable())
