@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models; awaiting the owner's decision); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1851,7 +1851,7 @@ try, so the fix round sent nothing back.
   B's names are not what models reach for on a read. No engine syntax in
   this change.
 
-**Round 13 results (2026-12-05; awaiting the owner's decision)** — kit in
+**Round 13 results (2026-12-05; the owner chose A)** — kit in
 [fluency/round13/](fluency/round13/), candidates and PowerPoint probes in
 [fluency/round13/CANDIDATES.md](fluency/round13/CANDIDATES.md), details in
 [fluency/round13/RESULTS.md](fluency/round13/RESULTS.md). Sonnet 5.5, Haiku
@@ -2446,8 +2446,8 @@ side.
     [fluency/round12/CANDIDATES.md](fluency/round12/CANDIDATES.md), the
     results in [fluency/round12/RESULTS.md](fluency/round12/RESULTS.md) and
     the kit in [fluency/round12/](fluency/round12/).
-18. **Pictures, tables and charts in a Presentation's slots (measured
-    2026-12-05; awaiting the owner's decision)** — §6 round 13 measured two
+18. **Pictures, tables and charts in a Presentation's slots (decided
+    2026-12-05: A)** — §6 round 13 measured two
     candidates for a slot filled with an object, today its marker holding a
     `<keep/>` (§5.3, Slots): A, the slot's marker with its box, then the
     object's line with no id, name or box; B, the free object's line naming
@@ -2457,7 +2457,9 @@ side.
     2026-12-05 (a chart in a slot unprobed). The candidates and the probes are
     in [fluency/round13/CANDIDATES.md](fluency/round13/CANDIDATES.md), the
     results in [fluency/round13/RESULTS.md](fluency/round13/RESULTS.md) and
-    the kit in [fluency/round13/](fluency/round13/).
+    the kit in [fluency/round13/](fluency/round13/). The owner chose A on
+    2026-12-05: every slot stays a marker with its box, and A's answers
+    were shorter.
 
 ## 11. Blind spots
 

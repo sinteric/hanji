@@ -101,3 +101,13 @@ Tokens include the fix round (Haiku 5.5, B; Sonnet 4.6, A).
 - The chart probe (P3) could not be scripted, and the box *Insert › Table* gives a table in a slot is unprobed
   ([CANDIDATES.md](CANDIDATES.md)); the tasks do not depend on either.
 - One run per prompt; the kit's model of a deck, not hanji's engine or PowerPoint.
+
+### Decision: A, the object's line in its slot
+
+The owner chose A on 2026-12-05: a slot filled with a picture, table or chart is its marker with its box, then the
+object's line with no id, name or box (`::picture box="36 126 648 360"::` + `<picture src="media/image2.png"
+alt="지도"/>`).
+
+- **Both landed every task after one fix round**, 72 of 72, and 71 of 72 on the first try.
+- **A's answers were 5.9% shorter**, and every slot stays a marker with its box, as a slot holding text is.
+- **A's miss was the kit's framing**, not the syntax; B's was a picture written into a chart slot.
