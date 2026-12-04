@@ -139,3 +139,58 @@ fn sheet_chart_errors_say_what_is_wrong() {
         assert!(e.contains(want), "{from} → {to}: {e}");
     }
 }
+
+const DOC_FM: &str = "---\ntype: document\nformat: docx\nschema: 1\n---\n";
+const DOC_LINE: &str = "<chart width=432pt height=252pt type=pie title=\"분기 매출\" categories=\"1분기|2분기|3분기\" series=\"매출: 8.2|3.2|1.4\"/>";
+
+fn doc_errors(body: &str) -> String {
+    match hanji_format::parse(&format!("{DOC_FM}{body}")) {
+        Ok(_) => String::new(),
+        Err(e) => diag::render(&e),
+    }
+}
+
+#[test]
+fn a_document_chart_reads_and_writes_back_as_written() {
+    let text = format!(
+        "{DOC_FM}앞 문단\n\n{DOC_LINE}\n\n<chart type=bar categories=\"a\" series=\"x: 1\"/>\n"
+    );
+    let d = hanji_format::parse(&text).unwrap_or_else(|e| panic!("{}", diag::render(&e)));
+    let Block::Chart(c) = &d.blocks[1] else {
+        panic!("{:?}", d.blocks[1]);
+    };
+    assert_eq!(c.size, Some((4320, 2520)));
+    assert_eq!(c.ty, "pie");
+    assert_eq!(c.title.as_deref(), Some("분기 매출"));
+    assert_eq!(c.data.series[0].values[0].as_deref(), Some("8.2"));
+    let Block::Chart(bare) = &d.blocks[2] else {
+        panic!("{:?}", d.blocks[2]);
+    };
+    assert_eq!((bare.size, bare.title.as_deref()), (None, None));
+    assert_eq!(serialize(&d), text);
+}
+
+#[test]
+fn document_chart_errors_say_what_is_wrong() {
+    for (line, want) in [
+        (DOC_LINE.replace("width=432pt ", ""), "both"),
+        (
+            DOC_LINE.replace("<chart ", "<chart id=\"s3\" "),
+            "has no id",
+        ),
+        (
+            DOC_LINE.replace("<chart ", "<chart box=\"1 2 3 4\" "),
+            "box",
+        ),
+        (
+            DOC_LINE.replace("type=pie", "type=radar"),
+            "not a chart type",
+        ),
+        (DOC_LINE.replace("|1.4\"", "\""), "values for 3 categories"),
+        (DOC_LINE.replace("/>", "/> 뒤"), "a line of its own"),
+        (format!("본문 {DOC_LINE}"), "a line of its own"),
+    ] {
+        let e = doc_errors(&format!("{line}\n"));
+        assert!(e.contains(want), "{line}: {e}");
+    }
+}

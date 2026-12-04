@@ -39,17 +39,17 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          8 |    39 |
+| docx   |    13 |      0 |          8 |    37 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |          9 |    22 |
 | xlsx   |    46 |      0 |          6 |    11 |
-| all    |   102 |      0 |         29 |    87 |
+| all    |   102 |      0 |         29 |    85 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
-| docx   | drawing         |    13 |     6 |
+| docx   | drawing         |    11 |     5 |
 | docx   | object          |     8 |     2 |
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
@@ -83,11 +83,11 @@ date.
 | `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |
 | `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |     4 | drawing 4 |
 | `prototype/remainder/corpus/korean-report.docx`                      | docx   |     0 | |
-| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     2 | drawing 1, math 1 |
+| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     1 | math 1 |
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    15 | content-control 4, drawing 2, field 2, math 1, object 3, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    14 | content-control 4, drawing 1, field 2, math 1, object 3, table 1, tracked-move 2 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |

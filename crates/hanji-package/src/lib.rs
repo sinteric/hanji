@@ -3,6 +3,7 @@
 //! form for GetPut and fingerprints, and small helpers. No I/O.
 
 pub mod chart;
+pub mod chart_parts;
 pub mod image;
 pub mod opc;
 pub mod package;

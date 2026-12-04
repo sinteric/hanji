@@ -249,7 +249,9 @@ fn export_tracked(
         ));
     }
     let files = crate::picture::Files::new();
-    let plan = crate::picture::Plan::new(&m.blocks, rem, &files).map_err(EngineError::Refused)?;
+    let plan = crate::picture::Plan::new(&m.blocks, rem, &files)
+        .map_err(EngineError::Refused)?
+        .tracked();
     let mut ex = Exporter::new(&styles, &entries, &numbering, lists)
         .tracked(&track)
         .pictures(&plan);
@@ -262,7 +264,7 @@ fn export_tracked(
     let body = ex.body(&m.blocks).map_err(EngineError::Refused)?;
     let document = shell.document(&body).into_bytes();
     let pictures = plan
-        .changes(&document, &shell.images)
+        .changes(&document, &shell.removable())
         .map_err(EngineError::Refused)?;
     let mut rem = rem.clone();
     crate::comment::apply(&mut rem.parts, &m.blocks, &entries).map_err(EngineError::Refused)?;

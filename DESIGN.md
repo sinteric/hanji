@@ -660,6 +660,47 @@ schema: 1
     misread hidden formatting as the style's. Part C repeated F2 on both hwpx
     seeds with the new-style guide: 25/26 per model after one fix round, the
     miss a look-alike character, not formatting.
+- **Charts** (docx, built 2026-12-04, §10 item 16) are a line of their own
+  holding their data, as a slide's chart (§5.3) with a picture's size in
+  place of `id`, `name` and `box`:
+
+  ```
+  <chart width=432pt height=252pt type=pie title="Sales" categories="1분기|2분기|3분기" series="매출: 8.2|3.2|1.4"/>
+  ```
+
+  - In this order: `width` and `height` (points, at most one decimal, both
+    or neither), `type`, `title` (none when the chart shows no title of its
+    own), `categories` and `series`, written as a slide chart's. A new
+    chart may leave out its size and takes Word's, 432pt × 252pt (6 × 3.5
+    in); an existing chart left without one keeps its own.
+  - Shown when the chart is an inline `w:drawing` alone in a body paragraph
+    (no text, no other run beside it; not a list item), its embedded
+    workbook is in the package and its references follow the usual layout
+    (as §5.3). The values shown are the chart's cache, which is what Word
+    draws. The paragraph's properties, the drawing's `docPr`, legend, axes,
+    colours and the chart style are not shown and are kept.
+  - Written as Word writes them (Word for Mac 16, checked 2026-12-04): a
+    changed value, category, series, type or title rewrites the chart part
+    and its embedded workbook together, as *Edit Data* and *Change Chart
+    Type* do (the same writer as §5.3's); a changed size is written into
+    `wp:extent` (and `a:ext` where there is one). A new chart is a new
+    paragraph holding an inline chart, `wp:docPr` named `Chart N`, with
+    parts named as Word names them (`word/charts/chartN.xml`, `styleN.xml`,
+    `colorsN.xml`, `word/embeddings/Microsoft_Excel_Worksheet{N}.xlsx`)
+    from the template PowerPoint's *Insert › Chart* writes. Deleting a
+    chart removes its relationship, its parts and its workbook, as Word
+    does. Word for Mac 16 opens such a file with no repair prompt and draws
+    the edited and the new charts (checked 2026-12-04).
+  - Left as shown, a chart's drawing and parts are not touched (GetPut).
+    With `tracked_changes`, a new or deleted chart paragraph is a tracked
+    insertion or deletion; a changed type, title, value or size is refused
+    with the reason (Word changes a chart's data directly, never as a
+    revision): export without `tracked_changes`.
+  - Still `<keep kind="drawing"/>`: a chart beside text in its paragraph, a
+    floating (`wp:anchor`) one, one in a table cell, list item, text box,
+    group or canvas, and one whose workbook is missing, linked or not the
+    usual layout. hwpx has no chart here: a `<chart …/>` line is refused
+    with the reason.
 - Headers, footers and section setup come from the template or the remainder
   at first; exposing their text is a later extension.
 - Tracked changes (`<ins>`, `<del>`): a DOCX run-level insertion or
@@ -2208,8 +2249,8 @@ side.
     [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
     results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and
     the kit in [fluency/round10/](fluency/round10/).
-16. **Charts (decided 2026-12-04; Presentations built 2026-12-04, §5.3;
-    Spreadsheets built 2026-12-04, §5.4)** —
+16. **Charts (decided 2026-12-04; Presentations, Spreadsheets and Documents
+    built 2026-12-04, §5.3, §5.4, §5.2)** —
     by §6 round 11, B: a chart, until then a `<keep kind="chart"/>`, is one
     line whose `categories` and `series` attributes hold its data
     (Presentations, and Documents after them) or its ranges (Spreadsheets,

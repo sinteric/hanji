@@ -2053,3 +2053,24 @@ fn a_circled_auto_num_stays_a_placeholder() {
     assert!(imp.text.contains("kind=\"number\""), "{}", imp.text);
     assert_eq!(canon(&export(&imp.text, &imp.remainder)), canon(&pkg));
 }
+
+#[test]
+fn a_chart_line_is_refused_with_the_reason() {
+    let imp = import(&hwpx(&[p("매출")]));
+    let line = "<chart type=pie categories=\"1분기|2분기\" series=\"매출: 1|2\"/>";
+    let new = format!("매출\n\n{line}\n");
+    let bad = imp.text.replacen("매출\n", &new, 1);
+    match HwpxEngine.export(&bad, &imp.remainder) {
+        Err(EngineError::Invalid(d)) => assert!(
+            d[0].to_string()
+                .contains("a chart cannot be written to this file format"),
+            "{}",
+            d[0]
+        ),
+        other => panic!("{:?}", other.map(|_| ())),
+    }
+    assert!(matches!(
+        edit(&imp.remainder, &imp.text, "매출\n", &new, CAPS),
+        Err(Refusal::Invalid(_))
+    ));
+}

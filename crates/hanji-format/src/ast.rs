@@ -498,6 +498,9 @@ pub enum Block {
     FootnoteDef(FootnoteDef),
     /// Consecutive list item lines (`- ` / `1. `); a blank line ends the list.
     List(Vec<Item>),
+    /// `<chart width=… height=… type=… title="…" categories="…" series="…"/>`
+    /// on its own line: a chart alone in its paragraph (round 11 B).
+    Chart(DocChart),
 }
 
 /// A list item: one paragraph at a nesting level (0 = the margin).
@@ -744,6 +747,10 @@ pub enum Atom {
     /// A legacy form field in a Document (§5.2): its name, its kind and
     /// what it takes, and its value. Boxed, as [`Atom::Keep`] is.
     Field(Box<FormField>),
+    /// A chart in a Document (§5.2), the whole content of its paragraph: as
+    /// the paragraph's only unit it is the block line [`Block::Chart`].
+    /// Boxed, as [`Atom::Keep`] is.
+    Chart(Box<DocChart>),
 }
 
 impl Atom {
@@ -958,6 +965,20 @@ impl Picture {
             None => String::new(),
         }
     }
+}
+
+/// A chart in a Document's text (§5.2, round 11 B): its size as a picture's
+/// is, its type, its title and the data its embedded workbook holds. Where
+/// its paragraph is and how it is styled are not in the text.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DocChart {
+    /// Width and height in tenths of a point, as [`Picture::size`]; `None`
+    /// for a new chart that takes Word's default size.
+    pub size: Option<(i64, i64)>,
+    /// One of [`crate::chart::CHART_TYPES`].
+    pub ty: String,
+    pub title: Option<String>,
+    pub data: crate::chart::ChartData,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -1229,6 +1250,7 @@ pub(crate) fn normalize_blocks(blocks: &mut [Block]) {
                     match &u.atom {
                         Atom::Keep(k) if u.marks.is_empty() => *b = Block::Keep((**k).clone()),
                         Atom::PageBreak => *b = Block::PageBreak,
+                        Atom::Chart(c) => *b = Block::Chart((**c).clone()),
                         _ => {}
                     }
                 }
@@ -1260,7 +1282,7 @@ pub(crate) fn normalize_blocks(blocks: &mut [Block]) {
                     }
                 }
             }
-            Block::Keep(_) | Block::PageBreak => {}
+            Block::Keep(_) | Block::PageBreak | Block::Chart(_) => {}
         }
     }
 }

@@ -33,6 +33,7 @@ struct Objects<'b, 'e> {
     drawings: &'b [&'e Entry],
     symbols: &'b [&'e Entry],
     pictures: &'b [&'e Entry],
+    charts: &'b [&'e Entry],
     path: &'b [usize],
 }
 
@@ -288,10 +289,7 @@ impl<'a> Exporter<'a> {
             }
             match b {
                 Block::Para(p) => {
-                    // A list item keeps the paragraph style the remainder has,
-                    // unless the text shows styles.
-                    let style =
-                        (p.item.is_none() || !p.style.is_empty()).then_some(p.style.as_str());
+                    let style = (!p.style.is_empty()).then_some(p.style.as_str());
                     let props = self.stated(&p.content, &[bi]).then_some(&p.props);
                     let mut pel = self.para(&p.content, style, &[bi], props)?;
                     if let Some(plan) = self.lists.get(&bi) {
@@ -522,6 +520,7 @@ impl<'a> Exporter<'a> {
             .filter(|e| is_symbol(e) && e.meta.run.is_some())
             .collect();
         let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
+        let charts: Vec<&Entry> = wraps.iter().copied().filter(|e| is_chart(e)).collect();
         for w in &wraps {
             if is_comment(w) || is_revision(w) || is_note(w) || is_form_field(w) {
                 pkeep.insert(w.start.unwrap(), w);
@@ -538,7 +537,7 @@ impl<'a> Exporter<'a> {
             markers.iter().map(|m| m.start.unwrap()).collect();
         bounds.extend(zruns.iter().map(|z| z.start.unwrap()));
         for w in &wraps {
-            if is_drawing(w) || is_symbol(w) || is_picture(w) {
+            if is_drawing(w) || is_symbol(w) || is_picture(w) || is_chart(w) {
                 continue;
             }
             bounds.insert(w.start.unwrap());
@@ -672,6 +671,7 @@ impl<'a> Exporter<'a> {
                 || is_drawing(w)
                 || is_symbol(w)
                 || is_picture(w)
+                || is_chart(w)
                 || is_form_field(w)
             {
                 continue;
@@ -830,6 +830,7 @@ impl<'a> Exporter<'a> {
                             drawings: &drawings,
                             symbols: &symbols,
                             pictures: &pictures,
+                            charts: &charts,
                             path,
                         },
                     )?;
@@ -872,6 +873,7 @@ impl<'a> Exporter<'a> {
             drawings,
             symbols,
             pictures,
+            charts,
             path,
         } = *objs;
         let (a, b, own) = seg;
@@ -1003,6 +1005,17 @@ impl<'a> Exporter<'a> {
                         Some(w) => plan.apply(&w.xml[0], pic)?,
                         None => plan
                             .new_drawing(pic, crate::picture::room(self.entries, &path.to_vec()))?,
+                    };
+                    r.children.push(node(fragment(&x)));
+                }
+                Atom::Chart(ch) => {
+                    flush(&mut buf, &mut r, &mut tcount);
+                    let plan = self
+                        .pictures
+                        .ok_or_else(|| "charts are written with their plan".to_string())?;
+                    let x = match charts.iter().find(|w| w.start == Some(c)) {
+                        Some(w) => plan.apply_chart(&w.xml[0], ch)?,
+                        None => plan.new_chart(ch)?,
                     };
                     r.children.push(node(fragment(&x)));
                 }

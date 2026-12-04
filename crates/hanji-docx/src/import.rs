@@ -2,13 +2,14 @@
 //! of the prototype's importer; entry kinds are documented in
 //! `hanji_core::remainder::Kind`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para, StyleDef, StyleSet, Table};
 use hanji_format::{
-    styled, Atom, Cell, CellPara, FormField, Inline, Keep, Key, Marks, Note, NoteKind, Picture,
-    Props, Unit,
+    styled, Atom, Cell, CellPara, DocChart, FormField, Inline, Keep, Key, Marks, Note, NoteKind,
+    Picture, Props, Unit,
 };
+use hanji_package::chart_parts::Source;
 
 use crate::format;
 
@@ -69,6 +70,8 @@ pub struct Importer<'a> {
     open_span: Option<usize>,
     /// The document part's images: relationship id → `src` (§5.2).
     images: HashMap<String, String>,
+    charts: BTreeMap<String, Source>,
+    chart_para: bool,
 }
 
 /// Import-time checkpoint, so a table that turns out not to be a pipe
@@ -110,6 +113,8 @@ impl<'a> Importer<'a> {
             text_base: Props::new(),
             open_span: None,
             images: HashMap::new(),
+            charts: BTreeMap::new(),
+            chart_para: false,
         }
     }
 
@@ -118,6 +123,66 @@ impl<'a> Importer<'a> {
     pub fn with_images(mut self, images: HashMap<String, String>) -> Self {
         self.images = images;
         self
+    }
+
+    /// The document part's charts whose data the text shows, by
+    /// relationship id, so a drawing alone in its paragraph that holds one
+    /// is shown as a chart (§5.2).
+    pub fn with_charts(mut self, charts: BTreeMap<String, Source>) -> Self {
+        self.charts = charts;
+        self
+    }
+
+    fn lone_chart(&self, p: &Element) -> bool {
+        let Ok(kids) = content_kids(p) else {
+            return false;
+        };
+        let mut runs = kids.iter().filter(|k| !MARKERS.contains(&k.name.as_str()));
+        let (Some(r), None) = (runs.next(), runs.next()) else {
+            return false;
+        };
+        if !r.is("w:r") {
+            return false;
+        }
+        let mut inner = r.elements().filter(|c| !c.is("w:rPr"));
+        let (Some(d), None) = (inner.next(), inner.next()) else {
+            return false;
+        };
+        self.shown_chart(d).is_some()
+    }
+
+    fn shown_chart(&self, el: &Element) -> Option<DocChart> {
+        let sh = crate::chart::shown(el)?;
+        let src = self.charts.get(&sh.rid)?;
+        Some(crate::chart::atom_of(src, &sh))
+    }
+
+    fn chart(&mut self, el: &Element, path: &[usize], run: u64) -> Result<(), String> {
+        let atom = self
+            .shown_chart(el)
+            .ok_or_else(|| "a drawing holds no chart".to_string())?;
+        let f = self.fp(&[Some(&crate::chart::fingerprint_el(el))]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run),
+                tag: hanji_core::place::CHART.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Chart(Box::new(atom)), Marks::NONE);
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
+        Ok(())
     }
 
     /// The values of paragraph style `id` (§5.2).
@@ -791,7 +856,9 @@ impl<'a> Importer<'a> {
             .diff(&base);
         self.text_base = base.only(&Key::TEXT);
         self.buf.clear();
+        self.chart_para = path.len() == 1 && item.is_none() && span.is_none() && self.lone_chart(p);
         self.walk_para(p, path, span)?;
+        let chart = std::mem::take(&mut self.chart_para);
         self.inherited.truncate(saved);
         let mut content = Inline {
             units: std::mem::take(&mut self.buf),
@@ -802,6 +869,10 @@ impl<'a> Importer<'a> {
         self.entries[ppr_at].meta.unshown = !styled::shows(&content) && !props.is_empty();
         let item = item.map(|i| i.0);
         self.stats.list_items += item.is_some() as usize;
+        if chart {
+            self.entries[ppr_at].meta.unshown = !props.is_empty();
+            return Ok(Para::new(String::new(), content, None));
+        }
         Ok(Para {
             style,
             content,
@@ -1478,6 +1549,9 @@ impl<'a> Importer<'a> {
                             ..Default::default()
                         },
                     );
+                }
+                _ if self.chart_para && self.shown_chart(c).is_some() => {
+                    self.chart(c, path, run_id)?;
                 }
                 _ if self.shown_picture(c).is_some() => {
                     self.picture(c, path, run_id, marks)?;
