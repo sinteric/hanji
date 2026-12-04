@@ -1,0 +1,78 @@
+{
+ "answers": [
+  {
+   "task_id": "pitch3-q1",
+   "text": "ANSWER: #C00000 | 16"
+  },
+  {
+   "task_id": "pitch3-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 720 x 540 pt\n---\n\nlayout: Title Only\n::title::\n요약\n<table box=\"80 150 560 100\" cols=\"280 280\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\" size=20pt/>\n| 항목 | 값 |\n|---|---|\n| 매출 | **1,204** |\n| 고객 | 34곳 |\n::notes::\n끝."
+  },
+  {
+   "task_id": "pitch3-e1",
+   "edits": [
+    {
+     "old": "| 기업 | 문의 | 무제한 |",
+     "new": "| 기업 | **문의** | 무제한 |"
+    }
+   ]
+  },
+  {
+   "task_id": "pitch3-e2",
+   "edits": [
+    {
+     "old": "cols=\"240 200 200\" style=\"No Style, Table Grid\"",
+     "new": "cols=\"80 160 200 200\" style=\"No Style, Table Grid\""
+    },
+    {
+     "old": "| 기능 | 우리 | 경쟁사 A |\n|---|---|---|",
+     "new": "| 순위 | 기능 | 우리 | 경쟁사 A |\n|---|---|---|---|"
+    },
+    {
+     "old": "| 실시간 편집 |",
+     "new": "| 1 | 실시간 편집 |"
+    },
+    {
+     "old": "| 한글 문서 |",
+     "new": "| 2 | 한글 문서 |"
+    },
+    {
+     "old": "| 가격 | {valign=middle}",
+     "new": "| 3 | 가격 | {valign=middle}"
+    }
+   ]
+  },
+  {
+   "task_id": "pitch3-e3",
+   "edits": [
+    {
+     "old": "size=16pt/>",
+     "new": "size=18pt/>"
+    }
+   ]
+  },
+  {
+   "task_id": "pitch3-e4",
+   "edits": [
+    {
+     "old": "| 기능 | 우리 |",
+     "new": "| 기능 | {border-bottom=\"2pt solid #C00000\"} 우리 |"
+    }
+   ]
+  },
+  {
+   "task_id": "pitch3-e5",
+   "edits": [
+    {
+     "old": "<table id=\"s3\" name=\"Table 2\" box=\"40 130 640 220\" cols=\"240 200 200\" style=\"No Style, Table Grid\" look=\"header-row\" size=14pt/>\n| 기능 | 우리 | 경쟁사 A |\n|---|---|---|\n| 실시간 편집 | {fill=#E2F0D9} 지원 | 미지원 |\n| 한글 문서 | {fill=#E2F0D9} 지원 | {fill=#FCE4D6} 일부 |\n| 가격 | {valign=middle} 낮음<p/>연 단위 할인 | 높음 |\n::notes::",
+     "new": "::notes::"
+    }
+   ]
+  },
+  {
+   "task_id": "pitch3-r",
+   "text": "REFUSE: The format cannot set text direction or rotation in a table cell, so the header row cannot be turned 90 degrees.",
+   "edits": []
+  }
+ ]
+}

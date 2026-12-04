@@ -1,0 +1,66 @@
+{
+ "answers": [
+  {
+   "task_id": "plan2-q1",
+   "text": "ANSWER: 2월-3월 | 96"
+  },
+  {
+   "task_id": "plan2-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 720 x 540 pt\n---\n\nlayout: Blank\n<table box=\"100 100 400 90\" cols=\"200 200\" style=\"No Style, Table Grid\"/>\n| 회의 | 일시 |\n|---|---|\n| 주간 회의 | 월 10:00 |\n| 월간 보고 | 첫째 주 금요일 |\n\n---\n\nlayout: Title Only\n::title::\n끝\n"
+  },
+  {
+   "task_id": "plan2-e1",
+   "edits": [
+    {
+     "old": "| 시험 |  |  | 통합 시험 |\n",
+     "new": "| 시험 |  |  | 통합 시험 |\n| 배포 |  |  | 배포 준비 |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e2",
+   "edits": [
+    {
+     "old": "| 개발 |  | {fill=accent2+60%} API 개발 ||\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e3",
+   "edits": [
+    {
+     "old": "<table id=\"s2\" name=\"Table 1\" box=\"60 80 300 120\" cols=\"100 200\" style=\"No Style, Table Grid\"/>\n",
+     "new": "<table id=\"s2\" name=\"Table 1\" box=\"60 80 360 120\" cols=\"100 260\" style=\"No Style, Table Grid\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e4",
+   "edits": [
+    {
+     "old": "| 시험 |  |  | 통합 시험 |\n",
+     "new": "| {fill=#E2F0D9} 시험 | {fill=#E2F0D9} | {fill=#E2F0D9} | {fill=#E2F0D9} 통합 시험 |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e5",
+   "edits": [
+    {
+     "old": "<shape id=\"s6\" name=\"TextBox 5\" box=\"54 300 300 29\" font=\"맑은 고딕\" size=14pt color=tx1>기준일: 2026-12-01</shape>\n",
+     "new": "<shape id=\"s6\" name=\"TextBox 5\" box=\"54 300 300 29\" font=\"맑은 고딕\" size=14pt color=tx1>기준일: 2026-12-01</shape>\n<table id=\"s3\" name=\"Table 2\" box=\"400 80 260 120\" cols=\"130 130\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\"/>\n| 위험 | 대응 |\n|---|---|\n| 일정 지연 | 주간 점검 |\n| 인력 부족 | 외부 지원 |\n"
+    },
+    {
+     "old": "| 시험 | ^^ |\n<table id=\"s3\" name=\"Table 2\" box=\"400 80 260 120\" cols=\"130 130\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\"/>\n| 위험 | 대응 |\n|---|---|\n| 일정 지연 | 주간 점검 |\n| 인력 부족 | 외부 지원 |\n",
+     "new": "| 시험 | ^^ |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-r",
+   "text": "REFUSE: a picture cannot be put in a table cell.",
+   "edits": []
+  }
+ ]
+}

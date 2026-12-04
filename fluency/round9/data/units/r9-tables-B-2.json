@@ -1,0 +1,55 @@
+{
+ "unit_id": "r9-tables-B-2",
+ "decision": "tables",
+ "candidate": "B",
+ "replicate": 2,
+ "table_ids": [
+  "s5",
+  "s2",
+  "s3"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 720 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"54 168 612 116\" font=\"맑은 고딕\" size=40pt color=tx1::\n차세대 포털 구축\n::subtitle box=\"108 306 504 138\" font=\"맑은 고딕\" size=24pt color=tx1*::\n1분기 추진 계획\n\n---\n\nlayout: Title Only\n::title box=\"36 22 648 90\" font=\"맑은 고딕\" size=40pt color=tx1::\n일정\n<table id=\"s5\" name=\"Table 4\" box=\"54 130 612 160\" cols=\"96 172 172 172\" style=\"Medium Style 4\" look=\"header-row banded-rows\"/>\n| 단계 | 1월 | 2월 | 3월 |\n|---|---|---|---|\n| 설계 | {fill=accent1+60%} 요구사항 정리 || 화면 검토 |\n| 개발 |  | {fill=accent2+60%} API 개발 ||\n| 시험 |  |  | 통합 시험 |\n<shape id=\"s6\" name=\"TextBox 5\" box=\"54 300 300 29\" font=\"맑은 고딕\" size=14pt color=tx1>기준일: 2026-12-01</shape>\n::notes::\n2월 말에 중간 점검을 한다.\n\n---\n\nlayout: Blank\n<table id=\"s2\" name=\"Table 1\" box=\"60 80 300 120\" cols=\"100 200\" style=\"No Style, Table Grid\"/>\n| 항목 | 담당 |\n|---|---|\n| 디자인 | 이서연 |\n| 개발 | 박준호 |\n| 시험 | ^^ |\n<table id=\"s3\" name=\"Table 2\" box=\"400 80 260 120\" cols=\"130 130\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\"/>\n| 위험 | 대응 |\n|---|---|\n| 일정 지연 | 주간 점검 |\n| 인력 부족 | 외부 지원 |\n\n---\n\nlayout: Title and Content\n::title box=\"36 22 648 90\" font=\"맑은 고딕\" size=40pt color=tx1::\n다음 단계\n::body box=\"36 126 648 356\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 1월 착수 보고\n<keep id=\"k1\" kind=\"diagram\" summary=\"SmartArt: 착수 → 설계 → 개발 → 시험\" box=\"36 380 648 100\"/>\n",
+ "tasks": [
+  {
+   "task_id": "plan2-q1",
+   "kind": "read",
+   "text": "In the 일정 table, which months does the API 개발 cell cover, and how wide is the 단계 column in points? Answer as `ANSWER: <first month>-<last month> | <width>`, the width without a unit.",
+   "expect": "ANSWER: 2월-3월 | 96"
+  },
+  {
+   "task_id": "plan2-w",
+   "kind": "write",
+   "text": "Write a new pptx presentation (front matter as in this file) with two slides. The first, layout Blank, holds only a new table whose box is 100 100 400 90, two columns of 200 pt, style No Style, Table Grid with none of its options on, header row 회의 | 일시 and the rows 주간 회의 | 월 10:00 and 월간 보고 | 첫째 주 금요일. The second, layout Title Only, holds only the title slot with the text 끝 (no formatting on its marker)."
+  },
+  {
+   "task_id": "plan2-e1",
+   "kind": "edit",
+   "text": "Add a last row 배포 to the 일정 table, with 배포 준비 in 3월 and the other months empty."
+  },
+  {
+   "task_id": "plan2-e2",
+   "kind": "edit",
+   "text": "Delete the 개발 row of the 일정 table."
+  },
+  {
+   "task_id": "plan2-e3",
+   "kind": "edit",
+   "text": "Make the 담당 column of the 항목 | 담당 table 260 pt wide; the table widens to match."
+  },
+  {
+   "task_id": "plan2-e4",
+   "kind": "edit",
+   "text": "Give every cell of the 시험 row of the 일정 table the fill #E2F0D9."
+  },
+  {
+   "task_id": "plan2-e5",
+   "kind": "edit",
+   "text": "Move the 위험 | 대응 table to the 일정 slide, right after the 기준일 text box, keeping its box and everything else about it."
+  },
+  {
+   "task_id": "plan2-r",
+   "kind": "refuse",
+   "text": "Put the company logo picture inside the top-left cell of the 항목 | 담당 table."
+  }
+ ]
+}
