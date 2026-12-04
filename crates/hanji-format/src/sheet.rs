@@ -20,11 +20,6 @@ use crate::vocab::Color;
 /// a column whose cells do not share one type; each cell keeps its own.
 pub const COLUMN_TYPES: &[&str] = &["text", "number", "date", "mixed"];
 
-/// Chart types a `<chart/>` line may name.
-pub const CHART_TYPES: &[&str] = &[
-    "bar", "column", "line", "pie", "area", "scatter", "doughnut", "radar",
-];
-
 /// At most this many `<merge range/>` lines on one sheet. A sheet with more
 /// (tens of thousands of merged ranges) keeps them as a placeholder: the
 /// structure text does not grow with the grid (§2 rule 11).
@@ -323,12 +318,20 @@ pub struct ColumnDecl {
     pub formula: String,
 }
 
+/// A chart on a sheet (round 11 B): `<chart name="차트 1" anchor="H5:M20"
+/// type=column title="…" categories=매출!$B$4:$B$18 series="매출!D3:
+/// 매출!$D$4:$D$18"/>`. Its ranges are the workbook's cells, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChartDecl {
+    pub name: String,
+    /// Canonical A1 cell or range of Excel's two-cell anchor.
+    pub anchor: String,
+    /// One of [`crate::chart::CHART_TYPES`].
     pub ty: String,
-    /// Comma-separated series references (`Sales[월],Sales[이익]`).
-    pub data: String,
     pub title: Option<String>,
+    /// The categories range; `None` when the chart has none.
+    pub categories: Option<String>,
+    pub series: Vec<crate::chart::RangeSeries>,
 }
 
 impl Spreadsheet {
@@ -510,7 +513,7 @@ const VALIDATION_FORM: &str =
     "<validation range=\"C2\" type=\"list\" formula1=\"&quot;A,B,C&quot;\"/> or <validation range=\"B2:B10\" type=\"whole\" operator=\"between\" formula1=\"1\" formula2=\"100\" allowBlank=\"true\"/>";
 const CONDITIONAL_FORMAT_FORM: &str =
     "<conditional-format range=\"A1:A10\" type=\"cellIs\" operator=\"greaterThan\" formula=\"5\" dxf=\"fill=#FFC7CE\"/> or <conditional-format range=\"E4\" type=\"dataBar\" min=\"num:0\" max=\"max\" fill=\"#638EC6\"/>";
-const CHART_FORM: &str = "<chart type=\"bar\" data=\"Table[Column],Table[Column]\" title=\"…\"/>";
+const CHART_FORM: &str = "<chart name=\"…\" anchor=\"H5:M20\" type=column title=\"…\" categories=매출!$B$4:$B$18 series=\"매출!D3: 매출!$D$4:$D$18\"/>";
 const SHAPE_FORM: &str =
     "<shape name=\"…\" anchor=\"B2:D5\">text</shape> or <shape name=\"…\" anchor=\"B2:D5\"/>";
 const GROUP_FORM: &str = "<group name=\"…\">, one <shape> line per member, and </group>";
@@ -1992,34 +1995,67 @@ fn range_rect(s: &str) -> Option<MergeRect> {
 }
 
 fn chart_tag(p: &mut Parser<'_>, i: usize) -> Option<ChartDecl> {
-    let attrs = tag_attrs(p, i, "chart", CHART_FORM, &["type", "data", "title"])?;
-    let (Some(ty), Some(data)) = (get(&attrs, "type"), get(&attrs, "data")) else {
-        p.err(i, 1, format!("<chart> has a type and data: {CHART_FORM}."));
+    let attrs = tag_attrs(
+        p,
+        i,
+        "chart",
+        CHART_FORM,
+        &["name", "anchor", "type", "title", "categories", "series"],
+    )?;
+    let (Some(name), Some(raw), Some(ty), Some(series)) = (
+        get(&attrs, "name"),
+        get(&attrs, "anchor"),
+        get(&attrs, "type"),
+        get(&attrs, "series"),
+    ) else {
+        p.err(
+            i,
+            1,
+            format!("<chart> has a name, an anchor, a type and its series: {CHART_FORM}."),
+        );
         return None;
     };
-    if !CHART_TYPES.contains(&ty) {
-        p.err(
-            i,
-            1,
-            format!(
-                "chart type \"{ty}\" is not one of {}.",
-                quoted_list(CHART_TYPES)
-            ),
-        );
+    if name.is_empty() {
+        p.err(i, 1, format!("name is empty; a chart is {CHART_FORM}."));
         return None;
     }
-    if data.split(',').any(|s| s.trim().is_empty()) {
-        p.err(
-            i,
-            1,
-            format!("chart data is a comma-separated list of columns such as Sales[월],Sales[이익]: {CHART_FORM}."),
-        );
+    let anchor = match parse_sheet_range(raw) {
+        Ok(r) => r,
+        Err(m) => {
+            p.err(i, 1, m.replace("range=", "anchor="));
+            return None;
+        }
+    };
+    if !crate::chart::is_chart_type(ty) {
+        p.err(i, 1, crate::chart::type_problem(ty));
         return None;
     }
+    let categories = match get(&attrs, "categories").filter(|c| !c.trim().is_empty()) {
+        None => None,
+        Some(c) => match crate::chart::split_range(c) {
+            Ok(_) => Some(c.trim().to_string()),
+            Err(m) => {
+                p.err(i, 1, m);
+                return None;
+            }
+        },
+    };
+    let series = match crate::chart::parse_ranges(series) {
+        Ok(s) => s,
+        Err(m) => {
+            p.err(i, 1, m);
+            return None;
+        }
+    };
     Some(ChartDecl {
-        ty: ty.into(),
-        data: data.into(),
-        title: get(&attrs, "title").map(str::to_string),
+        name: name.to_string(),
+        anchor,
+        ty: ty.to_string(),
+        title: get(&attrs, "title")
+            .filter(|t| !t.is_empty())
+            .map(str::to_string),
+        categories,
+        series,
     })
 }
 
@@ -2268,11 +2304,29 @@ pub fn table_lines(t: &TableDecl) -> Vec<String> {
 }
 
 pub fn chart_line(c: &ChartDecl) -> String {
-    let mut s = format!("<chart type=\"{}\" data=\"{}\"", attr(&c.ty), attr(&c.data));
+    let mut s = format!(
+        "<chart name=\"{}\" anchor=\"{}\" type={}",
+        attr(&c.name),
+        attr(&c.anchor),
+        c.ty
+    );
     if let Some(t) = &c.title {
-        s.push_str(&format!(" title=\"{}\"", attr(t)));
+        s.push_str(&format!(" title=\"{}\"", attr(t).replace('\n', "&#10;")));
     }
-    s + "/>"
+    if let Some(r) = &c.categories {
+        if r.chars()
+            .any(|ch| ch.is_whitespace() || matches!(ch, '"' | '\'' | '<' | '>' | '&'))
+        {
+            s.push_str(&format!(" categories=\"{}\"", attr(r)));
+        } else {
+            s.push_str(&format!(" categories={r}"));
+        }
+    }
+    s.push_str(&format!(
+        " series=\"{}\"/>",
+        attr(&crate::chart::ranges_attr(&c.series))
+    ));
+    s
 }
 
 pub fn merge_line(m: &MergeDecl) -> String {
@@ -2462,7 +2516,7 @@ pub fn window_text(of: &WindowOf, header: &[String], rows: &[(u32, Vec<String>)]
 mod tests {
     use super::*;
 
-    const TEXT: &str = "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<sheet name=\"매출\" range=\"A1:E1201\">\n\n<table name=\"Sales\" range=\"A1:E1201\">\n| column | type | format | formula |\n|---|---|---|---|\n| 월 | date | yyyy-mm |  |\n| 매출 | number | #,##0 |  |\n| 이익 | number | #,##0 | =[@매출]-[@원가] |\n</table>\n\n<chart type=\"bar\" data=\"Sales[월],Sales[이익]\" title=\"월별 이익\"/>\n\n<merge range=\"G1:H1\"/>\n\n<validation range=\"B2:B1201\" type=\"list\" formula1=\"&quot;강남,서초,송파&quot;\" allowBlank=\"true\"/>\n\n<conditional-format range=\"F4:F48\" type=\"cellIs\" operator=\"lessThan\" formula=\"3000000\" dxf=\"fill=#FFC7CE\"/>\n\n<keep id=\"k1\" kind=\"picture\" summary=\"a drawing\"/>\n</sheet>\n";
+    const TEXT: &str = "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<sheet name=\"매출\" range=\"A1:E1201\">\n\n<table name=\"Sales\" range=\"A1:E1201\">\n| column | type | format | formula |\n|---|---|---|---|\n| 월 | date | yyyy-mm |  |\n| 매출 | number | #,##0 |  |\n| 이익 | number | #,##0 | =[@매출]-[@원가] |\n</table>\n\n<chart name=\"차트 1\" anchor=\"G3:M18\" type=bar title=\"월별 이익\" categories=매출!$A$2:$A$1201 series=\"매출!C1: 매출!$C$2:$C$1201\"/>\n\n<merge range=\"G1:H1\"/>\n\n<validation range=\"B2:B1201\" type=\"list\" formula1=\"&quot;강남,서초,송파&quot;\" allowBlank=\"true\"/>\n\n<conditional-format range=\"F4:F48\" type=\"cellIs\" operator=\"lessThan\" formula=\"3000000\" dxf=\"fill=#FFC7CE\"/>\n\n<keep id=\"k1\" kind=\"picture\" summary=\"a drawing\"/>\n</sheet>\n";
 
     #[test]
     fn round_trip() {

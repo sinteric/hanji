@@ -100,6 +100,10 @@ pub enum SlideItem {
     /// `<table id="…" name="…" box="…" cols="…" style="…" look="…">`, its
     /// pipe rows, `</table>`: a table; a new one has no id or name.
     Table(TableItem),
+    /// `<chart id="…" name="…" box="…" type=… title="…" categories="…"
+    /// series="…"/>`: a chart and its data (round 11 B); a new one has no
+    /// id or name.
+    Chart(ChartItem),
 }
 
 /// Where an object is (§5.3): its box in EMU as written (the text shows
@@ -323,6 +327,20 @@ pub struct PictureItem {
     pub alt: Option<String>,
 }
 
+/// A slide's chart (round 11 B): its frame, its type, its title and the
+/// data its embedded workbook holds.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ChartItem {
+    /// Empty for a new chart (the write gives it an id and a name).
+    pub id: String,
+    pub name: String,
+    pub geom: Option<Geom>,
+    /// One of [`crate::chart::CHART_TYPES`].
+    pub ty: String,
+    pub title: Option<String>,
+    pub data: crate::chart::ChartData,
+}
+
 /// A slide's table (§5.3): its frame, column widths, table style and the
 /// style options that are on, and its grid as a Document's pipe table
 /// (`table.style` and `table.place` unused). Cell text carries its own
@@ -454,7 +472,10 @@ impl Presentation {
                             }
                         }
                     }
-                    SlideItem::Object(_) | SlideItem::Line(_) | SlideItem::Picture(_) => {}
+                    SlideItem::Object(_)
+                    | SlideItem::Line(_)
+                    | SlideItem::Picture(_)
+                    | SlideItem::Chart(_) => {}
                 }
             }
         }

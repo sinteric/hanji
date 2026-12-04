@@ -1128,7 +1128,7 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   | 이익 | number | #,##0 | =[@매출]-[@원가] |
   </table>
 
-  <chart type="bar" data="Sales[월],Sales[이익]" title="월별 이익"/>
+  <chart name="차트 1" anchor="I3:O18" type=bar title="월별 이익" categories=매출!$A$2:$A$1201 series="매출!D1: 매출!$D$2:$D$1201"/>
 
   <merge range="A1:G1"/>
 

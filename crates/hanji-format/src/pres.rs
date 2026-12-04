@@ -217,6 +217,10 @@ fn is_picture_line(t: &str) -> bool {
     t.starts_with("<picture") && t[8..].starts_with([' ', '>', '/'])
 }
 
+fn is_chart_line(t: &str) -> bool {
+    t.starts_with("<chart") && t[6..].starts_with([' ', '>', '/'])
+}
+
 fn is_table_open(t: &str) -> bool {
     t.starts_with("<table") && t[6..].starts_with([' ', '>', '/'])
 }
@@ -538,6 +542,7 @@ fn ends_slot(p: &Parser, j: usize) -> bool {
         || is_shape_line(t)
         || is_line_line(t)
         || is_picture_line(t)
+        || is_chart_line(t)
         || is_table_open(t)
         || is_table_close(t)
         || is_group_open(t)
@@ -618,6 +623,12 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
         } else if is_picture_line(t) {
             if let Some((pic, m)) = picture(p, i, &mut seen, false) {
                 items.push(SlideItem::Picture(pic));
+                maps.push(m);
+            }
+            i += 1;
+        } else if is_chart_line(t) {
+            if let Some((c, m)) = chart(p, i, &mut seen) {
+                items.push(SlideItem::Chart(c));
                 maps.push(m);
             }
             i += 1;
@@ -1377,6 +1388,132 @@ fn picture(
     ))
 }
 
+const CHART_FORM: &str = "a chart is <chart id=\"…\" name=\"…\" box=\"…\" type=column title=\"…\" categories=\"1분기|2분기\" series=\"매출: 1.2|2.1; 비용: 1.8|2.0\"/>, its id and name as they are in the file; a new chart is <chart box=\"…\" type=… categories=\"…\" series=\"…\"/>";
+
+fn chart(p: &mut Parser, i: usize, seen: &mut Vec<String>) -> Option<(ChartItem, ItemMap)> {
+    let form = CHART_FORM;
+    let line = &p.lines[i];
+    let (at, next, lead) = (line.at, line.next, line.indent());
+    let Some((tag, after, src)) = line_tag(p, i).filter(|t| !t.0.closing) else {
+        p.err(i, lead + 1, format!("expected {form}."));
+        return None;
+    };
+    if !tag.self_closing {
+        p.err(
+            i,
+            tag.col,
+            format!("a chart is one line closed by />, its data in its attributes: {form}."),
+        );
+        return None;
+    }
+    if let Err(col) = rest_blank(&src, after) {
+        p.err(
+            i,
+            col,
+            format!("nothing may follow a chart's tag on its line: {form}."),
+        );
+        return None;
+    }
+    let (vals, geom) = match split_attrs(
+        &tag,
+        &["id", "name", "type", "title", "categories", "series"],
+        true,
+        form,
+    ) {
+        Ok(v) => v,
+        Err((col, msg)) => {
+            p.err(i, col, msg);
+            return None;
+        }
+    };
+    let col_of = |k: &str| tag.attrs.iter().find(|a| a.0 == k).map_or(tag.col, |a| a.2);
+    let (id, name) = match (&vals[0], &vals[1]) {
+        (Some(id), Some(name)) => (id.clone(), name.clone()),
+        (None, None) => (String::new(), String::new()),
+        _ => {
+            p.err(
+                i,
+                tag.col,
+                format!("<chart> needs both id and name, or neither for a new chart: {form}."),
+            );
+            return None;
+        }
+    };
+    if geom.is_none() {
+        let msg = if id.is_empty() {
+            "a new chart needs its box: <chart box=\"x y w h\" type=… categories=\"…\" series=\"…\"/>.".to_string()
+        } else {
+            format!("a chart shows its box: {form}.")
+        };
+        p.err(i, tag.col, msg);
+        return None;
+    }
+    let Some(ty) = vals[2].clone() else {
+        p.err(
+            i,
+            tag.col,
+            format!("a chart names its type, type=…: {form}."),
+        );
+        return None;
+    };
+    if !crate::chart::is_chart_type(&ty) {
+        p.err(i, col_of("type"), crate::chart::type_problem(&ty));
+        return None;
+    }
+    let (Some(cats), Some(series)) = (&vals[4], &vals[5]) else {
+        p.err(
+            i,
+            tag.col,
+            format!("a chart holds its data in categories=\"…\" and series=\"…\": {form}."),
+        );
+        return None;
+    };
+    let data = match crate::chart::parse_data(cats, series) {
+        Ok(d) => d,
+        Err(m) => {
+            p.err(i, col_of("series"), m);
+            return None;
+        }
+    };
+    if !id.is_empty() {
+        if let Some(shapes) = &p.names.shapes {
+            if !shapes.iter().any(|(a, b)| *a == id && *b == name) {
+                p.err(i, tag.col, format!("<chart id=\"{id}\" name=\"{name}\"> is not a chart of this file: keep a chart's id and name as they are, and write a new chart without them."));
+                return None;
+            }
+        }
+        let key = format!("<chart id=\"{id}\">");
+        if seen.contains(&key) {
+            p.err(
+                i,
+                tag.col,
+                format!("{key} appears twice on this slide; a chart is written once."),
+            );
+            return None;
+        }
+        seen.push(key);
+    }
+    let head = HeadMap {
+        start: at,
+        end: next,
+        mark: at + lead,
+    };
+    Some((
+        ChartItem {
+            id,
+            name,
+            geom,
+            ty,
+            title: vals[3].clone().filter(|t| !t.is_empty()),
+            data,
+        },
+        ItemMap {
+            head,
+            blocks: vec![],
+        },
+    ))
+}
+
 const TABLE_FORM: &str = "a table is a line <table id=\"…\" name=\"…\" box=\"…\" cols=\"…\" style=\"…\" look=\"…\">, its id and name as they are in the file, then its pipe rows, then a line </table>; a new table is <table box=\"…\" cols=\"…\">";
 
 fn table_item(
@@ -1826,6 +1963,7 @@ fn item_lines(out: &mut Vec<String>, items: &[SlideItem]) {
             SlideItem::Line(l) => out.push(line_line(l)),
             SlideItem::Picture(pic) => out.push(picture_line(pic)),
             SlideItem::Table(t) => out.extend(table_lines(t)),
+            SlideItem::Chart(c) => out.push(chart_line(c)),
             SlideItem::Group(g) => {
                 out.push(format!(
                     "<group id=\"{}\" name=\"{}\"{}>",
@@ -2047,6 +2185,29 @@ pub fn table_lines(t: &TableItem) -> Vec<String> {
         }
     }
     out.push("</table>".into());
+    out
+}
+
+pub fn chart_line(c: &ChartItem) -> String {
+    let mut out = String::from("<chart");
+    if !c.id.is_empty() {
+        out.push_str(&format!(
+            " id=\"{}\" name=\"{}\"",
+            attr(&c.id),
+            attr(&c.name)
+        ));
+    }
+    out.push_str(&geom_attrs(&c.geom));
+    out.push_str(&format!(" type={}", c.ty));
+    if let Some(t) = &c.title {
+        out.push_str(&format!(" title=\"{}\"", attr(t).replace('\n', "&#10;")));
+    }
+    let (cats, series) = crate::chart::data_attrs(&c.data);
+    out.push_str(&format!(
+        " categories=\"{}\" series=\"{}\"/>",
+        attr(&cats).replace('\n', "&#10;"),
+        attr(&series).replace('\n', "&#10;")
+    ));
     out
 }
 

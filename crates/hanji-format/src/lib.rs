@@ -6,6 +6,7 @@
 pub mod ast;
 pub mod cellfmt;
 pub mod chars;
+pub mod chart;
 pub mod diag;
 pub mod formula;
 pub mod inline_style;
