@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use hanji_core::presentation::{geom_of, kind, HeadKind};
+use hanji_core::presentation::{geom_of, holds_object, kind, slot_object, HeadKind};
 use hanji_core::{Block, Entry, Head, Kind, Para, Part, Place, Remainder};
 use hanji_format::{Atom, Geom, GroupItem, Inline, Marks, PictureItem, SlideItem};
 use hanji_package::opc::{self, Rel};
@@ -20,8 +20,8 @@ use hanji_package::xml::{self, fragment, insert_ordered, Element, Node};
 use crate::deck::{LayoutInfo, SlotInfo};
 use crate::geom::{self, Frame};
 use crate::import::{
-    crop_of, group_item, object_geom, part_of_src, picture_item, shown_of, NotesInfo, Rels,
-    SlideInfo, OBJECT_TAG,
+    crop_of, group_item, object_geom, part_of_src, picture_item_in, shown_of, takes_text,
+    NotesInfo, Rels, SlideInfo, AT_END, OBJECT_TAG,
 };
 use crate::members::{self, Styling};
 use crate::pml::*;
@@ -302,6 +302,8 @@ impl<'a> Exporter<'a> {
         // The box the text showed for each item's element (§5.3), and which elements are new objects.
         let mut shown: Vec<Option<Geom>> = vec![None; items.len()];
         let mut created = vec![false; items.len()];
+        // Placeholders new to the slide, named for their kind once they have ids.
+        let mut ph_named = vec![false; items.len()];
         for (n, it) in items.iter().enumerate() {
             let (e, k) = match self.keep_slot(it)? {
                 Some(bk) => (Some(bk), bk.meta.aux.first()),
@@ -311,6 +313,12 @@ impl<'a> Exporter<'a> {
                 },
             };
             let Some(e) = e else { continue };
+            if let HeadKind::Slot { .. } = it.kind {
+                let obj = slot_object(self.head(it));
+                if e.kind == Kind::Shape && !fits(obj.as_ref(), &fragment(&e.xml[0])) {
+                    continue;
+                }
+            }
             self.check_part(e, &part)?;
             if e.meta.aux.get(1) == Some(&part) {
                 claims[n] = k.and_then(|k| {
@@ -329,6 +337,51 @@ impl<'a> Exporter<'a> {
                 continue;
             }
             let head = self.head(it);
+            if let (HeadKind::Slot { name }, Some(obj)) = (it.kind, slot_object(head)) {
+                let slot = layout.need_slot(name)?;
+                refuse_misfit(slot, &obj)?;
+                let taken: Vec<usize> = claims.iter().flatten().copied().collect();
+                let found = stands
+                    .iter()
+                    .enumerate()
+                    .find(|(x, st)| !taken.contains(x) && st.slot() == Some(name));
+                let ph = match found {
+                    Some((x, st)) => {
+                        claims[n] = Some(x);
+                        st.element()
+                            .as_ref()
+                            .and_then(|e| placeholder(e))
+                            .map(|p| p.2.clone())
+                    }
+                    None => {
+                        let objects: Vec<&Element> = items
+                            .iter()
+                            .zip(&els)
+                            .filter(|(i, _)| i.kind == HeadKind::Object)
+                            .filter_map(|(_, e)| e.as_ref())
+                            .collect();
+                        if occupied(&stands, &objects, layout, name) {
+                            return Err(format!("::{name}:: is filled by a placeholder the text does not show (in a group, or holding an object): the slot cannot be written twice"));
+                        }
+                        None
+                    }
+                };
+                let mut e = new_slot_object(
+                    &obj,
+                    geom_of(head),
+                    slot,
+                    &self.shell.table_styles,
+                    &layout.fonts,
+                )
+                .map_err(|m| format!("::{name}::: {m}"))?;
+                match ph {
+                    Some(p) => put_ph(&mut e, p),
+                    None => set_ph(&mut e, slot),
+                }
+                els[n] = Some(e);
+                (fresh[n], created[n], ph_named[n]) = (true, true, true);
+                continue;
+            }
             match it.kind {
                 HeadKind::Shape { id: "", .. } => {
                     let g = geom_of(head).ok_or("a new text box needs its box")?;
@@ -392,6 +445,16 @@ impl<'a> Exporter<'a> {
                     ));
                 }
                 HeadKind::Slot { name } => {
+                    if let Some(s) = layout
+                        .slot(name)
+                        .filter(|s| name != "notes" && !takes_text(&s.ty))
+                    {
+                        return Err(format!(
+                            "::{name}:: is a {} slot, which takes no text: PowerPoint fills it with {}. Write the text into a text or content slot of the layout, or in a text box, <shape box=\"x y w h\">text</shape>",
+                            slot_kind(&s.ty),
+                            slot_fill(&s.ty)
+                        ));
+                    }
                     let taken: Vec<usize> = claims.iter().flatten().copied().collect();
                     let found = stands
                         .iter()
@@ -401,6 +464,9 @@ impl<'a> Exporter<'a> {
                         Some((x, st)) => {
                             let el = st.element().ok_or("a stand-in without its placeholder")?;
                             shown[n] = geom::own(&el).or(layout.slot(name).and_then(|s| s.geom));
+                            if geom::shape_id(&el) == Some(0) {
+                                (fresh[n], ph_named[n]) = (true, true);
+                            }
                             els[n] = Some(el);
                             claims[n] = Some(x);
                         }
@@ -443,7 +509,8 @@ impl<'a> Exporter<'a> {
                     }
                 }
             }
-            let text = matches!(it.kind, HeadKind::Slot { .. } | HeadKind::Shape { .. });
+            let text = matches!(it.kind, HeadKind::Slot { .. } | HeadKind::Shape { .. })
+                && !holds_object(self.head(it));
             // Its fill (§5.3): written where the text changes what it shows.
             if text && e.is("p:sp") && self.keep_slot(it)?.is_none() {
                 let old = self
@@ -601,6 +668,81 @@ impl<'a> Exporter<'a> {
             };
             let mut changed = vec![];
             match (&it.kind, &head.place) {
+                (HeadKind::Slot { name }, Some(place)) if holds_object(head) => {
+                    let slot = layout.slot(name);
+                    let lbox = slot.and_then(|s| s.geom);
+                    let moved = match place {
+                        Place::Picture(pic) => {
+                            self.picture(
+                                e,
+                                pic,
+                                &part,
+                                &mut rels,
+                                &mut rels_changed,
+                                &mut media,
+                                numbers,
+                            )
+                            .map_err(|m| format!("{what}: {m}"))?;
+                            let fills = slot.is_some_and(|s| fills_slot(&s.ty));
+                            let image = self.image_info(&pic.src, &media);
+                            let target = match (snapped, fills) {
+                                (Some(g), _) => Some(g),
+                                (None, true) => None,
+                                (None, false) => {
+                                    image.zip(lbox).map(|(i, l)| centred(i.natural_emu(), &l))
+                                }
+                            };
+                            if created[n] && fills && snapped.is_none() && pic.crop.is_none() {
+                                if let (Some(i), Some(l)) = (image, lbox) {
+                                    crop_to_fill(e, i.natural_emu(), &l)?;
+                                }
+                            }
+                            place_box(e, shown[n], target, Some(lbox))
+                                .map_err(|m| format!("{what}: {m}"))?
+                        }
+                        Place::Table(_) if created[n] => false,
+                        Place::Table(t) => {
+                            let now = shown[n].or(geom::own(e));
+                            let written = snapped.or_else(|| {
+                                lbox.zip(now).map(|(l, s)| Geom {
+                                    x: l.x,
+                                    y: l.y,
+                                    ..s
+                                })
+                            });
+                            self.table(e, t, written, shown[n], &layout.fonts)
+                                .map_err(|m| format!("{what}: {m}"))?
+                        }
+                        Place::Chart(c) if created[n] => {
+                            new_chart(e, c, &part, &mut rels, &mut media, numbers)
+                                .map_err(|m| format!("{what}: {m}"))?;
+                            rels_changed = true;
+                            if let Some(g) = snapped.filter(|g| Some(*g) != geom::own(e)) {
+                                geom::write(e, &g).map_err(|m| format!("{what}: {m}"))?;
+                            }
+                            false
+                        }
+                        Place::Chart(c) => {
+                            for (name, data) in crate::chart::write(self.parts, &part, e, c)
+                                .map_err(|m| format!("{what}: {m}"))?
+                            {
+                                media.retain(|m| m.0 != name);
+                                let ct = if name.ends_with(".xlsx") {
+                                    crate::chart::CT_XLSX
+                                } else {
+                                    crate::chart::CT_CHART
+                                };
+                                media.push((name, data, ct));
+                            }
+                            place_box(e, shown[n], snapped.or(lbox), None)
+                                .map_err(|m| format!("{what}: {m}"))?
+                        }
+                        _ => false,
+                    };
+                    if moved && !created[n] {
+                        changed.push((geom::shape_id(e).unwrap_or(0), false));
+                    }
+                }
                 (HeadKind::Line { .. }, Some(Place::Line(w)))
                     if w.from_at.is_some()
                         || w.to_at.is_some()
@@ -701,6 +843,9 @@ impl<'a> Exporter<'a> {
         }
         assign_ids(&stands, &mut out_items, &fresh);
         name_new(&mut out_items, &created);
+        for (e, _) in out_items.iter_mut().zip(&ph_named).filter(|(_, x)| **x) {
+            name_placeholder(e);
+        }
         // Connectors (§5.3): an attached end goes where its object's site now is.
         if !attached.is_empty() {
             let moved_ids: Vec<u32> = moved.iter().map(|m| m.0).collect();
@@ -728,12 +873,23 @@ impl<'a> Exporter<'a> {
             }
         }
         check_connectors(&stands, &out_items, &moved, &lines_written)?;
-        let tree_children = assemble(
+        let filled: Vec<&str> = items
+            .iter()
+            .filter_map(|it| match it.kind {
+                HeadKind::Slot { name } => Some(name),
+                _ => None,
+            })
+            .collect();
+        let mut tree_children = assemble(
             std::mem::take(&mut stands),
             &claims,
             out_items,
-            &|slot: &str| layout.slot(slot).is_some(),
+            &|slot: &str| layout.slot(slot).is_some() && !filled.contains(&slot),
         )?;
+        name_emptied(
+            &mut tree_children,
+            info.ids.iter().max().copied().unwrap_or(1),
+        );
         let tree = xml_root
             .child_mut("p:cSld")
             .and_then(|c| c.child_mut("p:spTree"))
@@ -844,7 +1000,7 @@ impl<'a> Exporter<'a> {
         numbers: &mut Numbers,
     ) -> Result<(), String> {
         let map = rels_map(rels, part);
-        let st = picture_item(e, &geom::Frame::SLIDE, &map);
+        let st = picture_item_in(e, &geom::Frame::SLIDE, &map, Some(Geom::default()));
         if st.is_none() && !w.id.is_empty() {
             return Err("this picture is kept as it is (it is not shown as a <picture/>)".into());
         }
@@ -891,6 +1047,24 @@ impl<'a> Exporter<'a> {
             }
         }
         Ok(())
+    }
+
+    /// What the image a picture's `src` names says about itself: a part of
+    /// the package, one this write adds, or a file the host hands it.
+    fn image_info(
+        &self,
+        src: &str,
+        media: &[(String, Vec<u8>, &'static str)],
+    ) -> Option<hanji_package::image::Info> {
+        let p = part_of_src(src);
+        let data = self
+            .parts
+            .iter()
+            .find(|x| x.name == p)
+            .map(|x| x.data.as_slice())
+            .or_else(|| media.iter().find(|m| m.0 == p).map(|m| m.1.as_slice()))
+            .or_else(|| self.files.get(src).map(Vec::as_slice))?;
+        hanji_package::image::info(data)
     }
 
     /// The part a picture's `src` names: one of the package's, else a new
@@ -1934,6 +2108,7 @@ enum Stand {
         k: String,
         slot: Option<String>,
         fallback: Option<Element>,
+        at_end: bool,
     },
     Latent {
         slot: String,
@@ -1980,6 +2155,7 @@ fn stand_ins(children: Vec<Node>) -> Vec<Stand> {
                 k: e.get("k").unwrap_or_default(),
                 slot: e.get("slot"),
                 fallback: e.elements().next().cloned(),
+                at_end: e.get(AT_END).is_some(),
             },
             Node::El(e) if e.is(LATENT) => Stand::Latent {
                 slot: e.get("slot").unwrap_or_default(),
@@ -2030,6 +2206,7 @@ fn assemble(
     let mut head = vec![];
     let mut before: Vec<Vec<Node>> = vec![vec![]; items.len()];
     let mut pending: Vec<Node> = vec![];
+    let mut last: Vec<Node> = vec![];
     for (x, st) in stands.into_iter().enumerate() {
         if let Some(&n) = claimed.get(&x) {
             before[n].append(&mut pending);
@@ -2044,6 +2221,13 @@ fn assemble(
             Stand::Item {
                 slot: Some(s),
                 fallback: Some(f),
+                at_end: true,
+                ..
+            } if in_layout(&s) => last.push(Node::El(f)),
+            Stand::Item {
+                slot: Some(s),
+                fallback: Some(f),
+                at_end: false,
                 ..
             } if in_layout(&s) => pending.push(Node::El(f)),
             Stand::Item { .. } => {}
@@ -2062,6 +2246,7 @@ fn assemble(
         .collect();
     pending.retain(|n| !matches!(n, Node::El(e) if e.is("p:extLst")));
     out.extend(pending);
+    out.extend(last);
     out.extend(ext);
     Ok(out)
 }
@@ -2107,6 +2292,248 @@ fn assign_ids(stands: &[Stand], items: &mut [Element], fresh: &[bool]) {
             }
         });
     }
+}
+
+/// Whether element `el` is the object (or, with none, the text shape) a
+/// slot's head shows: else the text has put another kind of thing in the slot.
+fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool {
+    use hanji_format::SlotObject;
+    match obj {
+        None => el.is("p:sp"),
+        Some(SlotObject::Picture(_)) => el.is("p:pic"),
+        Some(SlotObject::Table(_)) => crate::table::tbl(el).is_some(),
+        Some(SlotObject::Chart(_)) => crate::chart::frame_rid(el).is_some(),
+        Some(_) => false,
+    }
+}
+
+/// A picture placeholder or clip art placeholder: a picture in it fills it.
+fn fills_slot(ty: &str) -> bool {
+    matches!(ty, "pic" | "clipArt")
+}
+
+/// What a layout placeholder of type `ty` is called in a message.
+fn slot_kind(ty: &str) -> &'static str {
+    match ty {
+        "obj" => "content",
+        "pic" => "picture",
+        "clipArt" => "clip art",
+        "tbl" => "table",
+        "chart" => "chart",
+        "dgm" => "SmartArt",
+        "media" => "media",
+        _ => "text",
+    }
+}
+
+/// What fills a layout placeholder of type `ty` that takes no text, for a message.
+fn slot_fill(ty: &str) -> &'static str {
+    match ty {
+        "pic" | "clipArt" => "a picture, <picture src=\"…\"/> on the line after its marker",
+        "tbl" => "a table, <table cols=\"…\"> with its rows on the lines after its marker",
+        "chart" => {
+            "a chart, <chart type=… categories=\"…\" series=\"…\"/> on the line after its marker"
+        }
+        "dgm" => "a SmartArt graphic, which is not written here",
+        _ => "a video or sound, which is not written here",
+    }
+}
+
+/// The object a slot of the layout takes, as PowerPoint fills it (§5.3,
+/// Slots, probes P1 and P3): a content slot takes a picture, table or
+/// chart; a picture or clip art slot a picture; a table slot a table; a
+/// chart slot a chart. Anything else is refused with the reason.
+fn refuse_misfit(slot: &SlotInfo, obj: &hanji_format::SlotObject) -> Result<(), String> {
+    use hanji_format::SlotObject;
+    let (what, ok, line) = match obj {
+        SlotObject::Picture(_) => (
+            "picture",
+            matches!(slot.ty.as_str(), "obj" | "pic" | "clipArt"),
+            "<picture box=\"x y w h\" src=\"…\"/>",
+        ),
+        SlotObject::Table(_) => (
+            "table",
+            matches!(slot.ty.as_str(), "obj" | "tbl"),
+            "<table box=\"x y w h\" cols=\"…\">, its rows and </table>",
+        ),
+        SlotObject::Chart(_) => (
+            "chart",
+            matches!(slot.ty.as_str(), "obj" | "chart"),
+            "<chart box=\"x y w h\" type=… categories=\"…\" series=\"…\"/>",
+        ),
+        _ => ("object", false, "its line with a box"),
+    };
+    if ok {
+        return Ok(());
+    }
+    Err(format!(
+        "::{}:: is a {} slot, which does not take a {what}: PowerPoint puts a {what} only into a content slot or a {what} slot, and leaves this slot empty. Write the {what} into such a slot of the layout, or outside the slots with its own box, {line}",
+        slot.name,
+        slot_kind(&slot.ty)
+    ))
+}
+
+/// A new object filling slot `slot` (§5.3, Slots, probes P1 and P3), at
+/// `g` when the text gives a box: a picture with no box of its own yet, a
+/// table at the box (else at the slot's place, the columns' width and
+/// PowerPoint's row height), a chart at the box (else the slot's). Its
+/// `p:ph`, id and name are set after.
+fn new_slot_object(
+    obj: &hanji_format::SlotObject,
+    g: Option<Geom>,
+    slot: &SlotInfo,
+    styles: &crate::table::TableStyles,
+    fonts: &ThemeFonts,
+) -> Result<Element, String> {
+    use hanji_format::SlotObject;
+    let at = |w: i64, h: i64| {
+        let l = slot.geom.unwrap_or_default();
+        Geom {
+            x: l.x,
+            y: l.y,
+            w,
+            h,
+            ..Default::default()
+        }
+    };
+    match obj {
+        SlotObject::Picture(_) => Ok(fragment(concat!(
+            "<p:pic><p:nvPicPr><p:cNvPr id=\"0\" name=\"\"/><p:cNvPicPr><a:picLocks noGrp=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>",
+            "<p:blipFill><a:blip r:embed=\"\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr/></p:pic>"
+        ))),
+        SlotObject::Table(t) => {
+            let g = g.unwrap_or_else(|| at(t.cols.iter().sum(), 0));
+            crate::table::new_frame(t, &g, styles, fonts)
+        }
+        SlotObject::Chart(_) => {
+            let g = g.or(slot.geom).ok_or("the slot has no box in its layout")?;
+            let mut e = crate::chart::new_frame(&g);
+            if let Some(pr) = e
+                .child_mut("p:nvGraphicFramePr")
+                .and_then(|nv| nv.child_mut("p:cNvGraphicFramePr"))
+            {
+                pr.children.push(Node::El(fragment(
+                    "<a:graphicFrameLocks noGrp=\"1\"/>",
+                )));
+            }
+            Ok(e)
+        }
+        _ => Err("this object cannot fill a slot".into()),
+    }
+}
+
+/// Puts placeholder `ph` into a new object's `p:nvPr`.
+fn put_ph(e: &mut Element, ph: Element) {
+    if let Some(pr) = e
+        .elements_mut()
+        .find(|x| x.name.starts_with("p:nv"))
+        .and_then(|nv| nv.child_mut("p:nvPr"))
+    {
+        pr.children
+            .retain(|n| !matches!(n, Node::El(x) if x.is("p:ph")));
+        pr.children.insert(0, Node::El(ph));
+    }
+}
+
+/// The name PowerPoint gives a placeholder of type `ty`, before its number.
+fn placeholder_kind_name(ty: &str) -> &'static str {
+    match ty {
+        "obj" => "Content Placeholder",
+        "pic" => "Picture Placeholder",
+        "clipArt" => "ClipArt Placeholder",
+        "tbl" => "Table Placeholder",
+        "chart" => "Chart Placeholder",
+        "dgm" => "SmartArt Placeholder",
+        "media" => "Media Placeholder",
+        "title" | "ctrTitle" => "Title",
+        "subTitle" => "Subtitle",
+        "dt" => "Date Placeholder",
+        "ftr" => "Footer Placeholder",
+        "sldNum" => "Slide Number Placeholder",
+        _ => "Text Placeholder",
+    }
+}
+
+/// A placeholder new to the slide takes its kind's name and its id less one
+/// (`Content Placeholder 5`), as PowerPoint names it.
+fn name_placeholder(e: &mut Element) {
+    let Some((ty, _, _)) = placeholder(e) else {
+        return;
+    };
+    let id = geom::shape_id(e).unwrap_or(1);
+    if let Some(c) = c_nv_pr_mut(e) {
+        c.set(
+            "name",
+            &format!("{} {}", placeholder_kind_name(&ty), id.saturating_sub(1)),
+        );
+    }
+}
+
+/// The empty placeholders a deleted slot object left (id 0) take new ids,
+/// above every id the slide has or had (`had`), and their names.
+fn name_emptied(children: &mut [Node], had: u32) {
+    let mut max = had.max(1);
+    for n in children.iter() {
+        if let Node::El(e) = n {
+            e.walk(&mut |x| {
+                if x.is("p:cNvPr") {
+                    max = max.max(x.get("id").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0));
+                }
+            });
+        }
+    }
+    for n in children.iter_mut() {
+        let Node::El(e) = n else { continue };
+        if !e.is("p:sp") || geom::shape_id(e) != Some(0) {
+            continue;
+        }
+        max += 1;
+        if let Some(c) = c_nv_pr_mut(e) {
+            c.set("id", &max.to_string());
+        }
+        name_placeholder(e);
+    }
+}
+
+/// An image's own size centred in `slot`, shrunk to fit it (§5.3, Slots,
+/// probe P1: a picture in a content slot).
+fn centred((w, h): (i64, i64), slot: &Geom) -> Geom {
+    let k = (slot.w as f64 / w.max(1) as f64)
+        .min(slot.h as f64 / h.max(1) as f64)
+        .min(1.0);
+    let (w, h) = ((w as f64 * k).round() as i64, (h as f64 * k).round() as i64);
+    Geom {
+        x: slot.x + (slot.w - w) / 2,
+        y: slot.y + (slot.h - h) / 2,
+        w,
+        h,
+        ..Default::default()
+    }
+}
+
+/// Crops a picture of an image `(w, h)` to fill `slot`, keeping its aspect
+/// (§5.3, Slots, probe P1: a picture in a picture slot).
+fn crop_to_fill(e: &mut Element, (w, h): (i64, i64), slot: &Geom) -> Result<(), String> {
+    if w <= 0 || h <= 0 || slot.w <= 0 || slot.h <= 0 {
+        return Ok(());
+    }
+    let (image, room) = (w as f64 / h as f64, slot.w as f64 / slot.h as f64);
+    let cut = |k: f64| ((1.0 - k) / 2.0 * 100_000.0).round() as i64;
+    let c = if image > room {
+        let x = cut(room / image);
+        [x, 0, x, 0]
+    } else {
+        let y = cut(image / room);
+        [0, y, 0, y]
+    };
+    if c == [0; 4] {
+        return Ok(());
+    }
+    let bf = e
+        .child_mut("p:blipFill")
+        .ok_or("the picture has no p:blipFill")?;
+    hanji_package::picture::set_src_rect(bf, c, "a:");
+    Ok(())
 }
 
 /// How an error names an item: `<shape id="s4" name="출처">`, `::title::`.

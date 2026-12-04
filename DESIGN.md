@@ -891,8 +891,33 @@ layout: Two Content
     come from the layout. An empty marker is an error. Deleting a slot's text
     leaves the layout's empty placeholder; a placeholder holding only spaces
     counts as empty and is left out.
-  - A placeholder filled with a picture, chart or table is its slot's text: the
-    slot holds that `<keep/>` alone, and its box is on the marker.
+  - A placeholder filled with a picture, table or chart (built 2026-12-05,
+    §10 item 18) is its slot's marker with the box, then the object's own
+    line (a table's lines) with no id, name or box:
+
+    ```
+    ::picture box="36 126 648 360"::
+    <picture src="media/image2.png" alt="지도"/>
+    ```
+
+    The object is edited as a free one (§5.3, Pictures, Tables, Charts) and
+    keeps its `p:ph`; the marker's box moves or resizes it, and a picture
+    placeholder's picture that stores no `a:xfrm` keeps none while the box
+    is unchanged. A slot holds its text or one object, never both, and only
+    an object its placeholder takes, as PowerPoint: a picture a content,
+    picture or clip art slot; a table a content or table slot; a chart a
+    content or chart slot. Deleting the marker and the line leaves the empty
+    placeholder, as PowerPoint does: a `p:sp` with the same `p:ph`, a new id
+    and name, an empty `p:spPr` and, for a content placeholder, an empty
+    text body, last in the shape tree; the image or chart goes when unused.
+    A bare marker and an object's line fill an empty slot: the object takes
+    the placeholder's `p:ph`, `noGrp` locks and a name such as `Picture
+    Placeholder 2`. A picture fills a picture slot, cropped to fill and with
+    no `a:xfrm`, and comes into a content slot at its image's size, centred
+    and shrunk to fit; a table or chart takes the slot's box (a table its
+    rows' height). The text read back shows the box. An object the free form
+    keeps as a `<keep/>` (a video, a linked image, artistic effects, a chart
+    the text cannot hold, SmartArt) stays its slot's `<keep/>`.
   - *Why every slot shows its box (A over B):* round 5 tied A (every slot's
     box shown) and B (a slot's box shown only when the slide moved it) at the
     ceiling, with B 11% smaller in answers and 10% in input. Round 5's decks
@@ -1073,8 +1098,8 @@ layout: Two Content
   - A picture the text cannot hold whole stays a `<keep kind="picture"/>`
     line: one with artistic effects or a duotone, a video or sound shown as
     a picture, a linked image, one cut to a custom shape, one in
-    `mc:AlternateContent`, and a picture placeholder's picture (its slot's
-    text).
+    `mc:AlternateContent`. A picture filling a placeholder is its slot's
+    line (§5.3, Slots).
 - **Tables** (built 2026-12-04, §10 item 14) are a `<table>` line, the
   table's rows as a pipe table, then `</table>`:
 
@@ -1119,8 +1144,9 @@ layout: Two Content
   - Left as shown, a table's frame is not touched (GetPut). Its fingerprint
     leaves out its box, grid, style and options and its rows. Refused:
     rotation, a cell's gradient, pattern or picture fill written anew,
-    paragraph styles in cells, and a table in a group or a placeholder
-    (those stay `<keep kind="table"/>`).
+    paragraph styles in cells, and a table in a group (that stays
+    `<keep kind="table"/>`). A table filling a placeholder is its slot's
+    lines (§5.3, Slots).
 - **Charts** (built 2026-12-04, §10 item 16) are one line holding their
   data, the table their embedded workbook keeps (categories down, series
   across):
@@ -1160,7 +1186,8 @@ layout: Two Content
   - Left as shown, a chart's frame and parts are not touched (GetPut).
     Still `<keep kind="chart"/>`: a chart whose sheet is not the usual
     layout, a linked workbook, a combination, 3-D, stock, radar or other
-    chart, a chart in a group, and a chart filling a layout's placeholder.
+    chart, and a chart in a group. A chart filling a layout's placeholder is
+    its slot's line (§5.3, Slots).
 - **Other objects** the format does not model are
   a `<keep id kind summary box/>` line each (§5.1). They may be moved, resized,
   reordered or deleted, and their `id`, `kind` and `summary` never change;
@@ -1242,8 +1269,8 @@ layout: Two Content
     hand files over yet, so there such a write is refused with the reason).
     A host's file must be a PNG, JPEG, GIF or BMP image; it
     becomes a new image part (`media/image5.png`), which the text read back
-    shows as the picture's `src`. A new picture in a picture slot is not
-    built yet;
+    shows as the picture's `src`. A new picture in a slot is its slot's
+    line (§5.3, Slots);
   - a line, `<line from="…" to="…"/>`.
 
   Nothing else is created: a new `<keep/>` of another kind, a new group or an
@@ -2446,8 +2473,8 @@ side.
     [fluency/round12/CANDIDATES.md](fluency/round12/CANDIDATES.md), the
     results in [fluency/round12/RESULTS.md](fluency/round12/RESULTS.md) and
     the kit in [fluency/round12/](fluency/round12/).
-18. **Pictures, tables and charts in a Presentation's slots (decided
-    2026-12-05: A)** — §6 round 13 measured two
+18. **Pictures, tables and charts in a Presentation's slots (decided and
+    built 2026-12-05: A)** — §6 round 13 measured two
     candidates for a slot filled with an object, today its marker holding a
     `<keep/>` (§5.3, Slots): A, the slot's marker with its box, then the
     object's line with no id, name or box; B, the free object's line naming

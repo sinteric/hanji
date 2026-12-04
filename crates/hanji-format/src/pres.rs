@@ -550,6 +550,71 @@ fn ends_slot(p: &Parser, j: usize) -> bool {
         || is_object_line(p, j, true)
 }
 
+/// The kind of object a line opens when it is a picture, chart or table.
+fn slot_object_kind(t: &str) -> Option<&'static str> {
+    if is_picture_line(t) {
+        Some("picture")
+    } else if is_chart_line(t) {
+        Some("chart")
+    } else if is_table_open(t) {
+        Some("table")
+    } else {
+        None
+    }
+}
+
+/// How a free object of a kind is written, for a message.
+fn free_form(what: &str) -> &'static str {
+    match what {
+        "picture" => "<picture box=\"x y w h\" src=\"…\"/>",
+        "chart" => "<chart box=\"x y w h\" type=… categories=\"…\" series=\"…\"/>",
+        _ => "<table box=\"x y w h\" cols=\"…\">, its rows and </table>",
+    }
+}
+
+/// The line of an object in a slot, for a message.
+fn slot_form(what: &str) -> &'static str {
+    match what {
+        "picture" => "<picture src=\"…\" crop=\"…\" mask=\"…\" alt=\"…\"/>",
+        "chart" => "<chart type=… title=\"…\" categories=\"…\" series=\"…\"/>",
+        _ => "<table cols=\"…\" style=\"…\" look=\"…\">, its rows and </table>",
+    }
+}
+
+/// The slot an object's line fills: its name and the box on its marker.
+struct SlotAt<'n> {
+    name: &'n str,
+    geom: Option<Geom>,
+}
+
+/// An object's line in a slot has no id, name or box: the column and the
+/// message for the first it has.
+fn in_slot_problem(tag: &Tag, s: &SlotAt, what: &str) -> Option<(usize, String)> {
+    let a = tag
+        .attrs
+        .iter()
+        .find(|a| matches!(a.0.as_str(), "id" | "name" | "box" | "rot" | "flip"))?;
+    let n = s.name;
+    let form = slot_form(what);
+    Some((
+        a.2,
+        match a.0.as_str() {
+            "id" | "name" => format!("the {what} in ::{n}:: has no id or name: an object in a slot is its marker line, then the object's line with its own attributes only, {form}, and the write names it. An object outside the slots keeps its id and name."),
+            _ => format!("the {what} in ::{n}:: takes its slot's box, written on the marker: ::{n} box=\"x y w h\"::, then the {what}'s line without a box, {form}."),
+        },
+    ))
+}
+
+/// Where a slot's lines are: its text up to `end`, or its object's first
+/// and last lines and the line that ends the slot after it, and the
+/// layout's slots.
+struct Region<'a> {
+    end: usize,
+    object: Option<(usize, usize, usize)>,
+    allowed: Option<&'a [String]>,
+    layout: &'a str,
+}
+
 /// One slide from lines `a..b`; `slidev` is the line of a `---` that closed
 /// a Slidev-style front matter just before.
 fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(Slide, SlideMap)> {
@@ -593,6 +658,7 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
     };
     let (mut items, mut maps) = (vec![], vec![]);
     let mut seen: Vec<String> = vec![];
+    let mut after_slot: Option<(String, Option<&'static str>)> = None;
     let mut i = i0 + 1;
     while i < b {
         let t = p.lines[i].text.trim();
@@ -600,14 +666,74 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
             i += 1;
             continue;
         }
+        let just_after = after_slot.take();
+        if let (Some((name, held)), Some(what)) = (&just_after, slot_object_kind(t)) {
+            let bare = line_tag(p, i).is_some_and(|tg| {
+                !tg.0
+                    .attrs
+                    .iter()
+                    .any(|a| matches!(a.0.as_str(), "id" | "box"))
+            });
+            if bare {
+                let msg = match held {
+                    Some(h) => format!("::{name}:: already holds a {h}, and a slot holds one object: write this {what} into an empty slot of the layout that takes it (its marker, then this line), or outside the slots with its own box, {}.", free_form(what)),
+                    None => format!("::{name}:: holds text, and a slot holds its text or one object, not both: a new {what} needs its box, {}, or goes into an empty slot of the layout that takes it (its marker, then this line).", free_form(what)),
+                };
+                p.err(i, 1, msg);
+                i = match what {
+                    "table" => (i + 1..b)
+                        .find(|&j| !p.lines[j].text.trim_start().starts_with('|'))
+                        .map_or(b, |j| {
+                            if is_table_close(p.lines[j].text.trim()) {
+                                j + 1
+                            } else {
+                                j
+                            }
+                        }),
+                    _ => i + 1,
+                };
+                continue;
+            }
+        }
         if let Some(inner) = marker(t) {
             let inner = inner.to_string();
             let end = (i + 1..b).find(|&j| ends_slot(p, j)).unwrap_or(b);
-            if let Some((slot, m)) = slot(p, i, end, &inner, slots.as_deref(), &layout, &mut seen) {
+            let empty = (i + 1..end).all(|j| p.lines[j].text.trim().is_empty());
+            let object = (empty && end < b)
+                .then(|| slot_object_kind(p.lines[end].text.trim()))
+                .flatten();
+            let (span, next) = match object {
+                Some(what) => {
+                    let last = if what == "table" {
+                        let close = (end + 1..b)
+                            .find(|&j| !p.lines[j].text.trim_start().starts_with('|'))
+                            .unwrap_or(b);
+                        if close == b || !is_table_close(p.lines[close].text.trim()) {
+                            p.err(end, 1, "this <table> is not closed: a table is a <table …> line, its rows (each starting with |), then a line </table> right after the last row.");
+                            i = close;
+                            continue;
+                        }
+                        close
+                    } else {
+                        end
+                    };
+                    let next = (last + 1..b).find(|&j| ends_slot(p, j)).unwrap_or(b);
+                    (Some((end, last, next)), next)
+                }
+                None => (None, end),
+            };
+            let at = Region {
+                end,
+                object: span,
+                allowed: slots.as_deref(),
+                layout: &layout,
+            };
+            if let Some((slot, m)) = slot(p, i, &inner, at, &mut seen) {
+                after_slot = Some((slot.name.clone(), object));
                 items.push(SlideItem::Slot(slot));
                 maps.push(m);
             }
-            i = end;
+            i = next;
         } else if is_shape_line(t) {
             if let Some((sh, m)) = shape(p, i, &mut seen, false) {
                 items.push(SlideItem::Shape(sh));
@@ -621,13 +747,13 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
             }
             i += 1;
         } else if is_picture_line(t) {
-            if let Some((pic, m)) = picture(p, i, &mut seen, false) {
+            if let Some((pic, m)) = picture(p, i, &mut seen, false, None) {
                 items.push(SlideItem::Picture(pic));
                 maps.push(m);
             }
             i += 1;
         } else if is_chart_line(t) {
-            if let Some((c, m)) = chart(p, i, &mut seen) {
+            if let Some((c, m)) = chart(p, i, &mut seen, None) {
                 items.push(SlideItem::Chart(c));
                 maps.push(m);
             }
@@ -641,7 +767,7 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 i = end;
                 continue;
             }
-            if let Some((t, m)) = table_item(p, i, end, &mut seen) {
+            if let Some((t, m)) = table_item(p, i, end, &mut seen, None) {
                 items.push(SlideItem::Table(t));
                 maps.push(m);
             }
@@ -727,12 +853,16 @@ fn rest_blank(src: &[crate::parse::Src], after: usize) -> Result<(), usize> {
 fn slot(
     p: &mut Parser,
     i: usize,
-    end: usize,
     inner: &str,
-    allowed: Option<&[String]>,
-    layout: &str,
+    region: Region,
     seen: &mut Vec<String>,
 ) -> Option<(Slot, ItemMap)> {
+    let Region {
+        end,
+        object,
+        allowed,
+        layout,
+    } = region;
     let before = p.errors.len();
     let (name, at) = marker_parts(inner);
     let geom = {
@@ -815,6 +945,45 @@ fn slot(
         end: line.next,
         mark: line.end,
     };
+    if let Some((j, last, next)) = object {
+        let what = slot_object_kind(p.lines[j].text.trim()).unwrap_or("picture");
+        if name == "notes" {
+            p.err(j, 1, format!("::notes:: holds the speaker notes' text, never a {what}: put the {what} on the slide, outside the slots, with its own box, {}.", free_form(what)));
+            return None;
+        }
+        if !(look.is_empty() && obj_style.is_empty()) {
+            p.err(i, 1, format!("::{name}:: holds a {what}: its marker shows only the slot's box, ::{name} box=\"x y w h\"::, and the {what}'s own attributes are on its line."));
+            return None;
+        }
+        let at = SlotAt { name, geom };
+        let parsed = match what {
+            "picture" => picture(p, j, seen, false, Some(&at)).map(|x| SlotObject::Picture(x.0)),
+            "chart" => chart(p, j, seen, Some(&at)).map(|x| SlotObject::Chart(Box::new(x.0))),
+            _ => table_item(p, j, last, seen, Some(&at)).map(|x| SlotObject::Table(Box::new(x.0))),
+        };
+        if let Some(k) = (last + 1..next).find(|&k| !p.lines[k].text.trim().is_empty()) {
+            p.err(k, 1, format!("::{name}:: holds a {what}, so it has no text: a slot holds its text or one object, not both. Put this text in a text box, <shape box=\"x y w h\">text</shape>, or in another slot."));
+            return None;
+        }
+        let obj = parsed.filter(|_| p.errors.len() == before)?;
+        let head = HeadMap {
+            end: p.lines[last].next,
+            ..head
+        };
+        return Some((
+            Slot {
+                name: name.to_string(),
+                geom,
+                look,
+                blocks: vec![],
+                object: Some(obj),
+            },
+            ItemMap {
+                head,
+                blocks: vec![],
+            },
+        ));
+    }
     let (mut bl, mut bm) = (vec![], vec![]);
     p.stop = end;
     p.text_styles = name != "notes";
@@ -846,7 +1015,7 @@ fn slot(
     style::fold_under(&mut inls, &obj_style);
     style::normalize(&mut inls);
     if bl.is_empty() {
-        p.err(i, 1, format!("::{name}:: has no text. An unfilled slot is left out: delete this marker line, or write the slot's text after it."));
+        p.err(i, 1, format!("::{name}:: has no text. An unfilled slot is left out: delete this marker line, or write the slot's text or one object (a <picture/>, <table> or <chart/> line without id, name or box) after it."));
         return None;
     }
     Some((
@@ -855,6 +1024,7 @@ fn slot(
             geom,
             look,
             blocks: bl,
+            object: None,
         },
         ItemMap { head, blocks: bm },
     ))
@@ -1223,6 +1393,7 @@ fn picture(
     i: usize,
     seen: &mut Vec<String>,
     member: bool,
+    slot: Option<&SlotAt>,
 ) -> Option<(PictureItem, ItemMap)> {
     let form = PICTURE_FORM;
     let line = &p.lines[i];
@@ -1253,6 +1424,10 @@ fn picture(
         }
     };
     let col_of = |k: &str| tag.attrs.iter().find(|a| a.0 == k).map_or(tag.col, |a| a.2);
+    if let Some((col, msg)) = slot.and_then(|s| in_slot_problem(&tag, s, "picture")) {
+        p.err(i, col, msg);
+        return None;
+    }
     let (id, name) = match (&vals[0], &vals[1]) {
         (Some(id), Some(name)) => (id.clone(), name.clone()),
         (None, None) if member => {
@@ -1281,7 +1456,7 @@ fn picture(
         );
         return None;
     };
-    if id.is_empty() && geom.is_none() {
+    if slot.is_none() && id.is_empty() && geom.is_none() {
         p.err(
             i,
             tag.col,
@@ -1289,7 +1464,7 @@ fn picture(
         );
         return None;
     }
-    if geom.is_none() {
+    if slot.is_none() && geom.is_none() {
         p.err(i, tag.col, format!("a picture shows its box: {form}."));
         return None;
     }
@@ -1354,7 +1529,12 @@ fn picture(
 
 const CHART_FORM: &str = "a chart is <chart id=\"…\" name=\"…\" box=\"…\" type=column title=\"…\" categories=\"1분기|2분기\" series=\"매출: 1.2|2.1; 비용: 1.8|2.0\"/>, its id and name as they are in the file; a new chart is <chart box=\"…\" type=… categories=\"…\" series=\"…\"/>";
 
-fn chart(p: &mut Parser, i: usize, seen: &mut Vec<String>) -> Option<(ChartItem, ItemMap)> {
+fn chart(
+    p: &mut Parser,
+    i: usize,
+    seen: &mut Vec<String>,
+    slot: Option<&SlotAt>,
+) -> Option<(ChartItem, ItemMap)> {
     let form = CHART_FORM;
     let line = &p.lines[i];
     let (at, next, lead) = (line.at, line.next, line.indent());
@@ -1391,6 +1571,10 @@ fn chart(p: &mut Parser, i: usize, seen: &mut Vec<String>) -> Option<(ChartItem,
         }
     };
     let col_of = |k: &str| tag.attrs.iter().find(|a| a.0 == k).map_or(tag.col, |a| a.2);
+    if let Some((col, msg)) = slot.and_then(|s| in_slot_problem(&tag, s, "chart")) {
+        p.err(i, col, msg);
+        return None;
+    }
     let (id, name) = match (&vals[0], &vals[1]) {
         (Some(id), Some(name)) => (id.clone(), name.clone()),
         (None, None) => (String::new(), String::new()),
@@ -1403,7 +1587,7 @@ fn chart(p: &mut Parser, i: usize, seen: &mut Vec<String>) -> Option<(ChartItem,
             return None;
         }
     };
-    if geom.is_none() {
+    if slot.is_none() && geom.is_none() {
         let msg = if id.is_empty() {
             "a new chart needs its box: <chart box=\"x y w h\" type=… categories=\"…\" series=\"…\"/>.".to_string()
         } else {
@@ -1485,6 +1669,7 @@ fn table_item(
     i: usize,
     close: usize,
     seen: &mut Vec<String>,
+    slot: Option<&SlotAt>,
 ) -> Option<(TableItem, ItemMap)> {
     let form = TABLE_FORM;
     let line = &p.lines[i];
@@ -1526,6 +1711,10 @@ fn table_item(
         );
         return None;
     }
+    if let Some((col, msg)) = slot.and_then(|s| in_slot_problem(&tag, s, "table")) {
+        p.err(i, col, msg);
+        return None;
+    }
     let (id, name) = match (&vals[0], &vals[1]) {
         (Some(id), Some(name)) => (id.clone(), name.clone()),
         (None, None) => (String::new(), String::new()),
@@ -1538,16 +1727,30 @@ fn table_item(
             return None;
         }
     };
-    let Some(g) = geom else {
-        p.err(i, tag.col, format!("a table shows its box: {form}."));
-        return None;
+    let g = match (slot, geom) {
+        (Some(s), _) => s.geom,
+        (None, Some(g)) => Some(g),
+        (None, None) => {
+            p.err(i, tag.col, format!("a table shows its box: {form}."));
+            return None;
+        }
     };
-    if g.rot != 0 || g.flip_h || g.flip_v {
-        p.err(
-            i,
-            col_of(if g.rot != 0 { "rot" } else { "flip" }),
-            "a table cannot be rotated or flipped.",
-        );
+    if let Some(g) = g.filter(|g| g.rot != 0 || g.flip_h || g.flip_v) {
+        match slot {
+            Some(s) => p.err(
+                i,
+                1,
+                format!(
+                    "a table cannot be rotated or flipped: write the marker ::{} box=\"x y w h\":: without rot or flip.",
+                    s.name
+                ),
+            ),
+            None => p.err(
+                i,
+                col_of(if g.rot != 0 { "rot" } else { "flip" }),
+                "a table cannot be rotated or flipped.",
+            ),
+        }
         return None;
     }
     let Some(cols_v) = vals[2].clone() else {
@@ -1641,12 +1844,12 @@ fn table_item(
         return None;
     }
     let sum: i64 = cols.iter().sum();
-    if (sum - g.w).abs() > EMU_PER_PT / 2 * cols.len() as i64 {
-        p.err(
-            i,
-            col_of("cols"),
-            format!("the columns add up to {}pt but the box is {}pt wide: write every width and make the box's width their sum.", pt(sum), pt(g.w)),
-        );
+    if let Some(g) = g.filter(|g| (sum - g.w).abs() > EMU_PER_PT / 2 * cols.len() as i64) {
+        let msg = match slot {
+            Some(s) => format!("the columns add up to {}pt but the box on ::{}:: is {}pt wide: write every width and make the box's width their sum.", pt(sum), s.name, pt(g.w)),
+            None => format!("the columns add up to {}pt but the box is {}pt wide: write every width and make the box's width their sum.", pt(sum), pt(g.w)),
+        };
+        p.err(i, col_of("cols"), msg);
         return None;
     }
     let mut paras: Vec<&mut Inline> = vec![];
@@ -1786,7 +1989,7 @@ fn group(
                 items.push(SlideItem::Line(l));
             }
         } else if is_picture_line(t) {
-            if let Some((pic, _)) = picture(p, j, &mut local, true) {
+            if let Some((pic, _)) = picture(p, j, &mut local, true, None) {
                 items.push(SlideItem::Picture(pic));
             }
         } else if t.starts_with("<keep") {
@@ -1900,6 +2103,19 @@ pub fn serialize_presentation(pres: &Presentation) -> String {
 fn item_lines(out: &mut Vec<String>, items: &[SlideItem]) {
     for it in items {
         match it {
+            SlideItem::Slot(Slot {
+                name,
+                geom,
+                object: Some(o),
+                ..
+            }) => {
+                out.push(format!("::{name}{}::", geom_attrs(geom)));
+                match o {
+                    SlotObject::Picture(pic) => out.push(picture_line(pic)),
+                    SlotObject::Table(t) => out.extend(table_lines(t)),
+                    SlotObject::Chart(c) => out.push(chart_line(c)),
+                }
+            }
             SlideItem::Slot(sl) => {
                 // Lifting (§5.3): what all its text shares on the marker, a
                 // paragraph's own at its line's end, the rest in [text]{…}.

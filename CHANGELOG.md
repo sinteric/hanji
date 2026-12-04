@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Show a pptx layout placeholder filled with a picture, table or chart as
+  its slot's marker with the box, then the object's own line with no id,
+  name or box (DESIGN.md §5.3 Slots, §10 item 18), instead of a slot
+  holding a `<keep/>`: `::picture box="36 126 648 360"::` then
+  `<picture src="media/image2.png" alt="지도"/>`. The object is edited as a
+  free one and keeps its `p:ph`; the marker's box moves it, and a picture
+  placeholder's picture without `a:xfrm` keeps none while the box is
+  unchanged. As PowerPoint does: deleting the marker and the line leaves
+  the empty placeholder last in the shape tree; a bare marker and a line
+  fill an empty slot (a picture slot's picture cropped to fill, a content
+  slot's centred at its image's size, a table or chart in the slot's box),
+  and the text read back shows the box; a picture in a chart, table or
+  text slot, a table in a picture slot, text in a picture, table or chart
+  slot, and text and an object (or two objects) in one slot are refused.
+  SmartArt, media and pictures the free form keeps stay slots holding a
+  `<keep/>`. Corpus keeps: 74 → 68 (pptx `picture` 7 → 3, `chart` 1 → 0,
+  `table` 1 → 0; `ph-populated-placeholders.pptx` 5 → 1, `layouts.pptx`
+  and `o09_Performance_typical.pptx` 1 → 0).
 - Show an hwpx table that holds another table as a pipe table (DESIGN.md
   §10 item 8): the inner table, inline in its cell's paragraph, is an
   inline `<keep kind="table"/>` there, and the rest of the outer table's

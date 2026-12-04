@@ -133,6 +133,62 @@ pub fn slot_head(name: &str, geom: Option<fmt::Geom>) -> Block {
     })
 }
 
+/// The head of a slot holding `object` (§5.3, Slots): the object is its
+/// place, with the slot's box as its own.
+pub fn slot_object_head(name: &str, object: &fmt::SlotObject, geom: Option<fmt::Geom>) -> Block {
+    let place = match object {
+        fmt::SlotObject::Picture(p) => Place::Picture(fmt::PictureItem { geom, ..p.clone() }),
+        fmt::SlotObject::Table(t) => Place::Table(Box::new(fmt::TableItem {
+            geom,
+            ..(**t).clone()
+        })),
+        fmt::SlotObject::Chart(c) => Place::Chart(Box::new(fmt::ChartItem {
+            geom,
+            ..(**c).clone()
+        })),
+        _ => return slot_head(name, geom),
+    };
+    Block::Head(Head {
+        level: 1,
+        key: slot_key(name),
+        label: String::new(),
+        place: Some(place),
+        look: Default::default(),
+    })
+}
+
+/// The object a slot's head holds (see [`slot_object_head`]), without its
+/// box; `None` for a slot holding text.
+pub fn slot_object(h: &Head) -> Option<fmt::SlotObject> {
+    if !holds_object(h) {
+        return None;
+    }
+    match &h.place {
+        Some(Place::Picture(p)) => Some(fmt::SlotObject::Picture(fmt::PictureItem {
+            geom: None,
+            ..p.clone()
+        })),
+        Some(Place::Table(t)) => Some(fmt::SlotObject::Table(Box::new(fmt::TableItem {
+            geom: None,
+            ..(**t).clone()
+        }))),
+        Some(Place::Chart(c)) => Some(fmt::SlotObject::Chart(Box::new(fmt::ChartItem {
+            geom: None,
+            ..(**c).clone()
+        }))),
+        _ => None,
+    }
+}
+
+/// Whether a head is a slot holding a picture, table or chart.
+pub fn holds_object(h: &Head) -> bool {
+    matches!(kind(h), HeadKind::Slot { .. })
+        && matches!(
+            h.place,
+            Some(Place::Picture(_)) | Some(Place::Table(_)) | Some(Place::Chart(_))
+        )
+}
+
 pub fn shape_head(id: &str, name: &str, geom: Option<fmt::Geom>) -> Block {
     Block::Head(Head {
         level: 1,
@@ -264,6 +320,15 @@ pub fn resolve(
         maps.push(head_src(&sm.head));
         for (it, im) in s.items.iter().zip(&sm.items) {
             let body = match it {
+                fmt::SlideItem::Slot(fmt::Slot {
+                    name,
+                    geom,
+                    object: Some(o),
+                    ..
+                }) => {
+                    blocks.push(slot_object_head(name, o, *geom));
+                    vec![]
+                }
                 fmt::SlideItem::Slot(slot) => {
                     blocks.push(slot_head(&slot.name, slot.geom));
                     set_look(&mut blocks, &slot.look);
@@ -376,13 +441,18 @@ pub fn unresolve(
                 items: vec![],
             }),
             HeadKind::Slot { name } => {
-                let blocks = model::unresolve(body, &styles, front.clone(), keep).blocks;
+                let object = slot_object(h);
+                let blocks = match object {
+                    Some(_) => vec![],
+                    None => model::unresolve(body, &styles, front.clone(), keep).blocks,
+                };
                 if let Some(s) = pres.slides.last_mut() {
                     s.items.push(fmt::SlideItem::Slot(fmt::Slot {
                         name: name.into(),
                         geom,
                         look: (*h.look).clone(),
                         blocks,
+                        object,
                     }));
                 }
             }
