@@ -412,12 +412,34 @@ impl Book {
     pub fn remove_part(&mut self, name: &str) {
         self.parts.retain(|p| p.name != name);
         self.gone.insert(name.to_string());
+        self.rels.remove(name);
         let rels = opc::rels_part(name);
         if self.parts.iter().any(|p| p.name == rels) {
             self.parts.retain(|p| p.name != rels);
             self.gone.insert(rels);
         }
         self.added.retain(|a| a.0 != name);
+    }
+
+    /// How many internal relationships of the package's parts point at `target`.
+    #[must_use]
+    pub fn links_to(&self, target: &str) -> usize {
+        let mut sources: BTreeSet<String> = self
+            .parts
+            .iter()
+            .filter_map(|p| opc::source_of_rels(&p.name))
+            .collect();
+        sources.extend(self.rels.keys().cloned());
+        sources
+            .iter()
+            .filter(|s| self.parts.iter().any(|p| &p.name == *s))
+            .map(|s| {
+                self.rels_of(s)
+                    .iter()
+                    .filter(|r| !r.external && opc::resolve_target(s, &r.target) == target)
+                    .count()
+            })
+            .sum()
     }
 
     /// A free part name `dir/stemN.xml`.

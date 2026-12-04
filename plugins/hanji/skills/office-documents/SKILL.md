@@ -136,6 +136,19 @@ change a value, add or delete a category or a series (a name and one value per
 category), change its type or title, move it; a new chart has no id or name.
 `hanji guide` has the rules.
 
+In a `.xlsx`, a chart is one line naming its cells, `<chart name="차트 1"
+anchor="H5:M20" type=column title="…" categories=매출!$B$4:$B$18
+series="매출!D3: 매출!$D$4:$D$18"/>`: change its ranges, add or delete a
+series, change its type or title, move or rename it, or write a new one. Its
+values are the cells: change them with range operations. `hanji guide` has the
+rules.
+
+In a `.docx`, a chart alone in its paragraph is a line of its own,
+`<chart width=432pt height=252pt type=pie title="…" categories="1분기|2분기"
+series="매출: 8.2|3.2"/>`: change its data, type, title or size as a slide
+chart's, move or delete its line, or write a new line (leave the size out for
+Word's) to add one. `hanji guide` has the rules.
+
 In a `.docx`, a form field is `<field name="Text1">value</field>`, a check box
 `<field name="Check1" type=checkbox checked/>`: fill it in by changing only
 its value (or `checked`); its name, limits and options stay as read.

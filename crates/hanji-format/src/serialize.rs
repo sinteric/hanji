@@ -143,6 +143,7 @@ fn block(out: &mut Vec<String>, b: &Block, st: &StyleTable) {
             }
         }
         Block::PageBreak => out.push("<pagebreak/>".into()),
+        Block::Chart(c) => out.push(chart_text(c)),
         Block::FootnoteDef(f) => {
             let body = serialize_inline(&f.content);
             out.push(if body.is_empty() {
@@ -735,7 +736,33 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
         Atom::ColumnBreak => out.text("<columnbreak/>"),
         Atom::Picture(p) => out.text(&picture_text(p)),
         Atom::Field(f) => out.text(&field_text(f)),
+        Atom::Chart(c) => out.text(&chart_text(c)),
     }
+}
+
+/// A Document's chart line (§5.2): `<chart width=… height=… type=…
+/// title="…" categories="…" series="…"/>`, its size left out for a new
+/// chart that has none.
+pub fn chart_text(c: &DocChart) -> String {
+    let mut out = String::from("<chart");
+    if let Some((w, h)) = c.size {
+        out.push_str(&format!(
+            " width={} height={}",
+            Picture::length_text(w),
+            Picture::length_text(h)
+        ));
+    }
+    out.push_str(&format!(" type={}", c.ty));
+    if let Some(t) = &c.title {
+        out.push_str(&format!(" title=\"{}\"", attr(t).replace('\n', "&#10;")));
+    }
+    let (cats, series) = crate::chart::data_attrs(&c.data);
+    out.push_str(&format!(
+        " categories=\"{}\" series=\"{}\"/>",
+        attr(&cats).replace('\n', "&#10;"),
+        attr(&series).replace('\n', "&#10;")
+    ));
+    out
 }
 
 /// A form field (§5.2): `<field name="…" …>value</field>`, a check box

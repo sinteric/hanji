@@ -214,7 +214,7 @@ retain authoritative replacement semantics for compatibility.
 | Tables | yes, with merges | yes, with merges | `<keep/>` | sheet tables |
 | Lists | yes | yes | bullets from layouts | — |
 | Add, delete, move | blocks | blocks | slides (from layouts); objects: move, resize, delete | rows, tables, sheets |
-| Pictures, charts, other objects | `<keep/>` | `<keep/>` | `<keep/>` | `<keep/>`, follow row shifts |
+| Pictures, charts, other objects | `<keep/>` | `<keep/>` | `<keep/>` | charts: `<chart/>` lines naming their cells; others `<keep/>`, follow row shifts |
 | Tracked changes | read; optional on export | read | — | — |
 | Formulas | — | — | — | yes; changed formulas are recalculated |
 | Removed on open | macros, ActiveX, OLE, fetching fields, external links | scripts, OLE, linked files | macros, ActiveX, OLE, program actions, external links | macros, external links, DDE, connections |
@@ -283,7 +283,7 @@ These are not supported yet:
 - Nested tables. They stay placeholders.
 - hwpx: a table's own position (`table-align`, `table-indent`), which docx
   writes.
-- xlsx: cell styles beyond formats, new charts, renaming or deleting sheets,
+- xlsx: cell styles beyond formats, renaming or deleting sheets,
   tables and columns, column insert and delete. Merged cells are
   `<merge range="A1:B2"/>` lines, cell hyperlinks
   `<hyperlink range="A1" target="https://example.com"/>` (optional
@@ -306,7 +306,10 @@ These are not supported yet:
   hyperlink whose relationship is not a unique external Target, a
   threaded comment, or a conditional format that is not `cellIs`,
   `expression` or `dataBar` (a color scale or icon set), which stay a
-  placeholder.
+  placeholder. Charts are `<chart name="차트 1" anchor="H5:M20" type=column
+  categories=매출!$B$4:$B$18 series="매출!D3: 매출!$D$4:$D$18"/>` lines
+  naming the cells they plot; a chart with a literal value list, a 3-D or
+  combination chart, or one in a group stays a placeholder.
 - Native-application fidelity for all DOCX/HWPX features, and XLSX print
   layout and advanced visuals. DOCX/HWPX previews are experimental. XLSX
   previews are bounded read-only worksheet windows with explicit cached

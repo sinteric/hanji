@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- Show xlsx charts in a Spreadsheet's text (DESIGN.md §5.4, §10 item 16;
+  fluency round 11, B): `<chart name anchor type title categories=…
+  series="매출!D3: 매출!$D$4:$D$18; …"/>`, one line naming the cells the
+  chart plots, in its sheet's block, instead of `<keep kind="chart"/>`. The
+  ranges, series, type, title, name and anchor can be edited, a chart
+  deleted (with its parts), and a new one written. Written as Excel writes
+  them: changed ranges rewrite each series' formula and its caches from the
+  cells, a type change keeps every series, a new chart starts from Excel's
+  own *Insert › Chart* part, and a range operation that changes or moves
+  cells a chart reads rewrites that chart's caches. A chart with a literal
+  value list, series with different categories, a 3-D or combination
+  chart, one in a group or a chart sheet stays a placeholder. Corpus
+  workbooks show 7 of their 8 charts as lines; xlsx keeps in the census
+  drop from 18 to 11.
+- Show docx charts in a Document's text (DESIGN.md §5.2, §10 item 16;
+  fluency round 11, B): a chart alone in its paragraph (inline) is
+  `<chart width height type title categories="…" series="…"/>`, a line of
+  its own sized as a picture, instead of `<keep kind="drawing"/>`. Values,
+  categories, series, the type, the title and the size can be edited, a
+  chart moved or deleted (its parts and workbook go with it), and a new one
+  written as a paragraph of its own, at Word's 432pt × 252pt when the line
+  gives no size. Written as Word writes them: the chart's cache and its
+  embedded workbook change together, a size goes into `wp:extent`, and a
+  new chart is an inline `Chart N` with Word's part names. With tracked
+  changes a new or deleted chart is tracked and a changed one refused.
+  A chart beside text, floating, in a cell, list item, text box or group,
+  or with a missing or linked workbook stays a placeholder; hwpx refuses a
+  `<chart …/>` line. The chart writer and PowerPoint's *Insert › Chart*
+  template parts moved from `hanji-pptx` to `hanji_package::chart_parts`,
+  shared by both engines.
 - Show pptx charts in a Presentation's text (DESIGN.md §5.3, §10 item 16;
   fluency round 11, B): `<chart id name box type title categories="…"
   series="name: 1|2; …"/>`, one line holding the chart's data, instead of

@@ -257,6 +257,8 @@ pub struct Capabilities {
     pub comments: bool,
     /// DOCX tracked insertions and deletions as `<ins>`/`<del>`.
     pub revisions: bool,
+    /// A Document's charts as `<chart …/>` lines (§5.2).
+    pub charts: bool,
 }
 
 impl Capabilities {
@@ -270,6 +272,7 @@ impl Capabilities {
         table_place: false,
         comments: false,
         revisions: false,
+        charts: false,
     };
 
     /// Direct formatting, Hancom equations and footnotes (HWPX).
@@ -281,10 +284,11 @@ impl Capabilities {
     };
 
     /// Direct formatting, table position, comment balloons, tracked changes,
-    /// footnotes and form fields (DOCX).
+    /// footnotes, form fields and charts (DOCX).
     pub const DOCUMENT: Capabilities = Capabilities {
         formatting: true,
         fields: true,
+        charts: true,
         table_place: true,
         comments: true,
         revisions: true,
@@ -454,6 +458,11 @@ pub fn resolve(
                 styles.default_paragraph.clone(),
                 single(Atom::PageBreak),
             )),
+            fmt::Block::Chart(_) if !caps.charts => err(NO_CHARTS.into()),
+            fmt::Block::Chart(c) => out.push(para(
+                String::new(),
+                single(Atom::Chart(Box::new(c.clone()))),
+            )),
             fmt::Block::Table(t) => {
                 let mut rows = t.rows.clone();
                 if !caps.formatting && t.boxes.iter().flatten().any(|b| !b.is_empty()) {
@@ -533,6 +542,8 @@ pub fn resolve(
         Err(errs)
     }
 }
+
+const NO_CHARTS: &str = "a chart cannot be written to this file format yet: its charts stay the <keep/> they are, and a new one cannot be made; remove the <chart …/> line.";
 
 const NO_TABLE_PLACE: &str = "a table's own position (table-align, table-indent) cannot be written to this file format; leave them out of the table line, and the table keeps the position the file gives it.";
 
@@ -683,6 +694,11 @@ fn check_inline(
                 "<field name=\"{}\"> cannot be written to this file format yet.",
                 f.name
             )),
+            Atom::Chart(_) if !caps.charts => err(NO_CHARTS.into()),
+            Atom::Chart(_) => err(
+                "a chart is a line of its own, <chart … />, alone on its line: it cannot be part of a paragraph, a heading, a list item or a table cell."
+                    .into(),
+            ),
             Atom::Comment(_) if !caps.comments => {
                 err("<comment> cannot be written to this file format yet.".into())
             }
@@ -811,6 +827,13 @@ pub fn unresolve(
         out.push(match b {
             // A Document has no heads.
             Block::Head(_) => continue,
+            Block::Para(p) if is_chart(&p) => {
+                let Some(Atom::Chart(c)) = p.content.units.into_iter().next().map(|u| u.atom)
+                else {
+                    continue;
+                };
+                fmt::Block::Chart(*c)
+            }
             Block::Keep(id) => fmt::Block::Keep(keep(&id)),
             Block::Table(t) => fmt::Block::Table(fmt::Table {
                 style: t.style,
@@ -846,6 +869,13 @@ pub fn unresolve(
     };
     d.normalize();
     d
+}
+
+/// A paragraph that is a chart's line: its only content one chart (§5.2).
+pub fn is_chart(p: &Para) -> bool {
+    p.item.is_none()
+        && p.content.spans.is_empty()
+        && matches!(&p.content.units[..], [u] if matches!(u.atom, Atom::Chart(_)))
 }
 
 /// `[^label]: body` for each new note reference in the last block.
@@ -985,6 +1015,7 @@ pub fn key(a: &Atom) -> u32 {
         Atom::ColumnBreak => h(8, ""),
         Atom::Picture(p) => h(9, &p.src),
         Atom::Field(f) => h(10, &f.name),
+        Atom::Chart(_) => h(11, ""),
         _ => h(255, ""),
     }
 }

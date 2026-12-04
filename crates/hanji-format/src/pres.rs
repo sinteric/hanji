@@ -872,6 +872,7 @@ fn not_slot_text(b: &Block) -> Option<&'static str> {
         Block::Table(_) => "a table cannot be written in a slot yet; a slide's tables stay in the file as they are.",
         Block::PageBreak => "a slide has no page breaks; slides are separated by a line ---.",
         Block::FootnoteDef(_) => "a presentation has no footnotes.",
+        Block::Chart(_) => "a slide's chart is a line of the slide, <chart box=\"…\" type=… categories=\"…\" series=\"…\"/>, outside any slot or shape.",
         Block::Para(p) if has_flow_break(&p.content) => {
             "a slide has no page or column breaks; slides are separated by a line ---."
         }

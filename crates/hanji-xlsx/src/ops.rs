@@ -200,6 +200,7 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
             .map_err(|m| refused(format!("the structure text: {m}")))?;
     }
     let recalc = calc::recompute(&mut book, &cx.changed).map_err(refused)?;
+    crate::chart::refresh(&mut book, &cx.changed, recalc.written > 0).map_err(refused)?;
     shift::refresh_pivots(&mut book, &cx.changed, &mut cx.notices);
     for i in 0..book.sheets.len() {
         if book.is_dirty(i) {
@@ -1205,11 +1206,19 @@ fn apply_drawings(
     parsed: &hanji_format::sheet::Spreadsheet,
 ) -> Result<(), String> {
     for (i, ns) in parsed.sheets.iter().enumerate() {
+        let charts = structure::charts(&ns.items);
         if book.sheets.get(i).is_none_or(|s| s.kind != SheetKind::Work) {
+            if !charts.is_empty() {
+                return Err(format!(
+                    "sheet {} is a chart sheet; its chart stays a placeholder — write <chart …/> lines in a sheet of cells",
+                    ns.name
+                ));
+            }
             continue;
         }
         let wanted = structure::drawing_items(&ns.items);
         crate::shapes::apply(book, i, &wanted)?;
+        crate::chart::apply(book, i, &charts)?;
     }
     Ok(())
 }

@@ -7,6 +7,7 @@
 //! fragments, bookmarks and wrappers are not available as the XML the
 //! remainder must store.
 
+pub mod chart;
 pub mod comment;
 pub mod drawing;
 pub mod export;
@@ -54,9 +55,15 @@ pub(crate) struct DocShell {
     /// ones a write may drop once no picture uses them (§5.2).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) images: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) charts: Vec<String>,
 }
 
 impl DocShell {
+    pub(crate) fn removable(&self) -> Vec<String> {
+        self.images.iter().chain(&self.charts).cloned().collect()
+    }
+
     pub(crate) fn of(rem: &Remainder) -> Result<DocShell, EngineError> {
         let s = rem
             .shell
@@ -103,6 +110,7 @@ impl DocxEngine {
         use hanji_core::{Block, Kind};
         use hanji_format::{styled, Cell, Inline, Props};
         picture::complete_sizes(blocks, rem);
+        chart::complete_sizes(blocks, rem);
         if !rem.styles.formatting {
             return;
         }
@@ -232,6 +240,7 @@ impl DocxEngine {
             &fmt,
         )
         .with_images(picture::images(&parts))
+        .with_charts(chart::sources(&parts))
         .body(body)
         .map_err(|e| EngineError::Package(format!("{DOC_PART}: {e}")))?;
         hanji_core::model::mark_shown(&mut split.styles, &split.blocks);
@@ -244,6 +253,7 @@ impl DocxEngine {
             body_open: body.open_tag(),
             after_body: xml::write_nodes(&root.children[body_at + 1..]),
             images: picture_rels(&split.entries),
+            charts: chart::rels(&split.entries),
         };
         let namespaces = root
             .attrs
@@ -560,7 +570,7 @@ pub fn export_document_with(
     let body = ex.body(blocks).map_err(EngineError::Refused)?;
     let document = shell.document(&body).into_bytes();
     let pictures = plan
-        .changes(&document, &shell.images)
+        .changes(&document, &shell.removable())
         .map_err(EngineError::Refused)?;
     Ok(Exported {
         document,

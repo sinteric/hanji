@@ -528,7 +528,7 @@ fn has_drawing(d: &Doc, cx: &Cx, b: &Block) -> bool {
             ps.iter().any(|p| {
                 p.units.iter().any(|u| match &u.atom {
                     Atom::Keep(k) => kind_of(&k.id) == "drawing",
-                    Atom::Picture(_) => true,
+                    Atom::Picture(_) | Atom::Chart(_) => true,
                     _ => false,
                 })
             })

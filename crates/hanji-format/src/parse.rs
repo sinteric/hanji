@@ -478,6 +478,112 @@ impl<'a> Parser<'a> {
 
     // ------------------------------------------------------------ blocks
 
+    fn doc_chart(&mut self, i: usize) -> Option<DocChart> {
+        let form = DOC_CHART_FORM;
+        let line = &self.lines[i];
+        let lead = line.indent();
+        let src = chars_of(line, lead);
+        let Some((tag, after)) = parse_tag(&src, 0).filter(|t| !t.0.closing) else {
+            self.err(i, lead + 1, format!("expected {form}."));
+            return None;
+        };
+        if !tag.self_closing {
+            self.err(
+                i,
+                tag.col,
+                format!("a chart is one line closed by />, its data in its attributes: {form}."),
+            );
+            return None;
+        }
+        if let Some(c) = src[after..].iter().find(|c| !c.2.is_whitespace()) {
+            self.err(
+                i,
+                c.1,
+                format!("nothing may follow a chart's tag on its line: {form}."),
+            );
+            return None;
+        }
+        const NAMES: [&str; 6] = ["width", "height", "type", "title", "categories", "series"];
+        let mut vals: [Option<(String, usize)>; 6] = Default::default();
+        for (k, v, col) in &tag.attrs {
+            let Some(n) = NAMES.iter().position(|x| x == k) else {
+                let msg = if matches!(k.as_str(), "id" | "name" | "box" | "anchor" | "at") {
+                    format!("a Document's chart has no {k}: it is where its line is, sized by width and height: {form}.")
+                } else {
+                    format!("<chart> has no attribute \"{k}\": {form}.")
+                };
+                self.err(i, *col, msg);
+                return None;
+            };
+            if vals[n].is_some() {
+                self.err(i, *col, format!("{k}=… is written twice: {form}."));
+                return None;
+            }
+            vals[n] = Some((v.clone(), *col));
+        }
+        let size = match (&vals[0], &vals[1]) {
+            (Some((w, wc)), Some((h, hc))) => {
+                let w = match picture_length("width", w, "a chart's") {
+                    Ok(w) => w,
+                    Err(m) => {
+                        self.err(i, *wc, m);
+                        return None;
+                    }
+                };
+                let h = match picture_length("height", h, "a chart's") {
+                    Ok(h) => h,
+                    Err(m) => {
+                        self.err(i, *hc, m);
+                        return None;
+                    }
+                };
+                Some((w, h))
+            }
+            (None, None) => None,
+            _ => {
+                self.err(
+                    i,
+                    tag.col,
+                    format!("a chart's size is both width and height, or neither for a new chart: {form}."),
+                );
+                return None;
+            }
+        };
+        let Some((ty, ty_col)) = vals[2].clone() else {
+            self.err(
+                i,
+                tag.col,
+                format!("a chart names its type, type=…: {form}."),
+            );
+            return None;
+        };
+        if !crate::chart::is_chart_type(&ty) {
+            self.err(i, ty_col, crate::chart::type_problem(&ty));
+            return None;
+        }
+        let (Some((cats, _)), Some((series, series_col))) = (&vals[4], &vals[5]) else {
+            self.err(
+                i,
+                tag.col,
+                format!("a chart holds its data in categories=\"…\" and series=\"…\": {form}."),
+            );
+            return None;
+        };
+        let data = match crate::chart::parse_data(cats, series) {
+            Ok(d) => d,
+            Err(m) => {
+                self.err(i, *series_col, m);
+                return None;
+            }
+        };
+        Some(DocChart {
+            size,
+            ty,
+            title: vals[3].clone().map(|t| t.0).filter(|t| !t.is_empty()),
+            data,
+        })
+    }
+
     /// Parse the block starting at line `i`: (block, map, next line). `None`
     /// for a blank line.
     pub(crate) fn block(&mut self, i: usize) -> Option<(Block, BlockMap, usize)> {
@@ -533,6 +639,12 @@ impl<'a> Parser<'a> {
         if trimmed.starts_with("<table") || trimmed.starts_with("</table") {
             self.err(i, 1, "a table style is a line {style=\"Name\"} directly before the header row of the pipe table; there is no <table> tag.");
             return Some((Block::PageBreak, dummy(at), i + 1));
+        }
+        if trimmed.starts_with("<chart") && trimmed[6..].starts_with([' ', '/', '>']) {
+            let lead = self.lines[i].indent();
+            return self
+                .doc_chart(i)
+                .and_then(|c| para(Block::Chart(c), vec![at + lead]));
         }
         if text.starts_with("<div") {
             return self
@@ -1728,6 +1840,7 @@ impl<'a> Parser<'a> {
                         ("p", _) => fail!(x, "{P_FORM}"),
                         ("div", _) => fail!(x, "a <div> is a whole line, <div style=\"Name\">text</div>, and cannot contain another <div>."),
                         ("table", _) => fail!(x, "a table style is a line {{style=\"Name\"}} directly before the header row; there is no <table> tag."),
+                        ("chart", _) => fail!(x, "a chart is a line of its own, <chart … />, alone on its line: it cannot be part of a paragraph, a heading, a list item or a table cell."),
                         (name, _) => fail!(x, "<{name}> is not a tag of this format. Inline tags are {INLINE_TAGS}; write \\< for a literal <."),
                     }
                     x = after;
@@ -2469,6 +2582,8 @@ fn p_tag_at(src: &[Src], y: usize) -> bool {
 
 /// `{…}` at `src[x]`: the index of its `}` (quoted values may hold braces);
 /// `None` when it does not close first.
+const DOC_CHART_FORM: &str = "a chart is a line of its own, <chart width=432pt height=252pt type=column title=\"…\" categories=\"1분기|2분기\" series=\"매출: 1.2|2.1; 비용: 1.8|2.0\"/>: its size in points as a picture's (a new chart may leave both out and takes Word's 432pt × 252pt), its type, its title (left out for none) and its data (a series is its name, a colon and one value per category, separated by |; series are separated by ;)";
+
 /// How a picture is written, for messages.
 pub(crate) const PICTURE_FORM: &str =
     "a picture is ![alt](src){width=… height=…}: its alternative text in the brackets (empty for none), its image in the parentheses, and its size in points in braces right after them (both or neither)";
@@ -2576,7 +2691,7 @@ fn picture_size(inner: &str) -> Result<(i64, i64), String> {
         if slot.is_some() {
             return Err(format!("{k} is written twice in a picture's braces"));
         }
-        *slot = Some(picture_length(k, v)?);
+        *slot = Some(picture_length(k, v, "a picture's")?);
     }
     match (w, h) {
         (Some(w), Some(h)) => Ok((w, h)),
@@ -2586,9 +2701,9 @@ fn picture_size(inner: &str) -> Result<(i64, i64), String> {
 }
 
 /// `113.4pt` → 1134: points, more than zero, at most one decimal.
-fn picture_length(k: &str, v: &str) -> Result<i64, String> {
+fn picture_length(k: &str, v: &str, what: &str) -> Result<i64, String> {
     let bad = || {
-        format!("{k}={v} is not a picture's size: write points, more than 0 and with at most one decimal, such as {k}=113.4pt")
+        format!("{k}={v} is not {what} size: write points, more than 0 and with at most one decimal, such as {k}=113.4pt")
     };
     let n = v.strip_suffix("pt").ok_or_else(bad)?;
     let (whole, frac) = n.split_once('.').unwrap_or((n, ""));

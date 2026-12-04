@@ -33,8 +33,8 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 34,
-    "keeps": 94
+    "with_keeps": 29,
+    "keeps": 85
   },
   "formats": [
     {
@@ -42,7 +42,7 @@
       "files": 13,
       "failed": 0,
       "with_keeps": 8,
-      "keeps": 39
+      "keeps": 37
     },
     {
       "format": "hwpx",
@@ -62,28 +62,22 @@
       "format": "xlsx",
       "files": 46,
       "failed": 0,
-      "with_keeps": 11,
-      "keeps": 18
+      "with_keeps": 6,
+      "keeps": 11
     }
   ],
   "kinds": [
     {
       "format": "docx",
       "kind": "drawing",
-      "keeps": 13,
-      "files": 6
+      "keeps": 11,
+      "files": 5
     },
     {
       "format": "docx",
       "kind": "object",
       "keeps": 8,
       "files": 2
-    },
-    {
-      "format": "xlsx",
-      "kind": "chart",
-      "keeps": 8,
-      "files": 6
     },
     {
       "format": "pptx",
@@ -195,6 +189,12 @@
     },
     {
       "format": "xlsx",
+      "kind": "chart",
+      "keeps": 1,
+      "files": 1
+    },
+    {
+      "format": "xlsx",
       "kind": "merged-cells",
       "keeps": 1,
       "files": 1
@@ -259,9 +259,8 @@
     {
       "path": "prototype/remainder/corpus/loadAndSave.docx",
       "format": "docx",
-      "keeps": 2,
+      "keeps": 1,
       "kinds": {
-        "drawing": 1,
         "math": 1
       }
     },
@@ -289,10 +288,10 @@
     {
       "path": "prototype/remainder/corpus/testWORD_2006ml.docx",
       "format": "docx",
-      "keeps": 15,
+      "keeps": 14,
       "kinds": {
         "content-control": 4,
-        "drawing": 2,
+        "drawing": 1,
         "field": 2,
         "math": 1,
         "object": 3,
@@ -695,10 +694,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/WithChart.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/WithConditionalFormatting.xlsx",
@@ -723,10 +720,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/WithThreeCharts.xlsx",
       "format": "xlsx",
-      "keeps": 3,
-      "kinds": {
-        "chart": 3
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/WithVariousData.xlsx",
@@ -737,18 +732,14 @@
     {
       "path": "crates/hanji-xlsx/corpus/korean-sales-lo.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/korean-sales.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/link-external-workbook-b.xlsx",
@@ -771,10 +762,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/rx_chart_bar01.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/rx_comment01.xlsx",

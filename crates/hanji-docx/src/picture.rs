@@ -11,10 +11,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use hanji_core::{Block, Entry, Kind, Part, Path, Remainder};
 use hanji_format::serialize::picture_text;
-use hanji_format::{Atom, Cell as TextCell, Inline, Picture};
+use hanji_format::{Atom, Cell as TextCell, DocChart, Inline, Picture};
 use hanji_package::opc::{self, Rel};
 use hanji_package::xml::{self, Element, Node};
-use hanji_package::{image, package};
+use hanji_package::{chart_parts, image, package};
 
 use crate::ooxml::DOC_PART;
 
@@ -334,6 +334,7 @@ pub struct Plan<'a> {
     next_doc_pr: Cell<u64>,
     /// The namespaces `document.xml`'s root declares, by prefix.
     declared: BTreeSet<String>,
+    charts: crate::chart::Charts<'a>,
 }
 
 /// What a write changes in the package beyond `document.xml`.
@@ -360,6 +361,7 @@ impl<'a> Plan<'a> {
             added_parts: vec![],
             next_doc_pr: Cell::new(max_doc_pr(rem) + 1),
             declared: rem.namespaces.iter().map(|(p, _)| p.clone()).collect(),
+            charts: crate::chart::Charts::new(rem),
         };
         for r in rels
             .iter()
@@ -387,7 +389,27 @@ impl<'a> Plan<'a> {
             plan.rid.insert(src.clone(), id.clone());
             plan.src.insert(id, src);
         }
+        plan.charts.reserve(taken);
         Ok(plan)
+    }
+
+    pub(crate) fn tracked(mut self) -> Self {
+        self.charts.tracked();
+        self
+    }
+
+    fn doc_pr(&self) -> u64 {
+        let id = self.next_doc_pr.get();
+        self.next_doc_pr.set(id + 1);
+        id
+    }
+
+    pub(crate) fn apply_chart(&self, stored: &str, c: &DocChart) -> Result<String, String> {
+        self.charts.apply(stored, c)
+    }
+
+    pub(crate) fn new_chart(&self, c: &DocChart) -> Result<String, String> {
+        self.charts.new_drawing(c, self.doc_pr())
     }
 
     /// The part a new `src` names: the package's own image, else the host's
@@ -555,8 +577,7 @@ impl<'a> Plan<'a> {
             (None, None) => return Err(format!("the image of ![…]({}) cannot be read", pic.src)),
         };
         let (cx, cy) = (size.0 * EMU_PER_TENTH, size.1 * EMU_PER_TENTH);
-        let id = self.next_doc_pr.get();
-        self.next_doc_pr.set(id + 1);
+        let id = self.doc_pr();
         let name = format!("Picture {id}");
         let file = pic.src.rsplit('/').next().unwrap_or(&pic.src).to_string();
         let mut doc_pr = Element::new("wp:docPr")
@@ -636,16 +657,19 @@ impl<'a> Plan<'a> {
     /// Word drops them on save.
     pub fn changes(&self, document: &[u8], removable: &[String]) -> Result<Changes, String> {
         let mut out = Changes::default();
+        out.put.extend(self.charts.edited());
         let used = used_rel_ids(document);
         let gone: BTreeSet<String> = removable
             .iter()
             .filter(|id| !used.contains(*id))
             .cloned()
             .collect();
+        let charts = self.charts.added(&used);
         let added: Vec<&Rel> = self
             .added_rels
             .iter()
             .filter(|r| used.contains(&r.id))
+            .chain(charts.iter().map(|c| &c.0))
             .collect();
         if gone.is_empty() && added.is_empty() {
             return Ok(out);
@@ -690,7 +714,7 @@ impl<'a> Plan<'a> {
                 p.data = new_rels.clone();
             }
         }
-        let new_parts: Vec<&(String, Vec<u8>, &'static str)> = self
+        let mut new_parts: Vec<&(String, Vec<u8>, &'static str)> = self
             .added_parts
             .iter()
             .filter(|a| {
@@ -699,28 +723,60 @@ impl<'a> Plan<'a> {
                     .any(|r| opc::resolve_target(DOC_PART, &r.target) == a.0)
             })
             .collect();
+        new_parts.extend(charts.iter().flat_map(|c| c.1.iter()));
         for (name, data, _) in &new_parts {
             out.put.push((name.clone(), data.clone()));
         }
         out.put.push((rels_name.clone(), new_rels));
-        let targeted = all_targets(&parts);
+        let mut removed: BTreeSet<String> = BTreeSet::new();
+        let targeted = all_targets(&parts, &removed);
         for t in dropped_targets {
             if !targeted.contains(&t) && package::get(self.parts, &t).is_some() {
-                out.remove.insert(t);
+                removed.insert(t);
             }
         }
-        if let Some(ct) = content_types(
-            self.parts,
-            &out.remove,
-            &new_parts
-                .iter()
-                .map(|a| (a.0.as_str(), a.2))
-                .collect::<Vec<_>>(),
-        )? {
+        let mut below: Vec<String> = vec![];
+        for r in removed.clone() {
+            let own = opc::rels_part(&r);
+            if let Some(data) = package::get(self.parts, &own) {
+                below.extend(
+                    opc::parse_rels(data)
+                        .into_iter()
+                        .filter(|x| !x.external)
+                        .map(|x| opc::resolve_target(&r, &x.target)),
+                );
+                removed.insert(own);
+            }
+        }
+        let targeted = all_targets(&parts, &removed);
+        for t in below {
+            if !targeted.contains(&t) && package::get(self.parts, &t).is_some() {
+                removed.insert(t);
+            }
+        }
+        out.remove = removed;
+        let defaults: Vec<(&str, &str)> = new_parts
+            .iter()
+            .filter(|a| !is_override(a.2))
+            .map(|a| (a.0.as_str(), a.2))
+            .collect();
+        let overrides: Vec<(&str, &str)> = new_parts
+            .iter()
+            .filter(|a| is_override(a.2))
+            .map(|a| (a.0.as_str(), a.2))
+            .collect();
+        if let Some(ct) = content_types(self.parts, &out.remove, &defaults, &overrides)? {
             out.put.push((opc::CT_PART.into(), ct));
         }
         Ok(out)
     }
+}
+
+fn is_override(ct: &str) -> bool {
+    matches!(
+        ct,
+        chart_parts::CT_CHART | chart_parts::CT_STYLE | chart_parts::CT_COLORS
+    )
 }
 
 /// `descr`, a line break written `&#10;` so it survives attribute
@@ -850,9 +906,12 @@ fn used_rel_ids(document: &[u8]) -> BTreeSet<String> {
 }
 
 /// Every part some relationship of the package points at.
-fn all_targets(parts: &[Part]) -> BTreeSet<String> {
+fn all_targets(parts: &[Part], skip: &BTreeSet<String>) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for p in parts.iter().filter(|p| p.name.ends_with(".rels")) {
+    for p in parts
+        .iter()
+        .filter(|p| p.name.ends_with(".rels") && !skip.contains(&p.name))
+    {
         let Some(source) = opc::source_of_rels(&p.name) else {
             continue;
         };
@@ -869,6 +928,7 @@ fn content_types(
     parts: &[Part],
     gone: &BTreeSet<String>,
     added: &[(&str, &str)],
+    overrides: &[(&str, &str)],
 ) -> Result<Option<Vec<u8>>, String> {
     let Some(data) = package::get(parts, opc::CT_PART) else {
         return Ok(None);
@@ -908,6 +968,20 @@ fn content_types(
                         .with_attr("ContentType", ct),
                 ),
             );
+            changed = true;
+        }
+    }
+    for (name, ct) in overrides {
+        let path = format!("/{name}");
+        let has = d.root.elements().any(|e| {
+            e.local() == "Override" && e.get("PartName").as_deref() == Some(path.as_str())
+        });
+        if !has {
+            d.root.children.push(Node::El(
+                Element::new("Override")
+                    .with_attr("PartName", &path)
+                    .with_attr("ContentType", ct),
+            ));
             changed = true;
         }
     }

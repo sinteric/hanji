@@ -3,12 +3,13 @@
 //! shapes leave the drawing part as it was; an edit rewrites only the
 //! anchors that changed, and leaves each reused anchor in its original
 //! z-order among pictures and charts. Geometry and styling the syntax does
-//! not name stay as the original XML. Connectors, charts, pictures,
+//! not name stay as the original XML. Charts the text shows are
+//! `<chart/>` lines ([`crate::chart`]); connectors, other charts, pictures,
 //! cell-linked text, and groups that hold those stay placeholders. A sheet
 //! with more than one drawing part can be read but not edited.
 
 use hanji_core::cells::{CellRange, CellRef};
-use hanji_format::sheet::{DrawingItem, GroupDecl, ShapeDecl, MAX_SHAPE_LINES};
+use hanji_format::sheet::{ChartDecl, DrawingItem, GroupDecl, ShapeDecl, MAX_SHAPE_LINES};
 use hanji_package::opc::{self, Rel};
 use hanji_package::package;
 use hanji_package::xml::{self, Element, Node};
@@ -18,13 +19,14 @@ use crate::drawing::{self, Shown};
 use crate::store::SHEET_ORDER;
 
 const XDR_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
-const A_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
+pub(crate) const A_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const CT_DRAWING: &str = "application/vnd.openxmlformats-officedocument.drawing+xml";
 
-/// A modelled shape/group, or a drawing object that stays a placeholder.
+/// A modelled shape/group, a chart, or a drawing object that stays a placeholder.
 #[derive(Clone, Debug)]
 pub enum DrawingLine {
     Item(DrawingItem),
+    Chart(ChartDecl),
     Keep(Shown),
 }
 
@@ -53,7 +55,7 @@ pub fn modelled(book: &Book, i: usize) -> Option<Vec<DrawingItem>> {
         out.into_iter()
             .filter_map(|l| match l {
                 DrawingLine::Item(it) => Some(it),
-                DrawingLine::Keep(_) => None,
+                DrawingLine::Chart(_) | DrawingLine::Keep(_) => None,
             })
             .collect(),
     )
@@ -131,7 +133,7 @@ pub fn apply(book: &mut Book, i: usize, wanted: &[DrawingItem]) -> Result<(), St
     Ok(())
 }
 
-fn drawing_parts(book: &Book, i: usize) -> Vec<String> {
+pub(crate) fn drawing_parts(book: &Book, i: usize) -> Vec<String> {
     let part = &book.sheets[i].part;
     book.rels_of(part)
         .into_iter()
@@ -153,7 +155,9 @@ fn classify_part(book: &Book, part: &str, modelled: &mut usize) -> Vec<DrawingLi
                 out.push(DrawingLine::Item(item));
             }
             None => {
-                if let Some(s) = drawing::shown_of(book, part, a, &rels) {
+                if let Some(c) = crate::chart::decl(book, part, &d.root, a, &rels) {
+                    out.push(DrawingLine::Chart(c));
+                } else if let Some(s) = drawing::shown_of(book, part, a, &rels) {
                     out.push(DrawingLine::Keep(s));
                 }
             }
@@ -212,17 +216,17 @@ fn modelled_grp(grp: &Element, range: &str) -> Option<GroupDecl> {
     })
 }
 
-fn object_of(a: &Element) -> Option<&Element> {
+pub(crate) fn object_of(a: &Element) -> Option<&Element> {
     a.elements()
         .find(|e| !matches!(e.local(), "from" | "to" | "pos" | "ext" | "clientData"))
 }
 
-fn object_of_mut(a: &mut Element) -> Option<&mut Element> {
+pub(crate) fn object_of_mut(a: &mut Element) -> Option<&mut Element> {
     a.elements_mut()
         .find(|e| !matches!(e.local(), "from" | "to" | "pos" | "ext" | "clientData"))
 }
 
-fn cnv_name(obj: &Element) -> Option<String> {
+pub(crate) fn cnv_name(obj: &Element) -> Option<String> {
     obj.elements()
         .find(|e| e.local().starts_with("nv"))
         .and_then(|nv| nv.elements().find(|e| e.local() == "cNvPr"))
@@ -235,7 +239,7 @@ fn cnv_name_mut(obj: &mut Element) -> Option<&mut Element> {
     nv.elements_mut().find(|e| e.local() == "cNvPr")
 }
 
-fn set_name(obj: &mut Element, name: &str) {
+pub(crate) fn set_name(obj: &mut Element, name: &str) {
     if let Some(pr) = cnv_name_mut(obj) {
         pr.set("name", name);
     }
@@ -278,7 +282,7 @@ fn t_text(e: &Element) -> String {
     s
 }
 
-fn anchor_range(a: &Element) -> Option<String> {
+pub(crate) fn anchor_range(a: &Element) -> Option<String> {
     if !matches!(a.local(), "twoCellAnchor" | "oneCellAnchor") {
         return None;
     }
@@ -309,14 +313,14 @@ fn set_child_u32(e: &mut Element, local: &str, v: u32) {
     }
 }
 
-fn ns_prefix(qname: &str) -> String {
+pub(crate) fn ns_prefix(qname: &str) -> String {
     match qname.rsplit_once(':') {
         Some((p, _)) => format!("{p}:"),
         None => String::new(),
     }
 }
 
-fn a_prefix(root: &Element) -> String {
+pub(crate) fn a_prefix(root: &Element) -> String {
     root.attrs
         .iter()
         .find(|a| a.1 == A_NS)
@@ -449,7 +453,7 @@ fn item_anchor(item: &DrawingItem) -> String {
     }
 }
 
-fn max_cnv_id(e: &Element) -> u32 {
+pub(crate) fn max_cnv_id(e: &Element) -> u32 {
     let mut m = 1u32;
     e.walk(&mut |x| {
         if x.local() == "cNvPr" {
@@ -529,7 +533,7 @@ fn patch_anchor(
     }
 }
 
-fn set_anchor_range(el: &mut Element, range: &str, xdr: &str) -> Result<(), String> {
+pub(crate) fn set_anchor_range(el: &mut Element, range: &str, xdr: &str) -> Result<(), String> {
     let r =
         CellRange::parse(range).ok_or_else(|| format!("anchor \"{range}\" is not an A1 range"))?;
     if el.local() == "oneCellAnchor" && r.first != r.last {
@@ -572,7 +576,14 @@ fn insert_after_from(el: &mut Element, to: Element) {
     el.children.insert(at, Node::El(to));
 }
 
-fn from_to(xdr: &str, end: &str, col: u32, row: u32, col_off: &str, row_off: &str) -> Element {
+pub(crate) fn from_to(
+    xdr: &str,
+    end: &str,
+    col: u32,
+    row: u32,
+    col_off: &str,
+    row_off: &str,
+) -> Element {
     let mut e = Element::new(&format!("{xdr}{end}"));
     e.children
         .push(Node::El(text_el(&format!("{xdr}col"), &col.to_string())));
@@ -902,7 +913,7 @@ fn new_grp(xdr: &str, a: &str, next_id: &mut u32, g: &GroupDecl) -> Element {
     grp
 }
 
-fn create_drawing(book: &mut Book, i: usize) -> Result<String, String> {
+pub(crate) fn create_drawing(book: &mut Book, i: usize) -> Result<String, String> {
     let sheet = book.sheets[i].part.clone();
     let p = book.free_part("xl/drawings", "drawing");
     let xml = format!(
@@ -968,7 +979,7 @@ fn clear_modelled(book: &mut Book, i: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn drop_drawing(book: &mut Book, i: usize, part: &str) -> Result<(), String> {
+pub(crate) fn drop_drawing(book: &mut Book, i: usize, part: &str) -> Result<(), String> {
     let sheet = book.sheets[i].part.clone();
     let still = drawing_parts(book, i).into_iter().any(|p| p != part);
     drop_sheet_rel(book, &sheet, "drawing", part);
@@ -988,7 +999,7 @@ fn drop_drawing(book: &mut Book, i: usize, part: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn drop_sheet_rel(book: &mut Book, sheet: &str, ty: &str, target: &str) {
+pub(crate) fn drop_sheet_rel(book: &mut Book, sheet: &str, ty: &str, target: &str) {
     let rels: Vec<Rel> = book
         .rels_of(sheet)
         .into_iter()

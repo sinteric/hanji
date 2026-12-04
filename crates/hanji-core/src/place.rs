@@ -914,6 +914,7 @@ impl<'a> Placer<'a> {
         }
         self.spanning_wraps();
         self.picture_anchors();
+        self.chart_anchors();
         self.field_anchors();
         self.comment_anchors();
         self.revision_anchors();
@@ -1468,6 +1469,44 @@ impl<'a> Placer<'a> {
         }
     }
 
+    fn chart_anchors(&mut self) {
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<&'a Entry> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap || e.meta.tag != CHART {
+                continue;
+            }
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. }) if covers_chart(self.new, entry) => {
+                    covered.insert((entry.path.clone(), entry.start.unwrap_or(0)));
+                }
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push(e),
+            }
+        }
+        let mut free: Vec<(Path, usize)> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if matches!(u.atom, Atom::Chart(_)) && !covered.contains(&(path.clone(), c)) {
+                    free.push((path.clone(), c));
+                }
+            }
+        }
+        for e in orphans {
+            let to = self.para_map.get(&e.path).cloned();
+            match free.iter().position(|f| Some(&f.0) == to.as_ref()) {
+                Some(k) => {
+                    let (path, c) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out
+                        .insert(e.id, Status::Removed("the chart was deleted".into()).into());
+                }
+            }
+        }
+    }
+
     fn field_anchors(&mut self) {
         let name_at = |blocks: &[Block], e: &Entry| match inline_at(blocks, &e.path)
             .and_then(|i| i.units.get(e.start.unwrap_or(0)))
@@ -1930,6 +1969,14 @@ pub const PICTURE: &str = "picture";
 /// The `meta.tag` of a wrap holding a form field's XML (§5.2): it covers
 /// one [`Atom::Field`].
 pub const FORM_FIELD: &str = "formfield";
+
+/// The `meta.tag` of a wrap holding a Document chart's drawing (§5.2): it
+/// covers one [`Atom::Chart`].
+pub const CHART: &str = "chart";
+
+fn covers_chart(blocks: &[Block], e: &Entry) -> bool {
+    covers_atom(blocks, e, |a| matches!(a, Atom::Chart(_)))
+}
 
 fn covers_picture(blocks: &[Block], e: &Entry) -> bool {
     covers_atom(blocks, e, |a| matches!(a, Atom::Picture(_)))

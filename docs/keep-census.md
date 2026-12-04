@@ -39,19 +39,18 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          8 |    39 |
+| docx   |    13 |      0 |          8 |    37 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |          9 |    22 |
-| xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         34 |    94 |
+| xlsx   |    46 |      0 |          6 |    11 |
+| all    |   102 |      0 |         29 |    85 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
-| docx   | drawing         |    13 |     6 |
+| docx   | drawing         |    11 |     5 |
 | docx   | object          |     8 |     2 |
-| xlsx   | chart           |     8 |     6 |
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
 | xlsx   | picture         |     7 |     3 |
@@ -70,6 +69,7 @@ date.
 | docx   | footnote        |     1 |     1 |
 | pptx   | chart           |     1 |     1 |
 | pptx   | table           |     1 |     1 |
+| xlsx   | chart           |     1 |     1 |
 | xlsx   | merged-cells    |     1 |     1 |
 
 ## By file
@@ -83,11 +83,11 @@ date.
 | `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |
 | `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |     4 | drawing 4 |
 | `prototype/remainder/corpus/korean-report.docx`                      | docx   |     0 | |
-| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     2 | drawing 1, math 1 |
+| `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     1 | math 1 |
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    15 | content-control 4, drawing 2, field 2, math 1, object 3, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    14 | content-control 4, drawing 1, field 2, math 1, object 3, table 1, tracked-move 2 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |
@@ -147,18 +147,18 @@ date.
 | `crates/hanji-xlsx/corpus/SimpleWithComments.xlsx`                   | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/StructuredReferences.xlsx`                 | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/Tables.xlsx`                               | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/WithChart.xlsx`                            | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/WithChart.xlsx`                            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithConditionalFormatting.xlsx`            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithDrawing.xlsx`                          | xlsx   |     5 | picture 5 |
 | `crates/hanji-xlsx/corpus/WithTable.xlsx`                            | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/WithThreeCharts.xlsx`                      | xlsx   |     3 | chart 3 |
+| `crates/hanji-xlsx/corpus/WithThreeCharts.xlsx`                      | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithVariousData.xlsx`                      | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/korean-sales-lo.xlsx`                      | xlsx   |     1 | chart 1 |
-| `crates/hanji-xlsx/corpus/korean-sales.xlsx`                         | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/korean-sales-lo.xlsx`                      | xlsx   |     0 | |
+| `crates/hanji-xlsx/corpus/korean-sales.xlsx`                         | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/link-external-workbook-b.xlsx`             | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_array_formula01.xlsx`                   | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_autofilter01.xlsx`                      | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/rx_chart_bar01.xlsx`                       | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/rx_chart_bar01.xlsx`                       | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_comment01.xlsx`                         | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_cond_format01.xlsx`                     | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_data_validation01.xlsx`                 | xlsx   |     0 | |
