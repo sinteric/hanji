@@ -1,0 +1,102 @@
+---
+type: spreadsheet
+format: xlsx
+schema: 1
+---
+
+<format default font="맑은 고딕" size=10pt color=tx1/>
+
+<sheet name="일정" range="A1:D9">
+
+<format range="A1" size=14pt bold/>
+<format range="A3:D3" fill=accent1+80% bold/>
+
+<table name="Schedule" range="A3:D9">
+| column | type | format | formula |
+|---|---|---|---|
+| 시간 | text | General |  |
+| 세션 | text | General |  |
+| 연사 | text | General |  |
+| 장소 | text | General |  |
+</table>
+
+<picture name="약도" anchor="F3:K16" src="media/image1.png" crop="8 0 8 4" alt="행사장 약도, 2층 [B홀]"/>
+
+<shape name="안내" anchor="F18:K19">장소는 변경될 수 있습니다.</shape>
+
+</sheet>
+
+<sheet name="참가자" range="A1:B6">
+
+<table name="Attendees" range="A1:B6">
+| column | type | format | formula |
+|---|---|---|---|
+| 소속 | text | General |  |
+| 인원 | number | #,##0 |  |
+</table>
+
+<chart name="차트 1" anchor="D2:J16" type=pie title="소속별 참가자" categories=참가자!$A$2:$A$6 series="참가자!B1: 참가자!$B$2:$B$6"/>
+
+</sheet>
+
+<sheet name="홍보" range="A1">
+
+<format range="A1" size=14pt bold/>
+
+<picture name="포스터" anchor="A2:D18" src="media/image2.jpeg" alt="2026 개발자 행사 &quot;함께 짓다&quot; 포스터"/>
+
+<picture name="연사 사진" anchor="F2:H8" src="media/image3.png" mask="ellipse" alt="기조연설 이서연 대표"/>
+
+<picture name="그림 7" anchor="F10:L13" src="media/image4.png" alt="상단 배너"/>
+
+<picture name="로고" anchor="J2:K4" src="media/image6.gif" alt="행사 로고"/>
+
+<keep id="k1" kind="picture" summary="그룹: 새 약도와 안내 화살표"/>
+
+<shape name="문구" anchor="A20:D21">포스터는 인쇄용 원본입니다.</shape>
+
+</sheet>
+
+<sheet name="예산" range="A1:C7">
+
+<table name="Budget" range="A1:C7">
+| column | type | format | formula |
+|---|---|---|---|
+| 항목 | text | General |  |
+| 금액 | number | #,##0 |  |
+| 비고 | text | General |  |
+</table>
+
+</sheet>
+
+<data table="Schedule">
+| row | 시간 | 세션 | 연사 | 장소 |
+|---|---|---|---|---|
+| 4 | 09:30 | 등록 |  | 로비 |
+| 5 | 10:00 | 기조연설 | 이서연 | B홀 |
+| 6 | 11:00 | 데이터 플랫폼 | 김도윤 | B홀 |
+| 7 | 13:00 | 점심 |  | 라운지 |
+| 8 | 14:00 | 보안 실무 | 정하린 | C홀 |
+| 9 | 15:30 | 패널 토론 | 연사 전원 | B홀 |
+</data>
+
+<data table="Attendees">
+| row | 소속 | 인원 |
+|---|---|---|
+| 2 | 기업 | 182 |
+| 3 | 스타트업 | 96 |
+| 4 | 학교 | 54 |
+| 5 | 공공 | 31 |
+| 6 | 개인 | 47 |
+</data>
+
+<data table="Budget">
+| row | 항목 | 금액 | 비고 |
+|---|---|---|---|
+| 2 | 대관 | 12,000,000 |  |
+| 3 | 케이터링 | 8,400,000 | 320인분 |
+| 4 | 인쇄물 | 1,900,000 |  |
+| 5 | 연사 사례비 | 4,500,000 |  |
+| 6 | 홍보 | 3,200,000 | SNS 광고 |
+| 7 | 예비비 | 2,000,000 |  |
+</data>

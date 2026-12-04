@@ -143,6 +143,13 @@ series, change its type or title, move or rename it, or write a new one. Its
 values are the cells: change them with range operations. `hanji guide` has the
 rules.
 
+In a `.xlsx`, a picture is one line, `<picture name="그림 1" anchor="E9:G14"
+src="media/image1.png" alt="…"/>` (with `crop` and `mask` when it has them):
+move, resize or rename it, change its alt text, crop or mask, give it another
+of the file's images (`src`), delete it, or write a new one. `src` is always
+one of the file's images, never a path or a web address. `hanji guide` has the
+rules.
+
 In a `.docx`, a chart alone in its paragraph is a line of its own,
 `<chart width=432pt height=252pt type=pie title="…" categories="1분기|2분기"
 series="매출: 8.2|3.2"/>`: change its data, type, title or size as a slide

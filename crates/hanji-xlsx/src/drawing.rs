@@ -2,7 +2,8 @@
 //! of its drawing (charts, pictures, unmodelled shapes), its notes, its
 //! pivot tables and its 2010 extensions, summarised for their placeholders.
 //! Modelled drawing shapes are `<shape>` / `<group>` lines (`shapes.rs`),
-//! and the charts the text shows `<chart/>` lines (`chart.rs`).
+//! the charts the text shows `<chart/>` lines (`chart.rs`) and the
+//! pictures it shows `<picture/>` lines (`picture.rs`).
 
 use hanji_package::xml::{self, Element};
 use hanji_package::{clip, opc, package};

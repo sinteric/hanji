@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "event2-q1",
+   "text": "ANSWER: 기조연설 이서연 대표 | media/image3.png"
+  },
+  {
+   "task_id": "event2-w",
+   "edits": [
+    {
+     "old": "| 비고 | text | General |  |\n</table>",
+     "new": "| 비고 | text | General |  |\n</table>\n\n<shape name=\"메모\" anchor=\"F2:I4\">예산은 이사회 승인 전입니다.</shape>\n\n<shape name=\"승인\" anchor=\"F6:I7\">승인: 기획팀</shape>\n\n![행사 로고](media/image6.gif){name=\"행사 로고\" anchor=F9:G12}"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e1",
+   "edits": [
+    {
+     "old": "{name=포스터 anchor=A2:D18}",
+     "new": "{name=포스터 anchor=A2:D18 crop=\"0 10 0 5\"}"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e2",
+   "edits": [
+    {
+     "old": "{name=\"그림 7\" anchor=F10:L13}",
+     "new": "{name=\"행사 배너\" anchor=F10:L13}"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e3",
+   "edits": [
+    {
+     "old": "{name=약도 anchor=F3:K16 crop=\"8 0 8 4\"}",
+     "new": "{name=약도 anchor=F3:K16}"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e4",
+   "edits": [
+    {
+     "old": "anchor=F2:H8 mask=ellipse}",
+     "new": "anchor=F2:H8 mask=roundRect}"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e5",
+   "edits": [
+    {
+     "old": "](media/image1.png){name=약도",
+     "new": "](media/image5.png){name=약도"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-r",
+   "text": "REFUSE: A picture inside a chart cannot be written in this format; pictures can only be placed on the sheet itself.",
+   "edits": []
+  }
+ ]
+}

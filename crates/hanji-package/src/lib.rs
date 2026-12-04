@@ -7,6 +7,7 @@ pub mod chart_parts;
 pub mod image;
 pub mod opc;
 pub mod package;
+pub mod picture;
 pub mod xml;
 
 /// Whitespace runs collapsed to one space, ends trimmed.

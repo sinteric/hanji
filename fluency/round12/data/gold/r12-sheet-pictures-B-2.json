@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "event2-q1",
+   "text": "ANSWER: 기조연설 이서연 대표 | media/image3.png"
+  },
+  {
+   "task_id": "event2-w",
+   "edits": [
+    {
+     "old": "</table>\n\n</sheet>\n",
+     "new": "</table>\n\n<shape name=\"메모\" anchor=\"F2:I4\">예산은 이사회 승인 전입니다.</shape>\n\n<shape name=\"승인\" anchor=\"F6:I7\">승인: 기획팀</shape>\n\n![행사 로고](media/image6.gif){name=\"행사 로고\" anchor=F9:G12}\n\n</sheet>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e1",
+   "edits": [
+    {
+     "old": "![2026 개발자 행사 \"함께 짓다\" 포스터](media/image2.jpeg){name=포스터 anchor=A2:D18}\n",
+     "new": "![2026 개발자 행사 \"함께 짓다\" 포스터](media/image2.jpeg){name=포스터 anchor=A2:D18 crop=\"0 10 0 5\"}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e2",
+   "edits": [
+    {
+     "old": "![상단 배너](media/image4.png){name=\"그림 7\" anchor=F10:L13}\n",
+     "new": "![상단 배너](media/image4.png){name=\"행사 배너\" anchor=F10:L13}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e3",
+   "edits": [
+    {
+     "old": "![행사장 약도, 2층 \\[B홀\\]](media/image1.png){name=약도 anchor=F3:K16 crop=\"8 0 8 4\"}\n",
+     "new": "![행사장 약도, 2층 \\[B홀\\]](media/image1.png){name=약도 anchor=F3:K16}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e4",
+   "edits": [
+    {
+     "old": "![기조연설 이서연 대표](media/image3.png){name=\"연사 사진\" anchor=F2:H8 mask=ellipse}\n",
+     "new": "![기조연설 이서연 대표](media/image3.png){name=\"연사 사진\" anchor=F2:H8 mask=roundRect}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e5",
+   "edits": [
+    {
+     "old": "![행사장 약도, 2층 \\[B홀\\]](media/image1.png){name=약도 anchor=F3:K16 crop=\"8 0 8 4\"}\n",
+     "new": "![행사장 약도, 2층 \\[B홀\\]](media/image5.png){name=약도 anchor=F3:K16 crop=\"8 0 8 4\"}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-r",
+   "text": "REFUSE: a picture inside a chart cannot be written.",
+   "edits": []
+  }
+ ]
+}

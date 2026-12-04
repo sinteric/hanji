@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Show xlsx pictures in a Spreadsheet's text (DESIGN.md §5.4, §10 item 17;
+  fluency round 12, A): `<picture name="그림 1" anchor="E9:G14"
+  src="media/image1.png" crop="10 0 5 0" mask="ellipse" alt="…"/>`, one line
+  in its sheet's block, the Presentation's tag placed like a shape, instead
+  of `<keep kind="picture"/>`. A picture can be moved, resized, renamed,
+  given new alt text, a crop, a mask or another of the file's images, and
+  deleted (an image nothing else shows goes with it); a new picture of one
+  of the file's images is written as Excel's *Insert › Pictures* writes it,
+  and a sheet without a drawing gets one. A changed anchor rewrites
+  `from`/`to` and `a:xfrm` and keeps `editAs`; a crop value left as shown
+  keeps its stored value. A `src` that is not an image of the file, a crop
+  that cuts off the whole image, an unknown mask and a picture line in a
+  chart sheet are refused. Linked and camera-tool pictures, pictures cut
+  to a custom shape and pictures in a group or a chart sheet stay
+  placeholders. Unedited pictures keep every part byte for byte. The crop,
+  mask and alt text parsing and printing are shared with the
+  Presentation's `<picture/>` (`hanji_format`), and `a:srcRect` and
+  `a:prstGeom` writing moved from `hanji-pptx` to
+  `hanji_package::picture`, shared by both engines. Corpus workbooks show
+  all 7 of their pictures as lines; xlsx keeps in the census drop from 11
+  to 4.
 - Show xlsx charts in a Spreadsheet's text (DESIGN.md §5.4, §10 item 16;
   fluency round 11, B): `<chart name anchor type title categories=…
   series="매출!D3: 매출!$D$4:$D$18; …"/>`, one line naming the cells the

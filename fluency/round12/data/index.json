@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r12-sheet-pictures-A-1",
+  "decision": "sheet-pictures",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r12-sheet-pictures-A-1.md",
+  "prompt_chars": 8367,
+  "seed_chars": 1773,
+  "n_tasks": 8,
+  "tasks": [
+   "sales1-q1",
+   "sales1-w",
+   "sales1-e1",
+   "sales1-e2",
+   "sales1-e3",
+   "sales1-e4",
+   "sales1-e5",
+   "sales1-r"
+  ]
+ },
+ {
+  "unit_id": "r12-sheet-pictures-B-1",
+  "decision": "sheet-pictures",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r12-sheet-pictures-B-1.md",
+  "prompt_chars": 8279,
+  "seed_chars": 1685,
+  "n_tasks": 8,
+  "tasks": [
+   "sales1-q1",
+   "sales1-w",
+   "sales1-e1",
+   "sales1-e2",
+   "sales1-e3",
+   "sales1-e4",
+   "sales1-e5",
+   "sales1-r"
+  ]
+ },
+ {
+  "unit_id": "r12-sheet-pictures-A-2",
+  "decision": "sheet-pictures",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r12-sheet-pictures-A-2.md",
+  "prompt_chars": 9081,
+  "seed_chars": 2353,
+  "n_tasks": 8,
+  "tasks": [
+   "event2-q1",
+   "event2-w",
+   "event2-e1",
+   "event2-e2",
+   "event2-e3",
+   "event2-e4",
+   "event2-e5",
+   "event2-r"
+  ]
+ },
+ {
+  "unit_id": "r12-sheet-pictures-B-2",
+  "decision": "sheet-pictures",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r12-sheet-pictures-B-2.md",
+  "prompt_chars": 8965,
+  "seed_chars": 2237,
+  "n_tasks": 8,
+  "tasks": [
+   "event2-q1",
+   "event2-w",
+   "event2-e1",
+   "event2-e2",
+   "event2-e3",
+   "event2-e4",
+   "event2-e5",
+   "event2-r"
+  ]
+ },
+ {
+  "unit_id": "r12-sheet-pictures-A-3",
+  "decision": "sheet-pictures",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r12-sheet-pictures-A-3.md",
+  "prompt_chars": 8402,
+  "seed_chars": 1842,
+  "n_tasks": 8,
+  "tasks": [
+   "staff3-q1",
+   "staff3-w",
+   "staff3-e1",
+   "staff3-e2",
+   "staff3-e3",
+   "staff3-e4",
+   "staff3-e5",
+   "staff3-r"
+  ]
+ },
+ {
+  "unit_id": "r12-sheet-pictures-B-3",
+  "decision": "sheet-pictures",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r12-sheet-pictures-B-3.md",
+  "prompt_chars": 8260,
+  "seed_chars": 1700,
+  "n_tasks": 8,
+  "tasks": [
+   "staff3-q1",
+   "staff3-w",
+   "staff3-e1",
+   "staff3-e2",
+   "staff3-e3",
+   "staff3-e4",
+   "staff3-e5",
+   "staff3-r"
+  ]
+ }
+]

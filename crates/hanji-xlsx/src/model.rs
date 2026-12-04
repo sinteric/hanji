@@ -1032,6 +1032,7 @@ pub fn structure(book: &mut Book, template: Option<&str>) -> Result<Spreadsheet,
                         items.push(SheetItem::Group(g));
                     }
                     shapes::DrawingLine::Chart(c) => items.push(SheetItem::Chart(c)),
+                    shapes::DrawingLine::Picture(p) => items.push(SheetItem::Picture(p)),
                     shapes::DrawingLine::Keep(_) => {}
                 }
             }

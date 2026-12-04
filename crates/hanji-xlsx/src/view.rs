@@ -242,6 +242,9 @@ pub fn full_view(book: &mut Book, rows: u32) -> Result<String, String> {
                 hanji_format::sheet::SheetItem::Chart(c) => {
                     out.push(hanji_format::sheet::chart_line(c))
                 }
+                hanji_format::sheet::SheetItem::Picture(p) => {
+                    out.push(hanji_format::sheet::picture_line(p))
+                }
                 _ => {}
             }
         }

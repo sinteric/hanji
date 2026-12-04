@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "sales1-q1",
+   "text": "ANSWER: 그림 3 | media/image3.jpeg"
+  },
+  {
+   "task_id": "sales1-w",
+   "edits": [
+    {
+     "old": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>",
+     "new": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>\n\n![한빛전자 로고 (작게)](media/image1.png){name=\"그림 5\" anchor=A24:B26}"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e1",
+   "edits": [
+    {
+     "old": "name=\"그림 2\" anchor=F2:H8}",
+     "new": "name=\"그림 2\" anchor=F18:H24}"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e2",
+   "edits": [
+    {
+     "old": "anchor=J2:L8 crop=\"0 0 0 12.5\"",
+     "new": "anchor=J2:M12 crop=\"0 0 0 12.5\""
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e3",
+   "edits": [
+    {
+     "old": "![제품 B-200 정면](media/image3.jpeg)",
+     "new": "![제품 \"B-200\" 정면 \\[2026년형\\]](media/image3.jpeg)"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e4",
+   "edits": [
+    {
+     "old": "![한빛전자 로고](media/image1.png){name=\"그림 1\" anchor=G1:H3}\n\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e5",
+   "edits": [
+    {
+     "old": "](media/image3.jpeg){name=\"그림 3\"",
+     "new": "](media/image2.jpeg){name=\"그림 3\""
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-r",
+   "text": "REFUSE: A picture can only show one of the file's own images, so an image on the user's computer (a file path) cannot be written.",
+   "edits": []
+  }
+ ]
+}

@@ -33,8 +33,8 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 29,
-    "keeps": 85
+    "with_keeps": 26,
+    "keeps": 78
   },
   "formats": [
     {
@@ -62,8 +62,8 @@
       "format": "xlsx",
       "files": 46,
       "failed": 0,
-      "with_keeps": 6,
-      "keeps": 11
+      "with_keeps": 3,
+      "keeps": 4
     }
   ],
   "kinds": [
@@ -90,12 +90,6 @@
       "kind": "picture",
       "keeps": 7,
       "files": 6
-    },
-    {
-      "format": "xlsx",
-      "kind": "picture",
-      "keeps": 7,
-      "files": 3
     },
     {
       "format": "pptx",
@@ -706,10 +700,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/WithDrawing.xlsx",
       "format": "xlsx",
-      "keeps": 5,
-      "kinds": {
-        "picture": 5
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/WithTable.xlsx",
@@ -804,10 +796,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/rx_image01.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "picture": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/rx_macro01.xlsm",
@@ -836,10 +826,8 @@
     {
       "path": "crates/hanji-xlsx/corpus/rx_table05.xlsx",
       "format": "xlsx",
-      "keeps": 1,
-      "kinds": {
-        "picture": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/rx_table14.xlsx",

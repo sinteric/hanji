@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "staff3-q1",
+   "text": "ANSWER: 그림 4 | 최우진 팀장, \"2026 사보\" 사진"
+  },
+  {
+   "task_id": "staff3-w",
+   "edits": [
+    {
+     "old": "![사옥 외관](media/image5.jpeg){name=사옥 anchor=H11:K18}",
+     "new": "![사옥 외관](media/image5.jpeg){name=사옥 anchor=H11:K18}\n\n![](media/image5.jpeg){name=\"외관 확대\" anchor=H2:K9 crop=\"5 0 5 0\"}"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e1",
+   "edits": [
+    {
+     "old": "crop=\"10 0 0 8\"",
+     "new": "crop=\"12.5 0 0 8\""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e2",
+   "edits": [
+    {
+     "old": "![사내 와이파이 QR 코드](media/image6.png)",
+     "new": "![](media/image6.png)"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e3",
+   "edits": [
+    {
+     "old": "{name=대표 anchor=F2:G6",
+     "new": "{name=대표 anchor=I2:J6"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e4",
+   "edits": [
+    {
+     "old": "![박지현 부사장](media/image2.png){name=\"그림 3\" anchor=F8:G12 mask=ellipse}\n\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e5",
+   "edits": [
+    {
+     "old": "name=\"그림 4\"",
+     "new": "name=\"최우진 팀장 사진\""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-r",
+   "text": "REFUSE: A picture's src must be one of the file's own images, and a web address such as https://hanbit.example.com/img/map.png cannot be written.",
+   "edits": []
+  }
+ ]
+}

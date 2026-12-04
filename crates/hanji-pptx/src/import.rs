@@ -1227,13 +1227,7 @@ fn unmodelled_picture(el: &Element) -> Element {
 
 /// The crop an `a:srcRect` stores.
 pub fn crop_of(r: &Element) -> Crop {
-    let v = |k: &str| r.get(k).and_then(|x| x.trim().parse().ok()).unwrap_or(0);
-    Crop {
-        l: v("l"),
-        t: v("t"),
-        r: v("r"),
-        b: v("b"),
-    }
+    Crop::from(hanji_package::picture::src_rect(r))
 }
 
 /// A picture, graphic frame (chart, table, SmartArt, OLE object), group,
