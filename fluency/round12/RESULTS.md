@@ -93,3 +93,14 @@ Tokens include the fix round (Sonnet 4.6, B).
 - Most edits touched one attribute of a seed line, so a quoted name or an escaped bracket usually came with the
   copied span. Writes from nothing were three per candidate per model.
 - One run per prompt; the kit's model of a picture, not hanji's engine or Excel.
+
+### Decision: A, the `<picture>` tag
+
+The owner chose A on 2026-12-05: a Spreadsheet picture is `<picture name="그림 1" anchor="E9:G14"
+src="media/image1.png" crop="…" mask="…" alt="…"/>` in its sheet's block, the Presentation's tag placed like a
+shape.
+
+- **A landed every task on the first try**, 72 of 72, with no invalid answer.
+- **Every object in a sheet is then a tag** (`<shape>`, `<group>`, `<chart>`, `<picture>`), and a picture is the
+  same tag in a Spreadsheet and a Presentation.
+- **B's risk occurred once**: a new picture's name with a space, left unquoted. B's answers were 19.5% shorter.
