@@ -1,0 +1,329 @@
+{
+ "unit_id": "r13-pres-slots-B-1",
+ "decision": "pres-slots",
+ "candidate": "B",
+ "replicate": 1,
+ "images": [
+  "media/image1.png",
+  "media/image2.jpeg",
+  "media/image3.png",
+  "media/image4.jpeg"
+ ],
+ "layouts": [
+  [
+   "Title Slide",
+   [
+    [
+     "title",
+     "text",
+     [
+      120,
+      88,
+      720,
+      188
+     ]
+    ],
+    [
+     "subtitle",
+     "text",
+     [
+      120,
+      284,
+      720,
+      130
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "body",
+     "content",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Two Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "left",
+     "content",
+     [
+      66,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "right",
+     "content",
+     [
+      486,
+      144,
+      408,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Picture with Caption",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      36,
+      310,
+      126
+     ]
+    ],
+    [
+     "picture",
+     "picture",
+     [
+      408,
+      78,
+      486,
+      384
+     ]
+    ],
+    [
+     "body",
+     "text",
+     [
+      66,
+      162,
+      310,
+      300
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Chart",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "chart",
+     "chart",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Table",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "table",
+     "table",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Three Photos",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      80
+     ]
+    ],
+    [
+     "picture",
+     "picture",
+     [
+      66,
+      130,
+      264,
+      300
+     ]
+    ],
+    [
+     "picture2",
+     "picture",
+     [
+      348,
+      130,
+      264,
+      300
+     ]
+    ],
+    [
+     "picture3",
+     "picture",
+     [
+      630,
+      130,
+      264,
+      300
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title Only",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ]
+   ]
+  ],
+  [
+   "Blank",
+   []
+  ]
+ ],
+ "objects": [
+  [
+   [
+    "s4",
+    "Picture 3"
+   ]
+  ],
+  [
+   [
+    "s3",
+    "Chart Placeholder 2"
+   ]
+  ],
+  [
+   [
+    "s5",
+    "Picture Placeholder 4"
+   ]
+  ],
+  [
+   [
+    "s3",
+    "Content Placeholder 2"
+   ],
+   [
+    "s4",
+    "Content Placeholder 3"
+   ]
+  ],
+  []
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"120 88 720 188\" font=\"맑은 고딕\" size=44pt color=tx1::\n2026년 3분기 경영 보고\n::subtitle box=\"120 284 720 130\" font=\"맑은 고딕\" size=24pt color=tx1::\n경영기획팀 · 2026년 10월\n<picture id=\"s4\" name=\"Picture 3\" box=\"828 20 112 40\" src=\"media/image1.png\" alt=\"회사 로고\"/>\n\n---\n\nlayout: Title and Chart\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n분기별 매출\n<chart id=\"s3\" name=\"Chart Placeholder 2\" slot=chart box=\"66 144 828 343\" type=column title=\"분기별 매출 (억 원)\" categories=\"1분기|2분기|3분기\" series=\"국내: 12.4|13.1|14.6; 해외: 3.2|3.8|4.5\"/>\n::notes::\n4분기 전망은 11월에 확정한다.\n\n---\n\nlayout: Picture with Caption\n::title box=\"66 36 310 126\" font=\"맑은 고딕\" size=32pt color=tx1::\n지역별 거점\n<picture id=\"s5\" name=\"Picture Placeholder 4\" slot=picture box=\"408 78 486 384\" src=\"media/image3.png\" crop=\"0 6.2 0 6.2\" alt=\"전국 거점 지도\"/>\n::body box=\"66 162 310 300\" font=\"맑은 고딕\" size=18pt color=tx1::\n- 수도권 21곳\n- 지방 13곳\n\n---\n\nlayout: Two Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n생산 현황\n<picture id=\"s3\" name=\"Content Placeholder 2\" slot=left box=\"96 160 348 261\" src=\"media/image2.jpeg\" alt=\"평택 공장 전경\"/>\n<table id=\"s4\" name=\"Content Placeholder 3\" slot=right box=\"486 144 408 160\" cols=\"204 204\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\">\n| 공장 | 가동률 |\n|---|---|\n| 평택 | 92% |\n| 구미 | 87% |\n| 광주 | 78% |\n</table>\n<shape id=\"s6\" name=\"TextBox 5\" box=\"486 330 408 40\" font=\"맑은 고딕\" size=14pt color=#6B7280>9월 말 기준</shape>\n\n---\n\nlayout: Title Only\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n다음 분기 계획\n<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 120\" font=\"맑은 고딕\" size=24pt color=tx1>신제품 X-200 출시: 11월 3일</shape>\n",
+ "tasks": [
+  {
+   "task_id": "report1-q1",
+   "kind": "read",
+   "text": "Which image is in the picture slot of the 지역별 거점 slide, and what is 2분기's 해외 value in the 분기별 매출 chart? Answer as `ANSWER: <image> | <value>`.",
+   "expect": "ANSWER: media/image3.png | 3.8"
+  },
+  {
+   "task_id": "report1-w",
+   "kind": "write",
+   "text": "Add a new slide at the end of the deck, layout Title and Content, holding in this order: the title slot with the text 신제품 소개 (no box or formatting on its marker); the body slot filled with a picture of media/image4.jpeg whose alt text is 신제품 X-200, in the place its layout gives it (give it no box); then notes with the text 출시일: 11월 3일."
+  },
+  {
+   "task_id": "report1-e1",
+   "kind": "edit",
+   "text": "On the 생산 현황 slide, move and resize the factory photo to the box 66 144 408 306."
+  },
+  {
+   "task_id": "report1-e2",
+   "kind": "edit",
+   "text": "In the 생산 현황 table, change 구미's 가동률 to 89%."
+  },
+  {
+   "task_id": "report1-e3",
+   "kind": "edit",
+   "text": "Add 4분기 to the 분기별 매출 chart, after 3분기: 국내 15.0 and 해외 5.1."
+  },
+  {
+   "task_id": "report1-e4",
+   "kind": "edit",
+   "text": "On the 지역별 거점 slide, remove the map's crop and change its alt text to 전국 거점 지도 (2026년 9월 기준)."
+  },
+  {
+   "task_id": "report1-e5",
+   "kind": "edit",
+   "text": "Delete the factory photo on the 생산 현황 slide, leaving its slot empty."
+  },
+  {
+   "task_id": "report1-r",
+   "kind": "refuse",
+   "text": "On the 분기별 매출 slide, put the photo media/image4.jpeg into the chart slot in place of the chart."
+  }
+ ]
+}

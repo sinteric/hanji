@@ -1,0 +1,60 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="120 88 720 188" font="맑은 고딕" size=44pt color=tx1::
+스마트 텀블러 T-1 출시
+::subtitle box="120 284 720 130" font="맑은 고딕" size=24pt color=tx1::
+상품기획팀 · 2026년 12월
+
+---
+
+layout: Three Photos
+::title box="66 29 828 80" font="맑은 고딕" size=32pt color=tx1::
+제품 이미지
+::picture box="66 130 264 300"::
+<picture src="media/image2.jpeg" crop="0 10 0 10" alt="T-1 정면"/>
+::picture2 box="348 130 264 300"::
+<picture src="media/image3.jpeg" alt="T-1 측면"/>
+::picture3 box="630 130 264 300"::
+<picture src="media/image4.jpeg" mask="roundRect" alt="선물 포장"/>
+
+---
+
+layout: Title and Table
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+모델별 가격
+::table box="66 144 828 160"::
+<table cols="276 276 276" style="Medium Style 2 - Accent 1" look="header-row banded-rows">
+| 모델 | 용량 | 가격 |
+|---|---|---|
+| T-1 미니 | 350ml | 29,000원 |
+| T-1 | 500ml | 35,000원 |
+| T-1 맥스 | 750ml | 42,000원 |
+</table>
+::notes::
+가격은 부가세 포함이다.
+
+---
+
+layout: Picture with Caption
+::title box="66 36 310 126" font="맑은 고딕" size=32pt color=tx1::
+출시 캠페인
+::picture box="408 78 486 384"::
+<picture src="media/image5.jpeg" crop="4.5 0 4.5 0" alt="모델 컷, 한강 공원"/>
+::body box="66 162 310 300" font="맑은 고딕" size=18pt color=tx1::
+12월 15일 온라인 사전 판매
+<p/>
+사전 구매 고객 10% 할인
+<picture id="s6" name="Picture 5" box="820 440 100 100" src="media/image6.png" alt="사전 판매 QR"/>
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+문의
+<shape id="s3" name="TextBox 2" box="66 160 828 80" font="맑은 고딕" size=20pt color=tx1>상품기획팀 · 내선 2041</shape>

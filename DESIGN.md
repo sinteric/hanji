@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models; awaiting the owner's decision); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1851,6 +1851,39 @@ try, so the fix round sent nothing back.
   B's names are not what models reach for on a read. No engine syntax in
   this change.
 
+**Round 13 results (2026-12-05; awaiting the owner's decision)** — kit in
+[fluency/round13/](fluency/round13/), candidates and PowerPoint probes in
+[fluency/round13/CANDIDATES.md](fluency/round13/CANDIDATES.md), details in
+[fluency/round13/RESULTS.md](fluency/round13/RESULTS.md). Sonnet 5.5, Haiku
+5.5 and Sonnet 4.6, blind, Read as the only tool. It measures how a slot
+filled with a picture, a table or a chart is shown, today its marker holding
+a `<keep/>` (§5.3, Slots; 6 of the 22 pptx keeps): A, the slot's marker with
+its box, then the object's line with no id, name or box
+(`::picture box="…"::` + `<picture src="…" alt="…"/>`); B, the free object's
+line naming its slot, with no marker (`<picture id name slot=picture box
+src alt/>`). One decision, 3 Korean decks × 8 tasks (reads, a new slide
+filling slots, moves, `src`/`alt`/`crop`/`mask`, a table cell, a chart's
+data, a delete that empties the slot, refusals); 48 tasks × 3 models = 144
+answers.
+
+| Decision | landed A / B, first try | after one fix round | chars A / B |
+|---|---|---|---|
+| Slot objects | 71/72 / 71/72 | 72/72 / 72/72 | 9,130 / 9,704 |
+
+- One miss each, both fixed by the fix round: under B, Haiku 5.5 put a
+  picture into a chart slot (`slot=chart`) instead of refusing, then refused
+  once the error named the slot's kind; under A, Sonnet 4.6's write copied
+  the prompt's `=== FILE END ===` line into its `old` (kit framing). Neither
+  candidate's own risk occurred: under A every delete took the marker with
+  the object, under B no marker was written over a slot's object.
+- A's answers are 5.9% shorter: B by 3.7% for Sonnet 5.5, A by 0.9% for
+  Haiku 5.5 and 16.9% for Sonnet 4.6, which copies whole object lines.
+- PowerPoint for Mac 16 (probed 2026-12-05): a picture or a table inserted on
+  a slide with an empty content placeholder fills it, keeping `p:ph`; a
+  picture placeholder's picture stores no `a:xfrm` and is cropped to fill;
+  a text, chart or table placeholder does not take a picture; deleting the
+  object gives the empty placeholder back. A chart could not be scripted.
+
 ## 7. Engines (surveyed 2026-09-28)
 
 Engines work only at import, export and preview. Every engine is behind this
@@ -2413,6 +2446,18 @@ side.
     [fluency/round12/CANDIDATES.md](fluency/round12/CANDIDATES.md), the
     results in [fluency/round12/RESULTS.md](fluency/round12/RESULTS.md) and
     the kit in [fluency/round12/](fluency/round12/).
+18. **Pictures, tables and charts in a Presentation's slots (measured
+    2026-12-05; awaiting the owner's decision)** — §6 round 13 measured two
+    candidates for a slot filled with an object, today its marker holding a
+    `<keep/>` (§5.3, Slots): A, the slot's marker with its box, then the
+    object's line with no id, name or box; B, the free object's line naming
+    its slot with `slot=`, with no marker. A and B each landed 71/72 on the
+    first try and 72/72 after one fix round; A's answers were 5.9% shorter.
+    Every behaviour follows PowerPoint, probed in PowerPoint for Mac 16 on
+    2026-12-05 (a chart in a slot unprobed). The candidates and the probes are
+    in [fluency/round13/CANDIDATES.md](fluency/round13/CANDIDATES.md), the
+    results in [fluency/round13/RESULTS.md](fluency/round13/RESULTS.md) and
+    the kit in [fluency/round13/](fluency/round13/).
 
 ## 11. Blind spots
 

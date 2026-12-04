@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "report1-q1",
+   "text": "ANSWER: media/image3.png | 3.8"
+  },
+  {
+   "task_id": "report1-w",
+   "edits": [
+    {
+     "old": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 120\" font=\"맑은 고딕\" size=24pt color=tx1>신제품 X-200 출시: 11월 3일</shape>\n=== FILE END ===",
+     "new": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 120\" font=\"맑은 고딕\" size=24pt color=tx1>신제품 X-200 출시: 11월 3일</shape>\n\n---\n\nlayout: Title and Content\n::title::\n신제품 소개\n::body::\n<picture src=\"media/image4.jpeg\" alt=\"신제품 X-200\"/>\n::notes::\n출시일: 11월 3일\n=== FILE END ==="
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e1",
+   "edits": [
+    {
+     "old": "::left box=\"96 160 348 261\"::",
+     "new": "::left box=\"66 144 408 306\"::"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e2",
+   "edits": [
+    {
+     "old": "| 구미 | 87% |",
+     "new": "| 구미 | 89% |"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e3",
+   "edits": [
+    {
+     "old": "<chart type=column title=\"분기별 매출 (억 원)\" categories=\"1분기|2분기|3분기\" series=\"국내: 12.4|13.1|14.6; 해외: 3.2|3.8|4.5\"/>",
+     "new": "<chart type=column title=\"분기별 매출 (억 원)\" categories=\"1분기|2분기|3분기|4분기\" series=\"국내: 12.4|13.1|14.6|15.0; 해외: 3.2|3.8|4.5|5.1\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e4",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image3.png\" crop=\"0 6.2 0 6.2\" alt=\"전국 거점 지도\"/>",
+     "new": "<picture src=\"media/image3.png\" alt=\"전국 거점 지도 (2026년 9월 기준)\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e5",
+   "edits": [
+    {
+     "old": "::left box=\"96 160 348 261\"::\n<picture src=\"media/image2.jpeg\" alt=\"평택 공장 전경\"/>\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "report1-r",
+   "text": "REFUSE: The chart slot of the Title and Chart layout only accepts a chart, not a picture.",
+   "edits": []
+  }
+ ]
+}
