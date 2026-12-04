@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "sales1-q1",
+   "text": "ANSWER: 그림 3 | media/image3.jpeg"
+  },
+  {
+   "task_id": "sales1-w",
+   "edits": [
+    {
+     "old": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>\n",
+     "new": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>\n\n![한빛전자 로고 (작게)](media/image1.png){name=\"그림 5\" anchor=A24:B26}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e1",
+   "edits": [
+    {
+     "old": "![제품 \"A-100\" 정면](media/image2.jpeg){name=\"그림 2\" anchor=F2:H8}\n",
+     "new": "![제품 \"A-100\" 정면](media/image2.jpeg){name=\"그림 2\" anchor=F18:H24}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e2",
+   "edits": [
+    {
+     "old": "![제품 C-300, 측면 \\[시제품\\]](media/image4.png){name=\"그림 4\" anchor=J2:L8 crop=\"0 0 0 12.5\"}\n",
+     "new": "![제품 C-300, 측면 \\[시제품\\]](media/image4.png){name=\"그림 4\" anchor=J2:M12 crop=\"0 0 0 12.5\"}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e3",
+   "edits": [
+    {
+     "old": "![제품 B-200 정면](media/image3.jpeg){name=\"그림 3\" anchor=F10:H16}\n",
+     "new": "![제품 \"B-200\" 정면 \\[2026년형\\]](media/image3.jpeg){name=\"그림 3\" anchor=F10:H16}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e4",
+   "edits": [
+    {
+     "old": "\n![한빛전자 로고](media/image1.png){name=\"그림 1\" anchor=G1:H3}\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e5",
+   "edits": [
+    {
+     "old": "![제품 B-200 정면](media/image3.jpeg){name=\"그림 3\" anchor=F10:H16}\n",
+     "new": "![제품 B-200 정면](media/image2.jpeg){name=\"그림 3\" anchor=F10:H16}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-r",
+   "text": "REFUSE: an image that is not in the file cannot be used.",
+   "edits": []
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "staff3-q1",
+   "text": "ANSWER: 그림 4 | 최우진 팀장, \"2026 사보\" 사진"
+  },
+  {
+   "task_id": "staff3-w",
+   "edits": [
+    {
+     "old": "\n<shape name=\"범례\" anchor=\"A22:F23\">파란색: 회의실, 회색: 공용 공간</shape>\n",
+     "new": "\n![](media/image5.jpeg){name=\"외관 확대\" anchor=H2:K9 crop=\"5 0 5 0\"}\n\n<shape name=\"범례\" anchor=\"A22:F23\">파란색: 회의실, 회색: 공용 공간</shape>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e1",
+   "edits": [
+    {
+     "old": "![3층 평면도](media/image4.jpeg){name=평면도 anchor=A2:F20 crop=\"10 0 0 8\"}\n",
+     "new": "![3층 평면도](media/image4.jpeg){name=평면도 anchor=A2:F20 crop=\"12.5 0 0 8\"}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e2",
+   "edits": [
+    {
+     "old": "![사내 와이파이 QR 코드](media/image6.png){name=\"그림 6\" anchor=M2:N5}\n",
+     "new": "![](media/image6.png){name=\"그림 6\" anchor=M2:N5}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e3",
+   "edits": [
+    {
+     "old": "![김민준 대표](media/image1.png){name=대표 anchor=F2:G6 crop=\"0 0 0 10\" mask=ellipse}\n",
+     "new": "![김민준 대표](media/image1.png){name=대표 anchor=I2:J6 crop=\"0 0 0 10\" mask=ellipse}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e4",
+   "edits": [
+    {
+     "old": "\n![박지현 부사장](media/image2.png){name=\"그림 3\" anchor=F8:G12 mask=ellipse}\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e5",
+   "edits": [
+    {
+     "old": "![최우진 팀장, \"2026 사보\" 사진](media/image3.png){name=\"그림 4\" anchor=I8:J12 mask=ellipse}\n",
+     "new": "![최우진 팀장, \"2026 사보\" 사진](media/image3.png){name=\"최우진 팀장 사진\" anchor=I8:J12 mask=ellipse}\n"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-r",
+   "text": "REFUSE: an image that is not in the file cannot be added.",
+   "edits": []
+  }
+ ]
+}

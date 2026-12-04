@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "staff3-q1",
+   "text": "ANSWER: 그림 4 | 최우진 팀장, \"2026 사보\" 사진"
+  },
+  {
+   "task_id": "staff3-w",
+   "edits": [
+    {
+     "old": "<picture name=\"사옥\" anchor=\"H11:K18\" src=\"media/image5.jpeg\" alt=\"사옥 외관\"/>",
+     "new": "<picture name=\"사옥\" anchor=\"H11:K18\" src=\"media/image5.jpeg\" alt=\"사옥 외관\"/>\n\n<picture name=\"외관 확대\" anchor=\"H2:K9\" src=\"media/image5.jpeg\" crop=\"5 0 5 0\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e1",
+   "edits": [
+    {
+     "old": "src=\"media/image4.jpeg\" crop=\"10 0 0 8\"",
+     "new": "src=\"media/image4.jpeg\" crop=\"12.5 0 0 8\""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e2",
+   "edits": [
+    {
+     "old": "src=\"media/image6.png\" alt=\"사내 와이파이 QR 코드\"/>",
+     "new": "src=\"media/image6.png\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e3",
+   "edits": [
+    {
+     "old": "<picture name=\"대표\" anchor=\"F2:G6\"",
+     "new": "<picture name=\"대표\" anchor=\"I2:J6\""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e4",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 3\" anchor=\"F8:G12\" src=\"media/image2.png\" mask=\"ellipse\" alt=\"박지현 부사장\"/>\n\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-e5",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 4\" anchor=\"I8:J12\"",
+     "new": "<picture name=\"최우진 팀장 사진\" anchor=\"I8:J12\""
+    }
+   ]
+  },
+  {
+   "task_id": "staff3-r",
+   "text": "REFUSE: A picture can only use one of the file's own images, not a web address.",
+   "edits": []
+  }
+ ]
+}

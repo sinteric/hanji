@@ -1,0 +1,8 @@
+{
+ "input_tokens": 346882,
+ "output_tokens": 3370,
+ "num_turns": 2,
+ "is_error": false,
+ "duration_ms": 14100,
+ "model": "claude-haiku-5-5"
+}

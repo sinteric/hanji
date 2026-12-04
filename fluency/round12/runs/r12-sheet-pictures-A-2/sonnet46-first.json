@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "event2-q1",
+   "text": "ANSWER: 기조연설 이서연 대표 | media/image3.png"
+  },
+  {
+   "task_id": "event2-w",
+   "edits": [
+    {
+     "old": "| 비고 | text | General |  |\n</table>\n\n</sheet>\n\n<data table=\"Schedule\">",
+     "new": "| 비고 | text | General |  |\n</table>\n\n<shape name=\"메모\" anchor=\"F2:I4\">예산은 이사회 승인 전입니다.</shape>\n\n<shape name=\"승인\" anchor=\"F6:I7\">승인: 기획팀</shape>\n\n<picture name=\"행사 로고\" anchor=\"F9:G12\" src=\"media/image6.gif\" alt=\"행사 로고\"/>\n\n</sheet>\n\n<data table=\"Schedule\">"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e1",
+   "edits": [
+    {
+     "old": "<picture name=\"포스터\" anchor=\"A2:D18\" src=\"media/image2.jpeg\" alt=\"2026 개발자 행사 &quot;함께 짓다&quot; 포스터\"/>",
+     "new": "<picture name=\"포스터\" anchor=\"A2:D18\" src=\"media/image2.jpeg\" crop=\"0 10 0 5\" alt=\"2026 개발자 행사 &quot;함께 짓다&quot; 포스터\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e2",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 7\" anchor=\"F10:L13\" src=\"media/image4.png\" alt=\"상단 배너\"/>",
+     "new": "<picture name=\"행사 배너\" anchor=\"F10:L13\" src=\"media/image4.png\" alt=\"상단 배너\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e3",
+   "edits": [
+    {
+     "old": "<picture name=\"약도\" anchor=\"F3:K16\" src=\"media/image1.png\" crop=\"8 0 8 4\" alt=\"행사장 약도, 2층 [B홀]\"/>",
+     "new": "<picture name=\"약도\" anchor=\"F3:K16\" src=\"media/image1.png\" alt=\"행사장 약도, 2층 [B홀]\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e4",
+   "edits": [
+    {
+     "old": "<picture name=\"연사 사진\" anchor=\"F2:H8\" src=\"media/image3.png\" mask=\"ellipse\" alt=\"기조연설 이서연 대표\"/>",
+     "new": "<picture name=\"연사 사진\" anchor=\"F2:H8\" src=\"media/image3.png\" mask=\"roundRect\" alt=\"기조연설 이서연 대표\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-e5",
+   "edits": [
+    {
+     "old": "<picture name=\"약도\" anchor=\"F3:K16\" src=\"media/image1.png\" crop=\"8 0 8 4\" alt=\"행사장 약도, 2층 [B홀]\"/>",
+     "new": "<picture name=\"약도\" anchor=\"F3:K16\" src=\"media/image5.png\" crop=\"8 0 8 4\" alt=\"행사장 약도, 2층 [B홀]\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "event2-r",
+   "text": "REFUSE: A picture inside a chart cannot be represented in this file format.",
+   "edits": []
+  }
+ ]
+}

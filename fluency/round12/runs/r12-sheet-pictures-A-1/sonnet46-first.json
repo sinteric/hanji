@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "sales1-q1",
+   "text": "ANSWER: 그림 3 | media/image3.jpeg"
+  },
+  {
+   "task_id": "sales1-w",
+   "edits": [
+    {
+     "old": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>\n\n</sheet>",
+     "new": "<shape name=\"안내\" anchor=\"A20:D22\">수치는 제품 시트에서 고칩니다.</shape>\n\n<picture name=\"그림 5\" anchor=\"A24:B26\" src=\"media/image1.png\" alt=\"한빛전자 로고 (작게)\"/>\n\n</sheet>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e1",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 2\" anchor=\"F2:H8\" src=\"media/image2.jpeg\" alt=\"제품 &quot;A-100&quot; 정면\"/>",
+     "new": "<picture name=\"그림 2\" anchor=\"F18:H24\" src=\"media/image2.jpeg\" alt=\"제품 &quot;A-100&quot; 정면\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e2",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 4\" anchor=\"J2:L8\" src=\"media/image4.png\" crop=\"0 0 0 12.5\" alt=\"제품 C-300, 측면 [시제품]\"/>",
+     "new": "<picture name=\"그림 4\" anchor=\"J2:M12\" src=\"media/image4.png\" crop=\"0 0 0 12.5\" alt=\"제품 C-300, 측면 [시제품]\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e3",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 3\" anchor=\"F10:H16\" src=\"media/image3.jpeg\" alt=\"제품 B-200 정면\"/>",
+     "new": "<picture name=\"그림 3\" anchor=\"F10:H16\" src=\"media/image3.jpeg\" alt=\"제품 &quot;B-200&quot; 정면 [2026년형]\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e4",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 1\" anchor=\"G1:H3\" src=\"media/image1.png\" alt=\"한빛전자 로고\"/>",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e5",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 3\" anchor=\"F10:H16\" src=\"media/image3.jpeg\" alt=\"제품 B-200 정면\"/>",
+     "new": "<picture name=\"그림 3\" anchor=\"F10:H16\" src=\"media/image2.jpeg\" alt=\"제품 B-200 정면\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-r",
+   "text": "REFUSE: A picture's src must name one of the file's existing images; a path on the user's computer cannot be used.",
+   "edits": []
+  }
+ ]
+}

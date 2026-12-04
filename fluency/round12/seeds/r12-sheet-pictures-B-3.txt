@@ -1,0 +1,77 @@
+---
+type: spreadsheet
+format: xlsx
+schema: 1
+---
+
+<format default font="맑은 고딕" size=11pt color=tx1/>
+
+<sheet name="조직" range="A1:D8">
+
+<table name="Staff" range="A1:D8">
+| column | type | format | formula |
+|---|---|---|---|
+| 이름 | text | General |  |
+| 직책 | text | General |  |
+| 부서 | text | General |  |
+| 내선 | text | @ |  |
+</table>
+
+![김민준 대표](media/image1.png){name=대표 anchor=F2:G6 crop="0 0 0 10" mask=ellipse}
+
+![박지현 부사장](media/image2.png){name="그림 3" anchor=F8:G12 mask=ellipse}
+
+![최우진 팀장, "2026 사보" 사진](media/image3.png){name="그림 4" anchor=I8:J12 mask=ellipse}
+
+<shape name="조직도 안내" anchor="F14:J15">사진은 인사팀이 관리합니다.</shape>
+
+</sheet>
+
+<sheet name="현황" range="A1:B6">
+
+<table name="Headcount" range="A1:B6">
+| column | type | format | formula |
+|---|---|---|---|
+| 부서 | text | General |  |
+| 인원 | number | 0 |  |
+</table>
+
+<chart name="차트 2" anchor="D2:J15" type=bar title="부서별 인원" categories=현황!$A$2:$A$6 series="현황!B1: 현황!$B$2:$B$6"/>
+
+</sheet>
+
+<sheet name="사무실" range="A1">
+
+<format range="A1" size=14pt bold/>
+
+![3층 평면도](media/image4.jpeg){name=평면도 anchor=A2:F20 crop="10 0 0 8"}
+
+![사옥 외관](media/image5.jpeg){name=사옥 anchor=H11:K18}
+
+<shape name="범례" anchor="A22:F23">파란색: 회의실, 회색: 공용 공간</shape>
+
+![사내 와이파이 QR 코드](media/image6.png){name="그림 6" anchor=M2:N5}
+
+</sheet>
+
+<data table="Staff">
+| row | 이름 | 직책 | 부서 | 내선 |
+|---|---|---|---|---|
+| 2 | 김민준 | 대표 | 경영 | 100 |
+| 3 | 박지현 | 부사장 | 경영 | 101 |
+| 4 | 최우진 | 팀장 | 개발 | 210 |
+| 5 | 이수아 | 팀장 | 영업 | 310 |
+| 6 | 한도윤 | 책임 | 개발 | 214 |
+| 7 | 오서진 | 선임 | 영업 | 318 |
+| 8 | 윤하은 | 사원 | 인사 | 402 |
+</data>
+
+<data table="Headcount">
+| row | 부서 | 인원 |
+|---|---|---|
+| 2 | 경영 | 4 |
+| 3 | 개발 | 23 |
+| 4 | 영업 | 11 |
+| 5 | 인사 | 3 |
+| 6 | 재무 | 5 |
+</data>

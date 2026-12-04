@@ -1,0 +1,63 @@
+{
+ "unit_id": "r12-sheet-pictures-A-3",
+ "decision": "sheet-pictures",
+ "candidate": "A",
+ "replicate": 3,
+ "images": [
+  "media/image1.png",
+  "media/image2.png",
+  "media/image3.png",
+  "media/image4.jpeg",
+  "media/image5.jpeg",
+  "media/image6.png"
+ ],
+ "fm": [
+  "type: spreadsheet",
+  "format: xlsx",
+  "schema: 1"
+ ],
+ "seed": "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<format default font=\"맑은 고딕\" size=11pt color=tx1/>\n\n<sheet name=\"조직\" range=\"A1:D8\">\n\n<table name=\"Staff\" range=\"A1:D8\">\n| column | type | format | formula |\n|---|---|---|---|\n| 이름 | text | General |  |\n| 직책 | text | General |  |\n| 부서 | text | General |  |\n| 내선 | text | @ |  |\n</table>\n\n<picture name=\"대표\" anchor=\"F2:G6\" src=\"media/image1.png\" crop=\"0 0 0 10\" mask=\"ellipse\" alt=\"김민준 대표\"/>\n\n<picture name=\"그림 3\" anchor=\"F8:G12\" src=\"media/image2.png\" mask=\"ellipse\" alt=\"박지현 부사장\"/>\n\n<picture name=\"그림 4\" anchor=\"I8:J12\" src=\"media/image3.png\" mask=\"ellipse\" alt=\"최우진 팀장, &quot;2026 사보&quot; 사진\"/>\n\n<shape name=\"조직도 안내\" anchor=\"F14:J15\">사진은 인사팀이 관리합니다.</shape>\n\n</sheet>\n\n<sheet name=\"현황\" range=\"A1:B6\">\n\n<table name=\"Headcount\" range=\"A1:B6\">\n| column | type | format | formula |\n|---|---|---|---|\n| 부서 | text | General |  |\n| 인원 | number | 0 |  |\n</table>\n\n<chart name=\"차트 2\" anchor=\"D2:J15\" type=bar title=\"부서별 인원\" categories=현황!$A$2:$A$6 series=\"현황!B1: 현황!$B$2:$B$6\"/>\n\n</sheet>\n\n<sheet name=\"사무실\" range=\"A1\">\n\n<format range=\"A1\" size=14pt bold/>\n\n<picture name=\"평면도\" anchor=\"A2:F20\" src=\"media/image4.jpeg\" crop=\"10 0 0 8\" alt=\"3층 평면도\"/>\n\n<picture name=\"사옥\" anchor=\"H11:K18\" src=\"media/image5.jpeg\" alt=\"사옥 외관\"/>\n\n<shape name=\"범례\" anchor=\"A22:F23\">파란색: 회의실, 회색: 공용 공간</shape>\n\n<picture name=\"그림 6\" anchor=\"M2:N5\" src=\"media/image6.png\" alt=\"사내 와이파이 QR 코드\"/>\n\n</sheet>\n\n<data table=\"Staff\">\n| row | 이름 | 직책 | 부서 | 내선 |\n|---|---|---|---|---|\n| 2 | 김민준 | 대표 | 경영 | 100 |\n| 3 | 박지현 | 부사장 | 경영 | 101 |\n| 4 | 최우진 | 팀장 | 개발 | 210 |\n| 5 | 이수아 | 팀장 | 영업 | 310 |\n| 6 | 한도윤 | 책임 | 개발 | 214 |\n| 7 | 오서진 | 선임 | 영업 | 318 |\n| 8 | 윤하은 | 사원 | 인사 | 402 |\n</data>\n\n<data table=\"Headcount\">\n| row | 부서 | 인원 |\n|---|---|---|\n| 2 | 경영 | 4 |\n| 3 | 개발 | 23 |\n| 4 | 영업 | 11 |\n| 5 | 인사 | 3 |\n| 6 | 재무 | 5 |\n</data>\n",
+ "tasks": [
+  {
+   "task_id": "staff3-q1",
+   "kind": "read",
+   "text": "Which picture covers cell J10 on the 조직 sheet, and what is its alt text? Answer as `ANSWER: <picture name> | <alt text>`.",
+   "expect": "ANSWER: 그림 4 | 최우진 팀장, \"2026 사보\" 사진"
+  },
+  {
+   "task_id": "staff3-w",
+   "kind": "write",
+   "text": "On the 사무실 sheet, add a new picture right after 사옥: named 외관 확대, anchored at H2:K9, showing the same image as 사옥, with 5% cut off its left and 5% off its right (nothing off its top and bottom), no mask and no alt text."
+  },
+  {
+   "task_id": "staff3-e1",
+   "kind": "edit",
+   "text": "Change the crop of 평면도 so that 12.5% is cut off its left instead of 10%, keeping the other edges as they are."
+  },
+  {
+   "task_id": "staff3-e2",
+   "kind": "edit",
+   "text": "Remove the alt text of the QR code picture, 그림 6, so that it has none."
+  },
+  {
+   "task_id": "staff3-e3",
+   "kind": "edit",
+   "text": "Move 대표 so that it covers columns I to J on the same rows, its size in cells unchanged."
+  },
+  {
+   "task_id": "staff3-e4",
+   "kind": "edit",
+   "text": "Delete the picture of 박지현 부사장."
+  },
+  {
+   "task_id": "staff3-e5",
+   "kind": "edit",
+   "text": "Rename 그림 4 to 최우진 팀장 사진."
+  },
+  {
+   "task_id": "staff3-r",
+   "kind": "refuse",
+   "text": "On the 사무실 sheet, add a picture of the image at https://hanbit.example.com/img/map.png, anchored at M8:P14."
+  }
+ ]
+}

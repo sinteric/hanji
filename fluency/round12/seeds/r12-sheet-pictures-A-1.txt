@@ -1,0 +1,70 @@
+---
+type: spreadsheet
+format: xlsx
+schema: 1
+---
+
+<format default font="맑은 고딕" size=11pt color=tx1/>
+
+<sheet name="요약" range="A1:H22">
+
+<format range="A1:F1" size=16pt bold/>
+
+<merge range="A1:F1"/>
+
+<table name="Summary" range="A3:C7">
+| column | type | format | formula |
+|---|---|---|---|
+| 제품 | text | General |  |
+| 매출 | number | #,##0 |  |
+| 비중 | number | 0.0% | =[@매출]/SUM(Summary[매출]) |
+</table>
+
+<picture name="그림 1" anchor="G1:H3" src="media/image1.png" alt="한빛전자 로고"/>
+
+<chart name="차트 1" anchor="E5:L18" type=column title="제품별 매출" categories=요약!$A$4:$A$7 series="요약!B3: 요약!$B$4:$B$7"/>
+
+<shape name="안내" anchor="A20:D22">수치는 제품 시트에서 고칩니다.</shape>
+
+</sheet>
+
+<sheet name="제품" range="A1:D5">
+
+<table name="Products" range="A1:D5">
+| column | type | format | formula |
+|---|---|---|---|
+| 제품 | text | General |  |
+| 코드 | text | General |  |
+| 가격 | number | #,##0 |  |
+| 비고 | text | General |  |
+</table>
+
+<picture name="그림 2" anchor="F2:H8" src="media/image2.jpeg" alt="제품 &quot;A-100&quot; 정면"/>
+
+<picture name="그림 3" anchor="F10:H16" src="media/image3.jpeg" alt="제품 B-200 정면"/>
+
+<picture name="그림 4" anchor="J2:L8" src="media/image4.png" crop="0 0 0 12.5" alt="제품 C-300, 측면 [시제품]"/>
+
+<keep id="k1" kind="picture" summary="그룹: 결재란과 도장"/>
+
+<shape name="설명" anchor="J10:M12">사진은 2026년 11월에 촬영했습니다.</shape>
+
+</sheet>
+
+<data table="Summary">
+| row | 제품 | 매출 | 비중 |
+|---|---|---|---|
+| 4 | A-100 | 41,200,000 | 36.0% |
+| 5 | B-200 | 38,900,000 | 34.0% |
+| 6 | C-300 | 18,600,000 | 16.3% |
+| 7 | D-400 | 15,630,000 | 13.7% |
+</data>
+
+<data table="Products">
+| row | 제품 | 코드 | 가격 | 비고 |
+|---|---|---|---|---|
+| 2 | A-100 | HB-A100 | 189,000 |  |
+| 3 | B-200 | HB-B200 | 249,000 | 신제품 |
+| 4 | C-300 | HB-C300 | 329,000 | 시제품 |
+| 5 | D-400 | HB-D400 | 99,000 |  |
+</data>
