@@ -193,8 +193,10 @@ conversion runs natively only, and the rhwp check is a separate crate
   on export. hwpx writes `$…$` / `<math>…</math>` as a Hancom equation
   (`hp:equation`): an existing object's script is that math, and a new
   `$…$` creates one; Hancom's cached box (`hp:sz`) is left as stored.
-- §10.8 leftovers: `gridBefore`/`gridAfter`, nested tables and row-level
-  content controls stay block placeholders (3 of the corpus's 29 tables, 40
+- §10.8 leftovers: `gridBefore`/`gridAfter`, docx nested tables and row-level
+  content controls stay block placeholders (an hwpx table holding a table,
+  with text of its own, is a pipe table whose cell shows the inner table as
+  an inline `<keep/>`) (3 of the corpus's 29 tables, 40
   of the table survey's 506 docx tables). A shown cell-level content control
   wrapping one cell is a pipe table; the control stays in the remainder.
   Zero-width markers between rows, cells or cell paragraphs are remainder

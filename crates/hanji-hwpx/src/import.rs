@@ -1514,9 +1514,6 @@ pub fn table_reason(tbl: &Element) -> Option<String> {
                     if subs[0].elements().next().is_none() {
                         return Some("cell without a paragraph".into());
                     }
-                    if !subs[0].descendants("hp:tbl").is_empty() {
-                        return Some("cell holds tbl".into());
-                    }
                 }
                 n if is_blank(n) => {}
                 _ => return Some("row holds something other than cells".into()),
@@ -1526,7 +1523,21 @@ pub fn table_reason(tbl: &Element) -> Option<String> {
     if grid.iter().flatten().any(|x| !x) {
         return Some("grid slot without a cell".into());
     }
+    if tbl.descendants("hp:tbl").len() > 1 && !has_own_text(tbl) {
+        return Some("cells hold only tables".into());
+    }
     None
+}
+
+/// Whether `el` holds text outside the tables nested in it.
+fn has_own_text(el: &Element) -> bool {
+    el.elements().any(|c| {
+        if c.is("hp:t") {
+            !c.text_of(&["hp:t"]).trim().is_empty()
+        } else {
+            !c.is("hp:tbl") && has_own_text(c)
+        }
+    })
 }
 
 /// What the layout cache (`hp:linesegarray`) of a paragraph was computed

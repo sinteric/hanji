@@ -40,10 +40,10 @@ date.
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          8 |    34 |
-| hwpx   |    16 |      0 |          6 |    12 |
+| hwpx   |    16 |      0 |          6 |    14 |
 | pptx   |    27 |      0 |          9 |    22 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         26 |    72 |
+| all    |   102 |      0 |         26 |    74 |
 
 ## By kind, most first
 
@@ -51,10 +51,10 @@ date.
 | ------ | --------------- | ----: | ----: |
 | docx   | drawing         |    11 |     5 |
 | docx   | object          |     8 |     2 |
+| hwpx   | table           |     7 |     3 |
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
 | pptx   | diagram         |     6 |     3 |
-| hwpx   | table           |     5 |     3 |
 | docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
 | hwpx   | text            |     3 |     1 |
@@ -95,7 +95,7 @@ date.
 | `crates/hanji-hwpx/corpus/footnote-01.hwpx`                          | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/footnote-tbox-01.hwpx`                     | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/form-01.hwpx`                              | hwpx   |     2 | form-control 2 |
-| `crates/hanji-hwpx/corpus/hcar-001.hwpx`                             | hwpx   |     3 | table 3 |
+| `crates/hanji-hwpx/corpus/hcar-001.hwpx`                             | hwpx   |     5 | table 5 |
 | `crates/hanji-hwpx/corpus/hy-002.hwpx`                               | hwpx   |     1 | drawing 1 |
 | `crates/hanji-hwpx/corpus/issue1535_coanchored_float_exclusion.hwpx` | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/issue1948_cross_para_fieldend.hwpx`        | hwpx   |     2 | drawing 1, table 1 |

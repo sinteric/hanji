@@ -163,16 +163,6 @@ fn with_label(table: &str) -> String {
     )
 }
 
-/// A 1×1 table whose cell holds `inner` (a nested table).
-fn nested_tbl(inner: &str) -> String {
-    let para = format!(
-        r#"<hp:p id="0" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0">{inner}<hp:t/></hp:run></hp:p>"#
-    );
-    format!(
-        r#"<hp:tbl id="2" rowCnt="1" colCnt="1" borderFillIDRef="3"><hp:sz width="4000" height="1000"/><hp:pos treatAsChar="0"/><hp:outMargin left="283"/><hp:inMargin left="510"/><hp:tr><hp:tc name="" header="0" borderFillIDRef="3"><hp:subList id="" vertAlign="CENTER">{para}</hp:subList><hp:cellAddr colAddr="0" rowAddr="0"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="1000" height="282"/><hp:cellMargin left="510" right="510" top="141" bottom="141"/></hp:tc></hp:tr></hp:tbl>"#
-    )
-}
-
 /// Keep a package next to the corpus exports, so the rhwp check (`validate/`) re-opens it too.
 fn save(dir: &str, what: &str, pkg: &[u8]) {
     let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
@@ -553,18 +543,76 @@ fn a_table_with_a_label_after_its_rows_is_a_pipe_table() {
 }
 
 #[test]
-fn a_nested_table_stays_a_placeholder() {
+fn a_table_holding_a_table_shows_the_inner_one_as_a_placeholder() {
     let inner = tbl(&[&[("안쪽", 1, 1)]], 1);
-    let pkg = hwpx(&[p("앞"), anchor(&[nested_tbl(&inner)]), p("뒤")]);
+    let outer = tbl(&[&[("담당", 1, 1)], &[("INNER", 1, 1)]], 1)
+        .replace("<hp:t>INNER</hp:t>", &format!("{inner}<hp:t>결재</hp:t>"));
+    let pkg = hwpx(&[p("앞"), anchor(&[outer]), p("뒤")]);
     let (_, _, _, stats) = HwpxEngine::split(&pkg, &ImportOptions::default()).unwrap();
+    assert_eq!(stats.tables_modelled, 1, "{:?}", stats.kept_reasons);
     assert_eq!(stats.tables_kept, 1, "{:?}", stats.kept_reasons);
+    let imp = import(&pkg);
+    let row = imp
+        .text
+        .lines()
+        .find(|l| l.starts_with("| ") && l.contains("<keep "))
+        .unwrap_or_else(|| panic!("{}", imp.text));
     assert!(
-        stats.kept_reasons.iter().any(|r| r.contains("tbl")),
+        row.contains("kind=\"table\"") && row.ends_with("결재 |"),
+        "{row}"
+    );
+    let out = export(&imp.text, &imp.remainder);
+    assert_eq!(canon(&out), canon(&pkg), "GetPut");
+
+    let new = imp.text.replace("결재 |", "승인 |");
+    let r = rewrite(&imp.remainder, &imp.text, &new, CAPS).unwrap();
+    let out = export(&r.text, &r.remainder);
+    let sec = section(&out);
+    assert_eq!(sec.matches("<hp:tbl ").count(), 2, "{sec}");
+    assert!(
+        sec.contains("안쪽") && sec.contains("승인") && !sec.contains("결재"),
+        "{sec}"
+    );
+    assert_eq!(import(&out).text, r.text, "PutGet");
+}
+
+#[test]
+fn a_table_holding_only_a_table_stays_a_placeholder() {
+    let inner = tbl(&[&[("안쪽", 1, 1)]], 1);
+    let outer =
+        tbl(&[&[("INNER", 1, 1)]], 1).replace("<hp:t>INNER</hp:t>", &format!("{inner}<hp:t/>"));
+    let pkg = hwpx(&[p("앞"), anchor(&[outer]), p("뒤")]);
+    let (_, _, _, stats) = HwpxEngine::split(&pkg, &ImportOptions::default()).unwrap();
+    assert_eq!(
+        (stats.tables_modelled, stats.tables_kept),
+        (0, 1),
+        "{:?}",
+        stats.kept_reasons
+    );
+    assert!(
+        stats.kept_reasons.iter().any(|r| r.contains("only tables")),
         "{:?}",
         stats.kept_reasons
     );
     let imp = import(&pkg);
-    assert!(imp.text.contains("kind=\"table\""), "{}", imp.text);
+    assert!(
+        imp.text.contains("<keep ") && !imp.text.contains("|---|"),
+        "{}",
+        imp.text
+    );
+    let out = export(&imp.text, &imp.remainder);
+    assert_eq!(canon(&out), canon(&pkg), "GetPut");
+}
+
+#[test]
+fn a_table_after_text_keeps_the_empty_text_after_it() {
+    let table = tbl(&[&[("칸", 1, 1)]], 1);
+    let para = format!(
+        r#"<hp:p id="0" paraPrIDRef="0" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="0"><hp:t>붙임</hp:t></hp:run><hp:run charPrIDRef="1">{table}<hp:t/></hp:run></hp:p>"#
+    );
+    let pkg = hwpx(&[p("앞"), para]);
+    let imp = import(&pkg);
+    assert!(imp.text.contains(" 칸 |"), "{}", imp.text);
     let out = export(&imp.text, &imp.remainder);
     assert_eq!(canon(&out), canon(&pkg), "GetPut");
 }
