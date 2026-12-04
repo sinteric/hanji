@@ -2000,30 +2000,42 @@ fn a_field_result_split_across_paragraphs_is_refused() {
 
 #[test]
 fn fields_without_a_text_result_stay_placeholders() {
-    // Empty FORMTEXT (padding spaces), a checkbox (no result), a blank XE,
-    // and parts sharing a run: still keeps. A nested field with a shown
-    // result is a wrap, not a keep (see
-    // `a_nested_field_in_a_single_paragraph_result_is_text`).
-    let empty_form = form_text("Text1", "     ");
     let shared = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText><w:fldChar w:fldCharType=\"separate\"/><w:t>4</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
-    let body = [
-        empty_form,
-        form_checkbox("Check1"),
-        field("XE \"index\"", " "),
-        shared.to_string(),
-    ]
-    .iter()
-    .map(|f| format!("<w:p><w:r><w:t>a</w:t></w:r>{f}</w:p>"))
-    .collect::<String>();
+    let body = [field("XE \"index\"", " "), shared.to_string()]
+        .iter()
+        .map(|f| format!("<w:p><w:r><w:t>a</w:t></w:r>{f}</w:p>"))
+        .collect::<String>();
     let imp = DocxEngine
         .import(&docx(&body, vec![]), &ImportOptions::default())
         .unwrap();
     assert_eq!(
         imp.text.matches("kind=\"field\"").count(),
-        4,
+        2,
         "{}",
         imp.text
     );
+}
+
+#[test]
+fn form_fields_show_as_fields_empty_or_not() {
+    let body = [form_text("Text1", "     "), form_checkbox("Check1")]
+        .iter()
+        .map(|f| format!("<w:p><w:r><w:t>a</w:t></w:r>{f}</w:p>"))
+        .collect::<String>();
+    let imp = DocxEngine
+        .import(&docx(&body, vec![]), &ImportOptions::default())
+        .unwrap();
+    assert!(
+        imp.text.contains("a<field name=\"Text1\"></field>"),
+        "{}",
+        imp.text
+    );
+    assert!(
+        imp.text.contains("a<field name=\"Check1\" type=checkbox/>"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("<keep"), "{}", imp.text);
 }
 
 #[test]
@@ -2046,7 +2058,7 @@ fn a_nested_field_in_a_single_paragraph_result_is_text() {
 }
 
 #[test]
-fn a_form_text_field_result_is_text_and_exports_unchanged() {
+fn a_form_text_field_shows_its_value_and_exports_unchanged() {
     let source = docx(
         &format!(
             "<w:p><w:r><w:t xml:space=\"preserve\">Name: </w:t></w:r>{}</w:p>",
@@ -2057,7 +2069,11 @@ fn a_form_text_field_result_is_text_and_exports_unchanged() {
     let imp = DocxEngine
         .import(&source, &ImportOptions::default())
         .unwrap();
-    assert!(imp.text.contains("Name: Ada"), "{}", imp.text);
+    assert!(
+        imp.text.contains("Name: <field name=\"Text1\">Ada</field>"),
+        "{}",
+        imp.text
+    );
     assert!(!imp.text.contains("<keep"), "{}", imp.text);
     let unchanged = DocxEngine.export(&imp.text, &imp.remainder).unwrap();
     assert_eq!(canon_doc(&source), canon_doc(&unchanged));
@@ -2075,7 +2091,7 @@ fn editing_a_form_text_field_replaces_the_result_and_keeps_ffdata() {
     let imp = DocxEngine
         .import(&source, &ImportOptions::default())
         .unwrap();
-    let r = edit(&imp.remainder, &imp.text, "Name: Ada", "Name: Bo", CAPS).unwrap();
+    let r = edit(&imp.remainder, &imp.text, ">Ada<", ">Bo<", CAPS).unwrap();
     assert!(
         r.report.refused.is_empty() && r.report.removed.is_empty(),
         "{:?}",

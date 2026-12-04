@@ -130,6 +130,10 @@ In a `.pptx`, a table is `<table id name box cols style look>`, its rows as a
 pipe table, then `</table>`: edit its cells, rows, columns, merges, style and
 style options; a new table has no id or name. `hanji guide` has the rules.
 
+In a `.docx`, a form field is `<field name="Text1">value</field>`, a check box
+`<field name="Check1" type=checkbox checked/>`: fill it in by changing only
+its value (or `checked`); its name, limits and options stay as read.
+
 ## If the launcher fails
 
 The launcher says on stderr, in one line, what failed and how to fix it.

@@ -523,7 +523,7 @@ impl<'a> Exporter<'a> {
             .collect();
         let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
         for w in &wraps {
-            if is_comment(w) || is_revision(w) || is_note(w) {
+            if is_comment(w) || is_revision(w) || is_note(w) || is_form_field(w) {
                 pkeep.insert(w.start.unwrap(), w);
             }
             if is_drawing(w) && w.meta.run.is_none() {
@@ -672,6 +672,7 @@ impl<'a> Exporter<'a> {
                 || is_drawing(w)
                 || is_symbol(w)
                 || is_picture(w)
+                || is_form_field(w)
             {
                 continue;
             }
@@ -746,7 +747,35 @@ impl<'a> Exporter<'a> {
                     .children
                     .push(node(fragment(&m.xml[0]))),
                 It::Pkeep(k) => {
-                    if is_revision(k) {
+                    if is_form_field(k) {
+                        let new = match p.units.get(k.start.unwrap()).map(|u| &u.atom) {
+                            Some(Atom::Field(f)) => f,
+                            _ => return Err("a form field is missing from the text".into()),
+                        };
+                        let old = crate::form::read(
+                            &k.xml
+                                .iter()
+                                .map(|x| fragment(x))
+                                .collect::<Vec<_>>()
+                                .iter()
+                                .collect::<Vec<_>>(),
+                        )
+                        .ok_or("a stored form field no longer reads as one")?;
+                        if self.track.is_some() && old != **new {
+                            return Err(format!(
+                                "the form field {:?}'s value cannot be a tracked change; export without tracked_changes",
+                                new.name
+                            ));
+                        }
+                        for x in crate::form::write(&k.xml, &old, new)? {
+                            stack
+                                .last_mut()
+                                .unwrap()
+                                .1
+                                .children
+                                .push(node(fragment(&x)));
+                        }
+                    } else if is_revision(k) {
                         let body = match p.units.get(k.start.unwrap()).map(|u| &u.atom) {
                             Some(Atom::Ins(s) | Atom::Del(s)) => s.as_str(),
                             _ => return Err("a tracked change is missing from the text".into()),
@@ -959,6 +988,12 @@ impl<'a> Exporter<'a> {
                     return Err("a footnote that was not in the file cannot be created".into())
                 }
                 Atom::Math(_) => return Err("math is not supported by the docx engine yet".into()),
+                Atom::Field(f) => {
+                    return Err(format!(
+                        "<field name=\"{}\"> is not a form field of this file: form fields come from the file, and only their values change",
+                        f.name
+                    ))
+                }
                 Atom::Picture(pic) => {
                     flush(&mut buf, &mut r, &mut tcount);
                     let plan = self

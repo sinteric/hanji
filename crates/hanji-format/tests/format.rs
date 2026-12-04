@@ -224,7 +224,9 @@ fn spans_and_atoms_roundtrip() {
     let Block::Para(p) = &d.blocks[0] else {
         panic!()
     };
-    assert_eq!(p.content.spans.len(), 2);
+    assert_eq!(p.content.spans.len(), 1);
+    assert!(p.content.units.iter().any(|u| matches!(&u.atom, Atom::Field(f)
+        if f.name == "작성자" && matches!(&f.kind, FieldKind::Text { value, .. } if value == "*홍*"))));
     assert!(matches!(&p.content.spans[0].kind, SpanKind::Link(u) if u == "https://x.org/a_(b"));
 }
 
@@ -298,7 +300,28 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
                 src: ["media/image1.png", "BinData/a (1).jpg", "지도.png"][r.below(3)].into(),
                 size: [None, Some((1134, 567)), Some((90, 5))][r.below(3)],
             })),
-            8 => Atom::Char('!'),
+            8 => Atom::Field(Box::new(FormField {
+                name: ["Text1", "이름", "a \"b\"", ""][r.below(4)].into(),
+                kind: match r.below(3) {
+                    0 => FieldKind::Text {
+                        value: ["", "홍길동", "a <b> \\ </field>", "  "][r.below(4)].into(),
+                        max: [None, Some(5)][r.below(2)],
+                        ty: [TextType::Regular, TextType::Number, TextType::Date][r.below(3)],
+                        format: [None, Some("UPPERCASE"), Some("#,##0")][r.below(3)]
+                            .map(str::to_string),
+                    },
+                    1 => FieldKind::Check {
+                        checked: r.below(2) == 0,
+                    },
+                    _ => FieldKind::Drop {
+                        options: vec!["소".into(), "a|b".into(), "\"q\"".into()],
+                        value: "소".into(),
+                    },
+                },
+                hint: [None, Some("다섯 글자 & <b>")][r.below(2)].map(str::to_string),
+                disabled: r.below(3) == 0,
+            })),
+            9 => Atom::Char('!'),
             _ => Atom::Char(*r.pick(ALPHABET)),
         };
         units.push(Unit::new(atom, marks));
@@ -307,17 +330,12 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
     if allow_spans && units.len() > 2 && r.below(3) == 0 {
         let a = r.below(units.len() - 1);
         let b = a + 1 + r.below(units.len() - a - 1);
-        // A picture cannot be inside a link or a field.
         for u in &mut units[a..b] {
             if matches!(u.atom, Atom::Picture(_)) {
                 u.atom = Atom::Char('p');
             }
         }
-        let kind = if r.below(2) == 0 {
-            SpanKind::Link("https://e.x/p?q=1&r=(2)".into())
-        } else {
-            SpanKind::Field("이름".into())
-        };
+        let kind = SpanKind::Link("https://e.x/p?q=1&r=(2)".into());
         spans.push(Span {
             start: a,
             end: b,

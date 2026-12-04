@@ -39,17 +39,16 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          8 |   108 |
+| docx   |    13 |      0 |          8 |    39 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |         11 |    26 |
 | xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         36 |   167 |
+| all    |   102 |      0 |         36 |    98 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
-| docx   | field           |    73 |     3 |
 | docx   | drawing         |    13 |     6 |
 | docx   | object          |     8 |     2 |
 | xlsx   | chart           |     8 |     6 |
@@ -61,6 +60,7 @@ date.
 | hwpx   | form-control    |     5 |     1 |
 | hwpx   | table           |     5 |     3 |
 | pptx   | chart           |     5 |     5 |
+| docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
 | hwpx   | text            |     3 |     1 |
 | docx   | math            |     2 |     2 |
@@ -81,7 +81,7 @@ date.
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
 | `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |
 | `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |
-| `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |    73 | drawing 4, field 69 |
+| `prototype/remainder/corpus/form_footnotes.docx`                     | docx   |     4 | drawing 4 |
 | `prototype/remainder/corpus/korean-report.docx`                      | docx   |     0 | |
 | `prototype/remainder/corpus/loadAndSave.docx`                        | docx   |     2 | drawing 1, math 1 |
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |

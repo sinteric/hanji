@@ -62,6 +62,10 @@ pub(crate) fn is_picture(e: &Entry) -> bool {
     e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::PICTURE
 }
 
+pub(crate) fn is_form_field(e: &Entry) -> bool {
+    e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::FORM_FIELD
+}
+
 pub(crate) fn is_symbol(e: &Entry) -> bool {
     crate::symbol::is_symbol(e)
 }

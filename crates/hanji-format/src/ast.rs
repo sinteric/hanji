@@ -720,12 +720,184 @@ pub enum Atom {
     /// `![alt](src){width=… height=…}`: a picture in a Document (§5.2).
     /// Boxed, as [`Atom::Keep`] is.
     Picture(Box<Picture>),
+    /// A legacy form field in a Document (§5.2): its name, its kind and
+    /// what it takes, and its value. Boxed, as [`Atom::Keep`] is.
+    Field(Box<FormField>),
 }
 
 impl Atom {
     pub fn is_space(&self) -> bool {
         matches!(self, Atom::Char(c) if c.is_whitespace())
     }
+}
+
+/// A legacy form field (Word's `FORMTEXT`, `FORMCHECKBOX`, `FORMDROPDOWN`;
+/// §5.2): what the text shows of it. Only its value is written; the rest is
+/// what the file holds.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FormField {
+    /// The field's name (its bookmark in Word); empty for a field the file
+    /// leaves unnamed.
+    pub name: String,
+    pub kind: FieldKind,
+    /// The status text the application shows while the field is active.
+    pub hint: Option<String>,
+    /// A field a reader cannot fill.
+    pub disabled: bool,
+}
+
+/// What a form field holds and takes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FieldKind {
+    /// A text field: its value, the most characters it takes, what it
+    /// takes, and the format the application applies (`UPPERCASE`, a number
+    /// or date picture).
+    Text {
+        value: String,
+        max: Option<u32>,
+        ty: TextType,
+        format: Option<String>,
+    },
+    /// A check box, checked or not.
+    Check { checked: bool },
+    /// A drop-down: its options and the one chosen.
+    Drop { options: Vec<String>, value: String },
+}
+
+/// What a text field takes, as Word's `w:textInput/w:type` names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum TextType {
+    /// Any text.
+    #[default]
+    Regular,
+    /// A number.
+    Number,
+    /// A date.
+    Date,
+    /// The date Word fills in.
+    CurrentDate,
+    /// The time Word fills in.
+    CurrentTime,
+    /// What Word computes from the field's expression.
+    Calculated,
+}
+
+impl TextType {
+    /// Word's name, which the text also writes (`type=number`).
+    pub fn name(self) -> &'static str {
+        match self {
+            TextType::Regular => "regular",
+            TextType::Number => "number",
+            TextType::Date => "date",
+            TextType::CurrentDate => "currentDate",
+            TextType::CurrentTime => "currentTime",
+            TextType::Calculated => "calculated",
+        }
+    }
+
+    /// The type Word names `s`.
+    pub fn from_name(s: &str) -> Option<TextType> {
+        [
+            TextType::Regular,
+            TextType::Number,
+            TextType::Date,
+            TextType::CurrentDate,
+            TextType::CurrentTime,
+            TextType::Calculated,
+        ]
+        .into_iter()
+        .find(|t| t.name() == s)
+    }
+}
+
+/// The text formats a text field applies to its value, as Word names them.
+pub const CASE_FORMATS: [&str; 4] = ["UPPERCASE", "LOWERCASE", "FIRST CAPITAL", "TITLE CASE"];
+
+impl FormField {
+    /// Why `self`'s value cannot be what the field takes, if it cannot.
+    pub fn value_problem(&self) -> Option<String> {
+        match &self.kind {
+            FieldKind::Text { value, max, ty, .. } => {
+                if let Some(m) = max {
+                    let n = value.chars().count();
+                    if n > *m as usize {
+                        return Some(format!(
+                            "the field {:?} takes at most {m} characters; this value has {n}",
+                            self.name
+                        ));
+                    }
+                }
+                match ty {
+                    TextType::Number if !value.is_empty() && !is_number(value) => Some(format!(
+                        "the field {:?} takes a number; {value:?} is not one",
+                        self.name
+                    )),
+                    TextType::Date if !value.is_empty() && !is_date(value) => Some(format!(
+                        "the field {:?} takes a date; {value:?} is not one",
+                        self.name
+                    )),
+                    _ => None,
+                }
+            }
+            FieldKind::Drop { options, value } if !options.contains(value) => Some(format!(
+                "the field {:?} takes one of its options ({}); {value:?} is not one",
+                self.name,
+                options.join(", ")
+            )),
+            _ => None,
+        }
+    }
+
+    /// The value with the field's case format applied, as the application
+    /// applies it.
+    pub fn formatted(&self) -> Option<String> {
+        let FieldKind::Text {
+            value,
+            format: Some(f),
+            ..
+        } = &self.kind
+        else {
+            return None;
+        };
+        Some(match f.as_str() {
+            "UPPERCASE" => value.to_uppercase(),
+            "LOWERCASE" => value.to_lowercase(),
+            "FIRST CAPITAL" => {
+                let mut c = value.chars();
+                match c.next() {
+                    Some(h) => h.to_uppercase().chain(c).collect(),
+                    None => String::new(),
+                }
+            }
+            "TITLE CASE" => value
+                .split(' ')
+                .map(|w| {
+                    let mut c = w.chars();
+                    match c.next() {
+                        Some(h) => h.to_uppercase().chain(c).collect(),
+                        None => String::new(),
+                    }
+                })
+                .collect::<Vec<String>>()
+                .join(" "),
+            _ => return None,
+        })
+    }
+}
+
+fn is_date(v: &str) -> bool {
+    v.chars().any(|c| c.is_ascii_digit())
+        && v.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c.is_whitespace() || "-./,:년월일".contains(c))
+}
+
+fn is_number(v: &str) -> bool {
+    let t: String = v.chars().filter(|c| *c != ',').collect();
+    let t = t.trim();
+    let t = t.strip_prefix(['-', '+']).unwrap_or(t);
+    !t.is_empty()
+        && t.chars().all(|c| c.is_ascii_digit() || c == '.')
+        && t.matches('.').count() <= 1
 }
 
 /// A picture in a Document's text (§5.2): the image it shows, its size and
@@ -785,7 +957,6 @@ pub struct Span {
 #[non_exhaustive]
 pub enum SpanKind {
     Link(String),
-    Field(String),
     /// A Presentation's text formatting (§5.3): the effective font, size
     /// and colour of the units it covers.
     Style(crate::inline_style::TextStyle),

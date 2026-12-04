@@ -278,10 +278,11 @@ impl Capabilities {
         ..Capabilities::NONE
     };
 
-    /// Direct formatting, table position, comment balloons, tracked changes
-    /// and footnotes (DOCX).
+    /// Direct formatting, table position, comment balloons, tracked changes,
+    /// footnotes and form fields (DOCX).
     pub const DOCUMENT: Capabilities = Capabilities {
         formatting: true,
+        fields: true,
         table_place: true,
         comments: true,
         revisions: true,
@@ -664,9 +665,6 @@ fn check_inline(
             fmt::SpanKind::Link(_) if !caps.links => err(
                 "links cannot be written to this file format yet; write the link text only.".into(),
             ),
-            fmt::SpanKind::Field(n) if !caps.fields => err(format!(
-                "<field name=\"{n}\"> cannot be written to this file format yet."
-            )),
             _ => {}
         }
     }
@@ -678,6 +676,10 @@ fn check_inline(
             Atom::NoteRef(n) if !caps.footnotes => err(format!(
                 "footnote [^{}] cannot be written to this file format yet.",
                 n.label
+            )),
+            Atom::Field(f) if !caps.fields => err(format!(
+                "<field name=\"{}\"> cannot be written to this file format yet.",
+                f.name
             )),
             Atom::Comment(_) if !caps.comments => {
                 err("<comment> cannot be written to this file format yet.".into())
@@ -980,6 +982,7 @@ pub fn key(a: &Atom) -> u32 {
         Atom::Del(c) => h(7, c),
         Atom::ColumnBreak => h(8, ""),
         Atom::Picture(p) => h(9, &p.src),
+        Atom::Field(f) => h(10, &f.name),
         _ => h(255, ""),
     }
 }

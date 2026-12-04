@@ -6,7 +6,8 @@ use std::collections::HashMap;
 
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para, StyleDef, StyleSet, Table};
 use hanji_format::{
-    styled, Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Picture, Props, Unit,
+    styled, Atom, Cell, CellPara, FormField, Inline, Keep, Key, Marks, Note, NoteKind, Picture,
+    Props, Unit,
 };
 
 use crate::format;
@@ -909,6 +910,12 @@ impl<'a> Importer<'a> {
         while i < kids.len() {
             let k = kids[i];
             if let Some(&end) = groups.get(&i) {
+                let close = field_close(kids, i, end);
+                if let Some(f) = crate::form::read(&kids[i..=close]) {
+                    self.form_field(&kids[i..=close], f, path);
+                    i = close + 1;
+                    continue;
+                }
                 if let Some(sep) = shown_field(kids, i, end) {
                     let close = field_close(kids, i, end);
                     self.field(kids, (i, sep, end), close, path)?;
@@ -1091,6 +1098,31 @@ impl<'a> Importer<'a> {
         let sh = crate::picture::shown(el)?;
         let src = self.images.get(&sh.rid)?.clone();
         Some((sh, src))
+    }
+
+    fn form_field(&mut self, parts: &[&Element], f: FormField, path: &[usize]) {
+        let fpe = crate::form::fingerprint(parts);
+        let fp = self.fp(&fpe.iter().map(Some).collect::<Vec<_>>());
+        let xml = parts.iter().map(|e| self.frag(e)).collect();
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            xml,
+            fp,
+            path,
+            Some(at),
+            None,
+            Meta {
+                tag: hanji_core::place::FORM_FIELD.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Field(Box::new(f)), Marks::NONE);
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
     }
 
     /// A picture (§5.2): a length-1 wrap over an [`Atom::Picture`], holding
