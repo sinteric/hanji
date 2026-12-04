@@ -3148,7 +3148,7 @@ fn a_combo_box_content_control_is_its_displayed_text() {
 }
 
 #[test]
-fn a_date_content_control_stays_a_placeholder() {
+fn a_date_content_control_is_a_date_field() {
     let source = docx(
         &sdt(
             &format!(
@@ -3163,11 +3163,12 @@ fn a_date_content_control_stays_a_placeholder() {
         .import(&source, &ImportOptions::default())
         .unwrap();
     assert!(
-        imp.text.contains("kind=\"content-control\""),
+        imp.text
+            .contains("<field type=date format=\"M/d/yyyy\">4/16/2013</field>"),
         "{}",
         imp.text
     );
-    assert!(imp.text.contains("4/16/2013"), "{}", imp.text);
+    assert!(!imp.text.contains("<keep"), "{}", imp.text);
 }
 
 #[test]
@@ -3196,7 +3197,7 @@ fn a_data_bound_content_control_stays_a_placeholder() {
 }
 
 #[test]
-fn a_placeholder_content_control_stays_a_placeholder() {
+fn a_combo_box_showing_its_placeholder_is_an_empty_field() {
     let source = docx(
         &sdt(
             &format!(
@@ -3204,6 +3205,26 @@ fn a_placeholder_content_control_stays_a_placeholder() {
                 sdt_id("6")
             ),
             &p("Drop down1"),
+        ),
+        vec![],
+    );
+    let imp = DocxEngine
+        .import(&source, &ImportOptions::default())
+        .unwrap();
+    assert!(
+        imp.text.contains("<field options=\"Drop down1\"></field>"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("<keep"), "{}", imp.text);
+}
+
+#[test]
+fn a_plain_text_control_still_showing_its_placeholder_stays_a_placeholder() {
+    let source = docx(
+        &sdt(
+            &format!("{}<w:showingPlcHdr/><w:text/>", sdt_id("7")),
+            &p("Click here to enter text."),
         ),
         vec![],
     );

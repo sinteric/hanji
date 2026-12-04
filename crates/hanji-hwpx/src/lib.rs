@@ -11,6 +11,7 @@
 //! the section XML as written. rhwp validates exports in the tests.
 
 pub mod export;
+pub mod form;
 pub mod format;
 pub mod header;
 pub mod import;

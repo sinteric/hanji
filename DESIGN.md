@@ -218,7 +218,7 @@ HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
 deletion), `<field name=…>value</field>` (a form field: Word's legacy form
-fields today, §10 item 15), inline `<keep/>`.
+fields and HWP form objects today, §10 item 15), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -269,6 +269,70 @@ fields today, §10 item 15), inline `<keep/>`.
   is not written as a tracked change. A field Word left unnamed has no
   `name`. A form field whose parts share a run with other text, or whose
   result holds more than text, stays a `<keep/>`.
+  Content controls (`w:sdt`) whose state is not their text are the same
+  tag, `name` the control's title (`w:alias`; a `w:tag` stays in the
+  remainder, an untitled control has no `name`): a date picker
+  `<field type=date format="M/d/yyyy">4/16/2013</field>` (`format` is
+  `w:dateFormat`), a combo box or drop-down still showing its placeholder
+  `<field name="DropDownTitle" options="DropdownOption1|DropDownOption2"></field>`
+  (the options are the display texts; Word's own "Choose an item." entry,
+  the first item without a display text, is not one), and a plain-text
+  control bound to a document property in `docProps/core.xml` (title,
+  subject, creator, description, keywords, category, content status)
+  `<field name="Author">This is the Author</field>`. An inline control's
+  `w:sdt` is the length-1 wrap; a block control around one paragraph keeps
+  its `w:sdt/block` wrap and the field's wrap holds its `sdtPr` and the
+  paragraph's runs, so the field stays alone in that paragraph (other text
+  there, or moving it to another paragraph, is refused; deleting the line
+  deletes the control). A content-locked control is `disabled`. Word's
+  behaviours, probed in Word for Mac 16 on 2026-12-05: on opening, Word
+  shows a date picker's text, not `w:fullDate`, so a date is written as
+  both, the text in the format and `fullDate` as
+  `YYYY-MM-DDT00:00:00Z`; a value is accepted only if it reads in the
+  format (`d`, `dd`, `M`, `MM`, `yy`, `yyyy`, English `MMM`/`MMMM` and
+  `ddd`/`dddd`, quoted literals) and is written as Word prints it, and a
+  control whose format has anything else stays a `<keep/>`. On opening,
+  Word rewrites a bound control's text from `core.xml`, so a value is
+  written to both, and to every other control bound to that property, in
+  the document's keeps, headers, footers and notes as well; shown controls
+  of one property that disagree are refused, and a control whose text
+  disagrees with `core.xml` in the file stays a `<keep/>`. Choosing an
+  option removes `w:showingPlcHdr` and writes the option's text in a run
+  without the `PlaceholderText` style, so the control is an ordinary shown
+  combo box or drop-down from then on (§5.2 **Content controls**); a
+  combo box takes free text too, a drop-down only its options. Emptying a
+  date or a bound control would show Word's placeholder again; that is
+  refused, as is a value change in a tracked export.
+- **Form fields (hwpx):** HWP form objects (양식 개체) that hold a value
+  are the same `<field …>`: an edit box (`hp:edit`) is
+  `<field name="Edit" max=10>홍길동</field>`, its value the `hp:text`; a
+  check box (`hp:checkBtn`) is `<field name="CheckBox" type=checkbox
+  checked/>`, its value `value="CHECKED|UNCHECKED"`; a combo box
+  (`hp:comboBox`) is `<field name="ComboBox" options="봄|여름">봄</field>`,
+  its options the `hp:listItem`s (`displayText`, or `value` where that is
+  empty), its value the item whose `value` is `selectedValue` (empty when
+  that is). What the object takes is shown and never changes: `max` for a
+  `maxLength` below Hancom's no-limit 2147483647, `type=number` for
+  `numOnly="1"` (digits only), `disabled` for `enabled="0"`,
+  `editable="0"` or an edit box's `readOnly="1"`. Only the value is
+  written, into the object's own attribute or `hp:text`; a combo box
+  stores the chosen item's `value`. The object stays in a length-1 wrap
+  with everything else (caption, look, size, `hp:pos`); left as shown it
+  is written back byte for byte. A value the object does not take, an
+  option not offered, a disabled object's value, a changed attribute and
+  a field the file does not have are refused; deleting a field removes
+  its object, and a moved one takes it along. Stay `<keep
+  kind="form-control"/>`: a push button (`hp:btn`, no value), a radio
+  button (`hp:radioBtn`), a list box and a scroll bar; a check box whose
+  `value` is `INDETERMINATE`; a combo box whose `selectedValue` is free
+  text no item holds; an edit box of more than one line. The radio
+  button, an editable combo box's free text and the check box's caption
+  need the shared model to grow (`type=radio` with its group, `editable`,
+  `label`), which waits on the docx form field code (§10 item 15) taking them. The
+  value attributes follow the OWPML model (`hancom-io/hwpx-owpml-model`,
+  checked 2026-12-05); Hancom Office HWP for Mac 12.30 opened a filled-in
+  export without a repair prompt, but what it shows in each object is not
+  yet checked.
 - **Fields (pptx):** a DrawingML text field (`a:fld`: a slide number, a
   date/time) whose cached `a:t` is not blank is read as that text, as a
   run's is; the field's id, type, `a:rPr` and `a:pPr` stay in the remainder
@@ -341,12 +405,18 @@ fields today, §10 item 15), inline `<keep/>`.
   first or last paragraph of a block control, removes the control and is
   reported. Joining a paragraph onto a block control's first or last
   paragraph expands the control to the whole joined paragraph: a block
-  `w:sdt` wraps whole blocks, not a character range. A control stays a `<keep kind="content-control"/>` when its
-  state is not the displayed text: a date (`w:date` holds `fullDate` in
-  `sdtPr`), a checkbox or picture, a repeating section, a data-bound
-  control (`w:dataBinding`: editing the text would desync custom XML),
-  or one still showing placeholder text (`w:showingPlcHdr`). A parent
-  that contains any of those nested is kept whole. A row- or cell-level
+  `w:sdt` wraps whole blocks, not a character range. A control whose
+  state is not the displayed text is a `<field>` when it fits (**Form
+  fields** above: a date picker, a combo box or drop-down still showing
+  its placeholder, a plain-text control bound to a document property).
+  It stays a `<keep kind="content-control"/>` when it does not: a
+  checkbox or picture, a repeating section, a control bound to a custom
+  XML part (`w:dataBinding` outside `core.xml`: editing the text would
+  desync it), a date whose format or calendar the text cannot read and
+  print, any other control still showing placeholder text
+  (`w:showingPlcHdr`), and one whose content is more than one line of
+  runs. A parent that contains any of those nested, or a field-shown
+  control, is kept whole. A row- or cell-level
   control that the table model cannot hold stays inside a table
   placeholder.
 - **Line break:** `<br/>` is a line break inside one paragraph (docx `w:br`,
@@ -2292,11 +2362,17 @@ side.
     with no invalid answer and no syntax flag (A's miss was a check box the
     brief asked for, left unticked); B's answers were 22% shorter. The owner
     chose A: one tag for every kind of form field (content controls and HWP
-    누름틀 can follow), never sharing syntax with formatting spans. The
+    누름틀 can follow), never sharing syntax with formatting spans. HWP form
+    objects followed (built 2026-12-05): an edit box, a check box and a
+    combo box are the same tag; a radio button waits on the shared model
+    (§5.2, **Form fields (hwpx)**). The
     candidates are in
     [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
     results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and
-    the kit in [fluency/round10/](fluency/round10/).
+    the kit in [fluency/round10/](fluency/round10/). Content controls
+    followed (built 2026-12-05): a date picker, a combo box or drop-down
+    still showing its placeholder, and a plain-text control bound to a
+    document property are the same `<field>`.
 16. **Charts (decided 2026-12-04; Presentations, Spreadsheets and Documents
     built 2026-12-04, §5.3, §5.4, §5.2)** —
     by §6 round 11, B: a chart, until then a `<keep kind="chart"/>`, is one

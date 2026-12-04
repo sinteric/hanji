@@ -5,8 +5,9 @@ use std::collections::{BTreeMap, HashMap};
 
 use hanji_core::{Block, Entry, Kind, ListPlan, Path, StyleSet};
 use hanji_format::styled::{self, StyleTable};
-use hanji_format::{Atom, Cell, Inline, Key, Marks, Props, TablePlace};
+use hanji_format::{Atom, Cell, FormField, Inline, Key, Marks, Props, TablePlace};
 
+use crate::control::Stored;
 use crate::format::{self, Theme};
 
 use crate::numbering::Numbering;
@@ -95,6 +96,12 @@ fn el(name: &str) -> Element {
 
 fn node(e: Element) -> Node {
     Node::El(e)
+}
+
+fn untracked(name: &str) -> String {
+    format!(
+        "the content control {name:?}'s value cannot be a tracked change; export without tracked_changes"
+    )
 }
 
 fn sdt_content_mut(sdt: &mut Element) -> &mut Element {
@@ -285,7 +292,9 @@ impl<'a> Exporter<'a> {
                 push_body_node(&mut stack, &mut out, n);
             }
             for w in opens.get(&bi).into_iter().flatten() {
-                stack.push((w.id, fragment(&w.xml[0])));
+                let mut shell = fragment(&w.xml[0]);
+                self.control_block(&mut shell, blocks, bi)?;
+                stack.push((w.id, shell));
             }
             match b {
                 Block::Para(p) => {
@@ -331,6 +340,91 @@ impl<'a> Exporter<'a> {
             out.push(node(fragment(&e.xml[0])));
         }
         Ok(out)
+    }
+
+    fn control_block(
+        &self,
+        shell: &mut Element,
+        blocks: &[Block],
+        bi: usize,
+    ) -> Result<(), String> {
+        let Some(pr) = shell.child("w:sdtPr") else {
+            return Ok(());
+        };
+        if !crate::control::is_field_pr(pr) {
+            return Ok(());
+        }
+        let stored = self
+            .at(&[bi], Kind::Wrap)
+            .into_iter()
+            .filter(|e| e.start == Some(0))
+            .filter_map(Stored::of)
+            .find(|s| s.block_pr() == Some(pr));
+        let new = match blocks.get(bi) {
+            Some(Block::Para(p)) if p.content.units.len() == 1 => match &p.content.units[0].atom {
+                Atom::Field(f) => Some(f),
+                _ => None,
+            },
+            _ => None,
+        };
+        let name = pr
+            .child("w:alias")
+            .and_then(|a| a.get("w:val"))
+            .unwrap_or_default();
+        let (Some(stored), Some(new)) = (stored, new) else {
+            return Err(match new {
+                Some(f) if f.name != name => format!(
+                    "the content control {name:?} keeps its name, type, format and options as the file gives them; only its value is written"
+                ),
+                _ => format!(
+                    "the content control {name:?} is its paragraph's only content: keep its <field> alone on its line, or delete the line to delete the control"
+                ),
+            });
+        };
+        if let Some(w) = stored.write(new)? {
+            if self.track.is_some() {
+                return Err(untracked(&new.name));
+            }
+            for n in &mut shell.children {
+                if matches!(n, Node::El(e) if e.is("w:sdtPr")) {
+                    *n = Node::El(w.pr.clone());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn control_field(
+        &self,
+        k: &Entry,
+        new: &FormField,
+        path: &[usize],
+    ) -> Result<Vec<Element>, String> {
+        let stored = Stored::of(k).ok_or("a stored content control no longer reads as one")?;
+        let written = stored.write(new)?;
+        if self.track.is_some() && written.is_some() {
+            return Err(untracked(&new.name));
+        }
+        match (&stored, written) {
+            (Stored::Inline(sdt), Some(w)) => Ok(vec![w.sdt(sdt)]),
+            (Stored::Inline(_), None) => Ok(vec![fragment(&k.xml[0])]),
+            (Stored::Block { pr, .. }, w) => {
+                let inside = path.len() == 1
+                    && self.block_sdts.iter().any(|b| {
+                        b.path == path && fragment(&b.xml[0]).child("w:sdtPr") == Some(pr)
+                    });
+                if !inside {
+                    return Err(format!(
+                        "the content control {:?} wraps its own paragraph: its <field> cannot move out of it",
+                        new.name
+                    ));
+                }
+                Ok(match w {
+                    Some(w) => w.parts,
+                    None => k.xml[1..].iter().map(|x| fragment(x)).collect(),
+                })
+            }
+        }
     }
 
     // ------------------------------------------------------------ paragraph
@@ -747,7 +841,15 @@ impl<'a> Exporter<'a> {
                     .children
                     .push(node(fragment(&m.xml[0]))),
                 It::Pkeep(k) => {
-                    if is_form_field(k) {
+                    if is_form_field(k) && Stored::of(k).is_some() {
+                        let new = match p.units.get(k.start.unwrap()).map(|u| &u.atom) {
+                            Some(Atom::Field(f)) => f,
+                            _ => return Err("a content control is missing from the text".into()),
+                        };
+                        for x in self.control_field(k, new, path)? {
+                            stack.last_mut().unwrap().1.children.push(node(x));
+                        }
+                    } else if is_form_field(k) {
                         let new = match p.units.get(k.start.unwrap()).map(|u| &u.atom) {
                             Some(Atom::Field(f)) => f,
                             _ => return Err("a form field is missing from the text".into()),

@@ -158,7 +158,16 @@ Word's) to add one. `hanji guide` has the rules.
 
 In a `.docx`, a form field is `<field name="Text1">value</field>`, a check box
 `<field name="Check1" type=checkbox checked/>`: fill it in by changing only
-its value (or `checked`); its name, limits and options stay as read.
+its value (or `checked`); its name, limits and options stay as read. Word's
+content controls are fields too: a date picker
+`<field type=date format="M/d/yyyy">4/16/2013</field>` takes a date written in
+its format, an empty `<field options="…"></field>` one of its options, and
+`<field name="Author">…</field>` the document property it shows (every field
+of that property takes the same value).
+
+In an `.hwpx`, an edit box, check box or combo box (양식 개체) is the same
+`<field …>`, filled in the same way; push buttons and radio buttons stay
+placeholders.
 
 ## If the launcher fails
 

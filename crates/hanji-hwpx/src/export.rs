@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use hanji_core::{Block, Entry, Kind, ListPlan, StyleSet};
 use hanji_format::styled::{self, StyleTable};
-use hanji_format::{Atom, Cell, Inline, Key, Marks, Note, Picture, Props, Unit, Value};
+use hanji_format::{Atom, Cell, FormField, Inline, Key, Marks, Note, Picture, Props, Unit, Value};
 use hanji_package::xml::{assemble, escape_text, fragment, is_blank, Element, Node};
 
 use crate::header::{list_heading, list_num, Header, Style};
@@ -41,13 +41,14 @@ pub struct Exporter<'a> {
 }
 
 /// What a paragraph's runs write in place of their atoms: its equations,
-/// notes, drawings with text, numbers and pictures, by unit.
+/// notes, drawings with text, numbers, pictures and form objects, by unit.
 struct Objects<'b> {
     eqs: HashMap<usize, &'b Entry>,
     notes: HashMap<usize, &'b Entry>,
     drawings: Vec<&'b Entry>,
     autonums: Vec<&'b Entry>,
     pics: HashMap<usize, &'b Entry>,
+    forms: HashMap<usize, &'b Entry>,
     path: &'b [usize],
 }
 
@@ -724,12 +725,19 @@ impl<'a> Exporter<'a> {
             .filter(|e| e.meta.tag == hanji_core::place::PICTURE)
             .filter_map(|e| Some((e.start?, e)))
             .collect();
+        let forms: HashMap<usize, &Entry> = self
+            .at(path, Kind::Wrap)
+            .into_iter()
+            .filter(|e| e.meta.tag == hanji_core::place::FORM_FIELD)
+            .filter_map(|e| Some((e.start?, e)))
+            .collect();
         let objs = Objects {
             eqs,
             notes,
             drawings,
             autonums,
             pics,
+            forms,
             path,
         };
         let bounds: std::collections::HashSet<usize> =
@@ -1104,6 +1112,11 @@ impl<'a> Exporter<'a> {
                     close(&mut t, r);
                     r.children.push(node(self.picture(pic, objs.pics.get(&c).copied(), objs.path)?));
                 }
+                Atom::Field(f) => {
+                    close(&mut t, r);
+                    let x = self.form_field(f, objs.forms.get(&c).copied())?;
+                    r.children.push(node(fragment(&x)));
+                }
                 Atom::PageBreak => {
                     return Err(
                         "a page break inside a paragraph cannot be written to hwpx; write <pagebreak/> on its own line"
@@ -1137,6 +1150,18 @@ impl<'a> Exporter<'a> {
         let mut ctrl = fragment(&e.xml[0]);
         owpml::set_note_body(&mut ctrl, &n.body);
         Ok(ctrl)
+    }
+
+    fn form_field(&self, f: &FormField, wrap: Option<&Entry>) -> Result<String, String> {
+        let Some(e) = wrap else {
+            return Err(format!(
+                "<field name=\"{}\"> is not a form field of this file: form fields come from the file, and only their values change",
+                f.name
+            ));
+        };
+        let old = crate::form::read(&fragment(&e.xml[0]))
+            .ok_or("a stored form field no longer reads as one")?;
+        crate::form::write(&e.xml[0], &old, f)
     }
 
     /// A picture (§5.2): a kept one with the text's image, size and alt

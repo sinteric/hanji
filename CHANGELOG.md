@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+- Show docx content controls whose state is not their text as `<field>`
+  tags (DESIGN.md §5.2, §10 item 15): a date picker
+  `<field type=date format="M/d/yyyy">4/16/2013</field>`, a combo box or
+  drop-down still showing its placeholder
+  `<field name="DropDownTitle" options="…"></field>`, and a plain-text
+  control bound to a document property
+  `<field name="Author">…</field>`, instead of
+  `<keep kind="content-control"/>`. As Word writes them: a date sets the
+  text and `w:fullDate`, and must read in its `w:dateFormat`; choosing an
+  option ends the placeholder (a combo box also takes free text); a bound
+  value is written to `docProps/core.xml` and to every control bound to
+  the same property, since Word rewrites them from it on opening. Changing
+  the name, format or options, emptying a date or bound value, bound
+  controls that disagree and a value in a tracked export are refused.
+  Repeating sections, checkboxes, pictures, custom-XML bindings and nested
+  controls stay placeholders. docx `content-control` keeps in the census
+  drop from 5 to 2.
+- Show hwpx form objects (양식 개체) that hold a value as `<field>` tags
+  (DESIGN.md §5.2, §10 item 15), with the docx form fields' rules: an edit
+  box is `<field name="Edit" max=10>홍길동</field>` (`type=number` for a
+  digits-only box), a check box `<field name="CheckBox" type=checkbox
+  checked/>`, a combo box `<field name="ComboBox" options="봄|여름">봄</field>`,
+  instead of `<keep kind="form-control"/>`. Only the value is written:
+  the edit box's `hp:text`, the check box's `value`, the combo box's
+  `selectedValue` (the chosen item's `value`); the object stays in the
+  remainder, and an unchanged one is written back byte for byte. An option
+  not offered, a disabled (`enabled="0"`, `editable="0"`, `readOnly="1"`)
+  object's value, a changed attribute and a field the file does not have
+  are refused. Push buttons, radio buttons, list boxes, scroll bars, a
+  tri-state check box left `INDETERMINATE`, a combo box holding free text
+  and a multi-line edit box stay placeholders: the radio button, a combo
+  box's free text and a check box's caption need the shared `FormField`
+  model to grow, which touches the docx form field code. hwpx now has the
+  `fields` capability. hwpx keeps in the census drop from 15 to 12.
 - Show xlsx pictures in a Spreadsheet's text (DESIGN.md §5.4, §10 item 17;
   fluency round 12, A): `<picture name="그림 1" anchor="E9:G14"
   src="media/image1.png" crop="10 0 5 0" mask="ellipse" alt="…"/>`, one line
