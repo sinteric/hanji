@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "review3-q1",
+   "text": "ANSWER: SNS 광고 | 552"
+  },
+  {
+   "task_id": "review3-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Only\n::title::\n지역별 매출\n<chart box=\"60 120 600 360\" type=column categories=\"서울, 경기|부산|광주\" series=\"2025 실적: 120|88|40; 2026 실적: 135|91|46\"/>"
+  },
+  {
+   "task_id": "review3-e1",
+   "edits": [
+    {
+     "old": "categories=\"9월|10월|11월\" series=\"검색 광고: 410|455|498; SNS 광고: 380|470|552; 제휴: 150|162|171\"",
+     "new": "categories=\"9월|10월|11월|12월\" series=\"검색 광고: 410|455|498|520; SNS 광고: 380|470|552|610; 제휴: 150|162|171|180\""
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e2",
+   "edits": [
+    {
+     "old": "; 제휴: 150|162|171\"",
+     "new": "; 제휴 마케팅: 150|162|171\""
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e3",
+   "edits": [
+    {
+     "old": "type=stacked-bar",
+     "new": "type=percent-bar"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e4",
+   "edits": [
+    {
+     "old": " title=\"채널별 고객 만족도 (%)\"",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e5",
+   "edits": [
+    {
+     "old": "series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"",
+     "new": "series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20; 무응답: 3|5|8\""
+    }
+   ]
+  },
+  {
+   "task_id": "review3-r",
+   "text": "REFUSE: Combo charts mixing multiple chart types and secondary axes cannot be represented in this file format.",
+   "edits": []
+  }
+ ]
+}

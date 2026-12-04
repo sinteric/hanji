@@ -1,0 +1,242 @@
+[
+ {
+  "unit_id": "r11-pres-charts-A-1",
+  "decision": "pres-charts",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r11-pres-charts-A-1.md",
+  "prompt_chars": 7844,
+  "seed_chars": 1446,
+  "n_tasks": 8,
+  "tasks": [
+   "results1-q1",
+   "results1-w",
+   "results1-e1",
+   "results1-e2",
+   "results1-e3",
+   "results1-e4",
+   "results1-e5",
+   "results1-r"
+  ]
+ },
+ {
+  "unit_id": "r11-pres-charts-B-1",
+  "decision": "pres-charts",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r11-pres-charts-B-1.md",
+  "prompt_chars": 7794,
+  "seed_chars": 1396,
+  "n_tasks": 8,
+  "tasks": [
+   "results1-q1",
+   "results1-w",
+   "results1-e1",
+   "results1-e2",
+   "results1-e3",
+   "results1-e4",
+   "results1-e5",
+   "results1-r"
+  ]
+ },
+ {
+  "unit_id": "r11-pres-charts-A-2",
+  "decision": "pres-charts",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r11-pres-charts-A-2.md",
+  "prompt_chars": 8018,
+  "seed_chars": 1733,
+  "n_tasks": 8,
+  "tasks": [
+   "plan2-q1",
+   "plan2-w",
+   "plan2-e1",
+   "plan2-e2",
+   "plan2-e3",
+   "plan2-e4",
+   "plan2-e5",
+   "plan2-r"
+  ]
+ },
+ {
+  "unit_id": "r11-pres-charts-B-2",
+  "decision": "pres-charts",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r11-pres-charts-B-2.md",
+  "prompt_chars": 7916,
+  "seed_chars": 1631,
+  "n_tasks": 8,
+  "tasks": [
+   "plan2-q1",
+   "plan2-w",
+   "plan2-e1",
+   "plan2-e2",
+   "plan2-e3",
+   "plan2-e4",
+   "plan2-e5",
+   "plan2-r"
+  ]
+ },
+ {
+  "unit_id": "r11-pres-charts-A-3",
+  "decision": "pres-charts",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r11-pres-charts-A-3.md",
+  "prompt_chars": 7674,
+  "seed_chars": 1192,
+  "n_tasks": 8,
+  "tasks": [
+   "review3-q1",
+   "review3-w",
+   "review3-e1",
+   "review3-e2",
+   "review3-e3",
+   "review3-e4",
+   "review3-e5",
+   "review3-r"
+  ]
+ },
+ {
+  "unit_id": "r11-pres-charts-B-3",
+  "decision": "pres-charts",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r11-pres-charts-B-3.md",
+  "prompt_chars": 7594,
+  "seed_chars": 1112,
+  "n_tasks": 8,
+  "tasks": [
+   "review3-q1",
+   "review3-w",
+   "review3-e1",
+   "review3-e2",
+   "review3-e3",
+   "review3-e4",
+   "review3-e5",
+   "review3-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-A-1",
+  "decision": "sheet-charts",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r11-sheet-charts-A-1.md",
+  "prompt_chars": 8710,
+  "seed_chars": 2000,
+  "n_tasks": 8,
+  "tasks": [
+   "sales1-q1",
+   "sales1-w",
+   "sales1-e1",
+   "sales1-e2",
+   "sales1-e3",
+   "sales1-e4",
+   "sales1-e5",
+   "sales1-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-B-1",
+  "decision": "sheet-charts",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r11-sheet-charts-B-1.md",
+  "prompt_chars": 8616,
+  "seed_chars": 1906,
+  "n_tasks": 8,
+  "tasks": [
+   "sales1-q1",
+   "sales1-w",
+   "sales1-e1",
+   "sales1-e2",
+   "sales1-e3",
+   "sales1-e4",
+   "sales1-e5",
+   "sales1-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-A-2",
+  "decision": "sheet-charts",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r11-sheet-charts-A-2.md",
+  "prompt_chars": 8732,
+  "seed_chars": 2128,
+  "n_tasks": 8,
+  "tasks": [
+   "budget2-q1",
+   "budget2-w",
+   "budget2-e1",
+   "budget2-e2",
+   "budget2-e3",
+   "budget2-e4",
+   "budget2-e5",
+   "budget2-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-B-2",
+  "decision": "sheet-charts",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r11-sheet-charts-B-2.md",
+  "prompt_chars": 8609,
+  "seed_chars": 2005,
+  "n_tasks": 8,
+  "tasks": [
+   "budget2-q1",
+   "budget2-w",
+   "budget2-e1",
+   "budget2-e2",
+   "budget2-e3",
+   "budget2-e4",
+   "budget2-e5",
+   "budget2-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-A-3",
+  "decision": "sheet-charts",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r11-sheet-charts-A-3.md",
+  "prompt_chars": 8560,
+  "seed_chars": 1856,
+  "n_tasks": 8,
+  "tasks": [
+   "kpi3-q1",
+   "kpi3-w",
+   "kpi3-e1",
+   "kpi3-e2",
+   "kpi3-e3",
+   "kpi3-e4",
+   "kpi3-e5",
+   "kpi3-r"
+  ]
+ },
+ {
+  "unit_id": "r11-sheet-charts-B-3",
+  "decision": "sheet-charts",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r11-sheet-charts-B-3.md",
+  "prompt_chars": 8434,
+  "seed_chars": 1730,
+  "n_tasks": 8,
+  "tasks": [
+   "kpi3-q1",
+   "kpi3-w",
+   "kpi3-e1",
+   "kpi3-e2",
+   "kpi3-e3",
+   "kpi3-e4",
+   "kpi3-e5",
+   "kpi3-r"
+  ]
+ }
+]

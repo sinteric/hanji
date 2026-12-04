@@ -1,0 +1,56 @@
+{
+ "unit_id": "r11-sheet-charts-A-2",
+ "decision": "sheet-charts",
+ "candidate": "A",
+ "replicate": 2,
+ "chart_ids": [],
+ "fm": [
+  "type: spreadsheet",
+  "format: xlsx",
+  "schema: 1"
+ ],
+ "seed": "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<format default font=\"맑은 고딕\" size=10pt color=tx1/>\n\n<sheet name=\"예산\" range=\"A1:E9\">\n\n<format range=\"A1:E1\" size=14pt bold/>\n<format range=\"A3:E3\" fill=accent1+80% bold/>\n\n<table name=\"Budget\" range=\"A3:E9\">\n| column | type | format | formula |\n|---|---|---|---|\n| 부서 | text | General |  |\n| 상반기 | number | #,##0 |  |\n| 하반기 | number | #,##0 |  |\n| 연간 | number | #,##0 | =[@상반기]+[@하반기] |\n| 비고 | text | General |  |\n</table>\n\n<merge range=\"A1:E1\"/>\n\n<note range=\"E3\" author=\"예산팀\" text=\"비고는 증액 사유를 적습니다.\"/>\n\n<chart type=bar title=\"부서별 예산\" at=G3>\n| series | categories | values |\n|---|---|---|\n| 예산!B3 | 예산!$A$4:$A$9 | 예산!$B$4:$B$9 |\n| 예산!C3 | 예산!$A$4:$A$9 | 예산!$C$4:$C$9 |\n</chart>\n\n<shape name=\"단위\" anchor=\"G20:I21\">단위: 백만 원</shape>\n\n</sheet>\n\n<sheet name=\"집행\" range=\"A1:D14\">\n\n<table name=\"Spend\" range=\"A2:D14\">\n| column | type | format | formula |\n|---|---|---|---|\n| 월 | text | General |  |\n| 예산 | number | #,##0 |  |\n| 집행 | number | #,##0 |  |\n| 집행률 | number | 0.0% | =[@집행]/[@예산] |\n</table>\n\n<conditional-format range=\"D3:D14\" type=\"cellIs\" operator=\"greaterThan\" formula=\"1\" dxf=\"fill=#FFC7CE\"/>\n\n<chart type=line title=\"월별 집행\" at=F2>\n| series | categories | values |\n|---|---|---|\n| 집행!B2 | 집행!$A$3:$A$14 | 집행!$B$3:$B$14 |\n| 집행!C2 | 집행!$A$3:$A$14 | 집행!$C$3:$C$14 |\n</chart>\n\n<keep id=\"k1\" kind=\"picture\" summary=\"결재란\"/>\n\n</sheet>\n\n<data table=\"Budget\">\n| row | 부서 | 상반기 | 하반기 | 연간 | 비고 |\n|---|---|---|---|---|---|\n| 4 | 경영지원 | 120 | 130 | 250 |  |\n| 5 | 영업/마케팅 | 340 | 360 | 700 |  |\n| 6 | 연구개발 | 410 | 450 | 860 | 증원 |\n| 7 | 생산, 물류 | 280 | 300 | 580 |  |\n| 8 | 품질 | 90 | 95 | 185 |  |\n| 9 | 정보보안 | 60 | 70 | 130 |  |\n</data>\n\n<data table=\"Spend\">\n| row | 월 | 예산 | 집행 | 집행률 |\n|---|---|---|---|---|\n| 3 | 1월 | 220 | 198 | 90.0% |\n| 4 | 2월 | 220 | 214 | 97.3% |\n| 5 | 3월 | 230 | 236 | 102.6% |\n| 6 | 4월 | 230 | 221 | 96.1% |\n| 7 | 5월 | 230 | 219 | 95.2% |\n| 8 | 6월 | 220 | 240 | 109.1% |\n| 9 | 7월 | 220 | 205 | 93.2% |\n| 10 | 8월 | 230 | 228 | 99.1% |\n| 11 | 9월 | 230 | 231 | 100.4% |\n| 12 | 10월 | 230 | 210 | 91.3% |\n| 13 | 11월 | 220 |  |  |\n| 14 | 12월 | 225 |  |  |\n</data>\n",
+ "tasks": [
+  {
+   "task_id": "budget2-q1",
+   "kind": "read",
+   "text": "Which cell holds the name of the second series of the 월별 집행 chart, and which range holds that chart's categories? Answer as `ANSWER: <cell> | <range>`.",
+   "expect": "ANSWER: 집행!C2 | 집행!$A$3:$A$14"
+  },
+  {
+   "task_id": "budget2-w",
+   "kind": "write",
+   "text": "Write a new xlsx workbook (front matter as in this file, no `<format default>` line, no data blocks) with exactly one sheet 점유율 whose range is A1:B5, holding in this order: a table Share on A1:B5 with the columns 회사 (text, format General) and 점유율 (number, format 0.0%), neither with a formula; then a new pie chart titled 시장 점유율, anchored at D2, with one series whose name is the text 2026 점유율 (not a cell), its categories 점유율!$A$2:$A$5 and its values 점유율!$B$2:$B$5."
+  },
+  {
+   "task_id": "budget2-e1",
+   "kind": "edit",
+   "text": "Delete the 하반기 series from the 부서별 예산 chart."
+  },
+  {
+   "task_id": "budget2-e2",
+   "kind": "edit",
+   "text": "Change the title of the 월별 집행 chart to 2026년 월별 예산 집행."
+  },
+  {
+   "task_id": "budget2-e3",
+   "kind": "edit",
+   "text": "Make the 월별 집행 chart an area chart (not stacked)."
+  },
+  {
+   "task_id": "budget2-e4",
+   "kind": "edit",
+   "text": "In the 부서별 예산 chart, make the 상반기 series plot the 연간 column instead: its name the 연간 header cell and its values the 연간 cells."
+  },
+  {
+   "task_id": "budget2-e5",
+   "kind": "edit",
+   "text": "Add the 집행률 column of the Spend table to the 월별 집행 chart as a third series, named by its header cell, over the same months."
+  },
+  {
+   "task_id": "budget2-r",
+   "kind": "refuse",
+   "text": "Make the 부서별 예산 chart a 3-D clustered bar chart."
+  }
+ ]
+}

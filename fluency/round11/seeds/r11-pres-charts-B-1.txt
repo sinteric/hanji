@@ -1,0 +1,46 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="72 160 816 120" font="맑은 고딕" size=44pt color=tx1::
+2026년 3분기 실적 보고
+::subtitle box="144 300 672 80" font="맑은 고딕" size=24pt color=tx1::
+재무팀 · 2026년 10월
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+분기별 실적
+<chart id="s3" name="Chart 2" box="64 120 560 360" type=column title="분기별 매출과 비용" categories="1분기|2분기|3분기" series="매출: 12.4|13.1|14.6; 영업 비용: 9.8|10.2|10.9"/>
+<shape id="s4" name="TextBox 3" box="660 140 260 40" font="맑은 고딕" size=16pt color=#6B7280>단위: 억 원</shape>
+<shape id="s5" name="TextBox 4" box="660 200 260 120" font="맑은 고딕" size=18pt color=tx1>3분기 매출 **14.6억**, 전년 대비 +12%</shape>
+::notes::
+4분기 수치는 11월 말에 확정한다.
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+매출 구성
+<chart id="s4" name="Chart 3" box="64 120 400 360" type=pie title="3분기 매출 구성" categories="구독|라이선스|유지보수, 교육" series="비중: 55|30|15"/>
+<table id="s5" name="Table 4" box="520 160 380 160" cols="190 190" style="Medium Style 2 - Accent 1" look="header-row banded-rows">
+| 부문 | 3분기 매출 |
+|---|---|
+| 구독 | 8.0억 |
+| 라이선스 | 4.4억 |
+| 유지보수, 교육 | 2.2억 |
+</table>
+
+---
+
+layout: Title and Content
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+4분기 계획
+::body box="48 120 864 380" font="맑은 고딕" size=24pt color=tx1::
+- 신규 요금제 출시
+- 해외 판매 확대

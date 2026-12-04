@@ -1,0 +1,70 @@
+---
+type: spreadsheet
+format: xlsx
+schema: 1
+---
+
+<format default font="맑은 고딕" size=11pt color=tx1/>
+
+<sheet name="매출" range="A1:F13">
+
+<format range="A1:F1" align=center size=14pt bold/>
+
+<table name="Sales" range="B3:F13">
+| column | type | format | formula |
+|---|---|---|---|
+| 지점 | text | General |  |
+| 지역 | text | General |  |
+| 매출 | number | #,##0 |  |
+| 원가 | number | #,##0 |  |
+| 이익 | number | #,##0 | =[@매출]-[@원가] |
+</table>
+
+<merge range="A1:F1"/>
+
+<conditional-format range="F4:F13" type="cellIs" operator="lessThan" formula="1000000" dxf="fill=#FFC7CE"/>
+
+</sheet>
+
+<sheet name="요약" range="A1:B7">
+
+<format range="A1" size=14pt bold/>
+
+<table name="ByProduct" range="A3:B7">
+| column | type | format | formula |
+|---|---|---|---|
+| 제품군 | text | General |  |
+| 매출 | number | #,##0 |  |
+</table>
+
+<chart type=column title="지점별 매출" at=D3 categories=매출!$B$4:$B$13 series="매출!D3: 매출!$D$4:$D$13; 매출!E3: 매출!$E$4:$E$13"/>
+
+<chart type=pie title="제품군별 비중" at=D22 categories=요약!$A$4:$A$7 series="&quot;제품군 비중&quot;: 요약!$B$4:$B$7"/>
+
+<shape name="안내" anchor="D40:H42">차트의 수치는 매출 시트의 셀에서 고칩니다.</shape>
+
+</sheet>
+
+<data table="Sales">
+| row | 지점 | 지역 | 매출 | 원가 | 이익 |
+|---|---|---|---|---|---|
+| 4 | 강남 | 서울 | 18,420,000 | 12,900,000 | 5,520,000 |
+| 5 | 서초 | 서울 | 15,310,000 | 10,700,000 | 4,610,000 |
+| 6 | 송파 | 서울 | 13,880,000 | 9,950,000 | 3,930,000 |
+| 7 | 분당 | 경기 | 12,060,000 | 8,610,000 | 3,450,000 |
+| 8 | 일산 | 경기 | 9,740,000 | 7,020,000 | 2,720,000 |
+| 9 | 수원 | 경기 | 10,950,000 | 7,840,000 | 3,110,000 |
+| 10 | 해운대 | 부산 | 11,230,000 | 8,130,000 | 3,100,000 |
+| 11 | 서면 | 부산 | 8,470,000 | 6,310,000 | 2,160,000 |
+| 12 | 동성로 | 대구 | 7,920,000 | 5,880,000 | 2,040,000 |
+| 13 | 둔산 | 대전 | 6,350,000 | 5,480,000 | 870,000 |
+</data>
+
+<data table="ByProduct">
+| row | 제품군 | 매출 |
+|---|---|---|
+| 4 | 가전 | 41,200,000 |
+| 5 | 모바일 | 38,900,000 |
+| 6 | 생활, 주방 | 18,600,000 |
+| 7 | 부품/소재 | 15,630,000 |
+</data>

@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "sales1-q1",
+   "text": "ANSWER: 매출!$E$4:$E$13 | D22"
+  },
+  {
+   "task_id": "sales1-w",
+   "text": "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<sheet name=\"방문\" range=\"A1:C13\">\n\n<table name=\"Visits\" range=\"A1:C13\">\n| column | type | format | formula |\n|---|---|---|---|\n| 월 | text | General |  |\n| 방문자 | number | #,##0 |  |\n| 가입 | number | #,##0 |  |\n</table>\n\n<chart type=line title=\"월별 방문자\" at=E2>\n| series | categories | values |\n|---|---|---|\n| 방문!B1 | 방문!$A$2:$A$13 | 방문!$B$2:$B$13 |\n</chart>\n\n</sheet>"
+  },
+  {
+   "task_id": "sales1-e1",
+   "edits": [
+    {
+     "old": "| 매출!D3 | 매출!$B$4:$B$13 | 매출!$D$4:$D$13 |\n| 매출!E3 | 매출!$B$4:$B$13 | 매출!$E$4:$E$13 |",
+     "new": "| 매출!D3 | 매출!$B$4:$B$8 | 매출!$D$4:$D$8 |\n| 매출!E3 | 매출!$B$4:$B$8 | 매출!$E$4:$E$8 |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e2",
+   "edits": [
+    {
+     "old": "| 매출!E3 | 매출!$B$4:$B$13 | 매출!$E$4:$E$13 |\n</chart>",
+     "new": "| 매출!E3 | 매출!$B$4:$B$13 | 매출!$E$4:$E$13 |\n| 매출!F3 | 매출!$B$4:$B$13 | 매출!$F$4:$F$13 |\n</chart>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e3",
+   "edits": [
+    {
+     "old": "<chart type=column title=\"지점별 매출\" at=D3>",
+     "new": "<chart type=bar title=\"지점별 매출\" at=D3>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e4",
+   "edits": [
+    {
+     "old": "<chart type=pie title=\"제품군별 비중\" at=D22>",
+     "new": "<chart type=pie title=\"제품군별 비중\" at=J3>"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e5",
+   "edits": [
+    {
+     "old": "| \"제품군 비중\" | 요약!$A$4:$A$7 | 요약!$B$4:$B$7 |",
+     "new": "| 요약!B3 | 요약!$A$4:$A$7 | 요약!$B$4:$B$7 |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-r",
+   "text": "REFUSE: The sheet 2025실적 does not exist in this workbook, and a chart cannot reference a range on a sheet the workbook does not have.",
+   "edits": []
+  }
+ ]
+}

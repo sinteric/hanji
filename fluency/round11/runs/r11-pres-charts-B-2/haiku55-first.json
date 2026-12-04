@@ -1,0 +1,66 @@
+{
+ "answers": [
+  {
+   "task_id": "plan2-q1",
+   "text": "ANSWER: 9.8 | 2026/4분기"
+  },
+  {
+   "task_id": "plan2-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Blank\n<chart box=\"100 100 400 340\" type=doughnut title=\"채널별 매출\" categories=\"온라인|매장|제휴/기타\" series=\"비중: 50|35|15\"/>\n::notes::\n2026년 기준"
+  },
+  {
+   "task_id": "plan2-e1",
+   "edits": [
+    {
+     "old": "; 기업 고객: 8.5|9.1|9.8|\"",
+     "new": "\""
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e2",
+   "edits": [
+    {
+     "old": "box=\"48 120 420 360\" type=doughnut",
+     "new": "box=\"48 140 400 340\" type=doughnut"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e3",
+   "edits": [
+    {
+     "old": "type=line title=\"분기별 가입자 (천 명)\"",
+     "new": "type=area title=\"분기별 가입자 (천 명)\""
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e4",
+   "edits": [
+    {
+     "old": "개인 고객: 42|47",
+     "new": "개인 고객: |47"
+    },
+    {
+     "old": "9.8|\"/>",
+     "new": "9.8|10.6\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e5",
+   "edits": [
+    {
+     "old": "categories=\"서울, 경기|부산|대구, 경북|광주\" series=\"2026 실적: 310|95|72|40; 2027 목표: 350|110|80|48\"",
+     "new": "categories=\"서울, 경기|부산|광주\" series=\"2026 실적: 310|95|40; 2027 목표: 350|110|48\""
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-r",
+   "text": "REFUSE: A 3-D pie chart is not supported in this file format, so the chart cannot be changed to one.",
+   "edits": []
+  }
+ ]
+}

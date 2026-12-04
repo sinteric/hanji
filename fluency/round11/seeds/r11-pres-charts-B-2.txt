@@ -1,0 +1,43 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Blank
+<shape id="s2" name="Rectangle 1" box="0 0 320 540" fill=#1E40AF/>
+<shape id="s3" name="TextBox 2" box="360 180 560 80" font="맑은 고딕" size=40pt color=#111827>**2027 사업계획**</shape>
+<shape id="s4" name="TextBox 3" box="360 270 560 40" font="맑은 고딕" size=20pt color=#6B7280>경영기획팀 · 2026년 12월</shape>
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+가입자 추이
+<chart id="s3" name="Chart 2" box="48 110 600 380" type=line title="분기별 가입자 (천 명)" categories="2026/1분기|2026/2분기|2026/3분기|2026/4분기" series="개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|"/>
+<picture id="s4" name="Picture 3" box="680 120 240 160" src="media/image2.png" alt="앱 화면"/>
+<shape id="s5" name="TextBox 4" box="680 300 240 60" font="맑은 고딕" size=16pt color=#111827>2027년 말 목표: 100천 명</shape>
+
+---
+
+layout: Blank
+<shape id="s2" name="TextBox 1" box="48 30 600 50" font="맑은 고딕" size=32pt color=#111827>**2027 예산 배분**</shape>
+<chart id="s4" name="Chart 3" box="48 120 420 360" type=doughnut title="2027 예산 배분" categories="연구개발|마케팅|인건비/복리후생|기타" series="비중: 40|25|20|15"/>
+<table id="s5" name="Table 4" box="520 150 380 200" cols="220 160" style="Medium Style 2 - Accent 1" look="header-row">
+| 항목 | 금액 (억 원) |
+|---|---|
+| 연구개발 | 48 |
+| 마케팅 | 30 |
+| 인건비/복리후생 | 24 |
+| 기타 | 18 |
+</table>
+::notes::
+예산은 이사회 승인 전이다.
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+지역별 목표 (억 원)
+<chart id="s5" name="Chart 4" box="64 120 832 380" type=bar categories="서울, 경기|부산|대구, 경북|광주" series="2026 실적: 310|95|72|40; 2027 목표: 350|110|80|48"/>

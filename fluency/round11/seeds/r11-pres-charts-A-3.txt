@@ -1,0 +1,48 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="72 160 816 120" font="맑은 고딕" size=44pt color=tx1::
+하반기 마케팅 성과
+::subtitle box="144 300 672 80" font="맑은 고딕" size=24pt color=tx1::
+마케팅본부 · 2026년 12월
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+채널별 성과
+<chart id="s3" name="Chart 2" box="48 110 560 380" type=column title="채널별 가입 (명)">
+|  | 검색 광고 | SNS 광고 | 제휴 |
+|---|---|---|---|
+| 9월 | 410 | 380 | 150 |
+| 10월 | 455 | 470 | 162 |
+| 11월 | 498 | 552 | 171 |
+</chart>
+<keep id="k1" kind="diagram" summary="SmartArt: 유입 → 가입 → 결제" box="640 140 280 300"/>
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+고객 만족도
+<chart id="s4" name="Chart 3" box="48 110 600 300" type=stacked-bar title="채널별 고객 만족도 (%)">
+|  | 만족 | 보통 | 불만 |
+|---|---|---|---|
+| 앱 | 62 | 28 | 10 |
+| 웹 | 55 | 30 | 15 |
+| 고객센터/전화 | 48 | 32 | 20 |
+</chart>
+<shape id="s5" name="TextBox 4" box="48 430 600 40" font="맑은 고딕" size=14pt color=#6B7280>조사: 2026년 11월, 응답 1,200명</shape>
+::notes::
+고객센터 불만은 대기 시간 때문이다.
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+감사합니다
