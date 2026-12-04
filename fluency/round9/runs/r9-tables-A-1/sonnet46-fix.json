@@ -1,0 +1,106 @@
+{
+ "answers": [
+  {
+   "task_id": "sales1-q1",
+   "text": "ANSWER: Medium Style 2 - Accent 1 | 192"
+  },
+  {
+   "task_id": "sales1-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 720 x 540 pt\n---\n\nlayout: Title Only\n::title::\n주간 실적\n<table box=\"72 144 480 120\" cols=\"240 240\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\">\n| 지점 | 실적 |\n|---|---|\n| 강남 | 120 |\n| 종로 | 95 |\n</table>\n::notes::\n주간 수치는 잠정치이다."
+  },
+  {
+   "task_id": "sales1-e1",
+   "edits": [
+    {
+     "old": "| 3분기 | 1,204 | +12% |",
+     "new": "| 3분기 | 1,204 | +12% |\n| 4분기 | 1,300 | +8% |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e2",
+   "edits": [
+    {
+     "old": "cols=\"192 192 192\"",
+     "new": "cols=\"144 144 144 144\""
+    },
+    {
+     "old": "| 분기 | 매출 | 증감 |\n|---|---|---|",
+     "new": "| 분기 | 매출 | 증감 | 비고 |\n|---|---|---|---|"
+    },
+    {
+     "old": "| 1분기 | 1,120 | +3% |",
+     "new": "| 1분기 | 1,120 | +3% |  |"
+    },
+    {
+     "old": "| 2분기 | 1,180 | +5% |",
+     "new": "| 2분기 | 1,180 | +5% |  |"
+    },
+    {
+     "old": "| 3분기 | 1,204 | +12% |",
+     "new": "| 3분기 | 1,204 | +12% | 최고 |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e3",
+   "edits": [
+    {
+     "old": "box=\"72 144 576 180\" cols=\"144 144 144 144\"",
+     "new": "box=\"72 144 432 180\" cols=\"144 144 144\""
+    },
+    {
+     "old": "| 지역 | 지점 | 매출 | 증감 |",
+     "new": "| 지역 | 지점 | 매출 |"
+    },
+    {
+     "old": "|---|---|---|---|",
+     "new": "|---|---|---|"
+    },
+    {
+     "old": "| 서울 | 강남 | 120 | +12% |",
+     "new": "| 서울 | 강남 | 120 |"
+    },
+    {
+     "old": "| ^^ | 종로 | 95 | +8% |",
+     "new": "| ^^ | 종로 | 95 |"
+    },
+    {
+     "old": "| 부산 | 해운대 | 88 | +4% |",
+     "new": "| 부산 | 해운대 | 88 |"
+    },
+    {
+     "old": "| {fill=#FFF2CC} 합계 || 303 | +9% |",
+     "new": "| {fill=#FFF2CC} 합계 || 303 |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e4",
+   "edits": [
+    {
+     "old": "| 서울 | 강남 | 120 | +12% |",
+     "new": "| 서울 | 강남 | 120 | +10% |"
+    },
+    {
+     "old": "| ^^ | 종로 | 95 | +8% |",
+     "new": "| ^^ | 종로 | 95 | ^^ |"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-e5",
+   "edits": [
+    {
+     "old": "style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\" size=18pt",
+     "new": "style=\"Medium Style 4\" look=\"header-row first-column\" size=18pt"
+    }
+   ]
+  },
+  {
+   "task_id": "sales1-r",
+   "text": "REFUSE: Rotation and diagonal borders on a table cannot be represented in this file format.",
+   "edits": []
+  }
+ ]
+}

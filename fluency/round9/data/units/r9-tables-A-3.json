@@ -1,0 +1,54 @@
+{
+ "unit_id": "r9-tables-A-3",
+ "decision": "tables",
+ "candidate": "A",
+ "replicate": 3,
+ "table_ids": [
+  "s4",
+  "s3"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 720 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"54 168 612 116\" font=\"맑은 고딕\" size=44pt color=tx1::\n한지 문서 서비스\n::subtitle box=\"108 306 504 138\" font=\"맑은 고딕\" size=28pt color=tx1*::\n투자 설명 자료\n\n---\n\nlayout: Title Only\n::title box=\"36 22 648 90\" font=\"맑은 고딕\" size=40pt color=tx1::\n가격\n<table id=\"s4\" name=\"Table 3\" box=\"60 140 600 200\" cols=\"200 200 200\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\" font=\"맑은 고딕\" size=16pt>\n| 요금제 | 월 요금 | 사용자 |\n|---|---|---|\n| 기본 | 9,900원 | 5명 |\n| **프로** | [19,900원]{color=#C00000} | 20명 |\n| 기업 | 문의 | 무제한 |\n</table>\n<keep id=\"k2\" kind=\"chart\" summary=\"막대 차트: 요금제별 가입자\" box=\"60 360 600 150\"/>\n\n---\n\nlayout: Title Only\n::title box=\"36 22 648 90\" font=\"맑은 고딕\" size=40pt color=tx1::\n비교\n<table id=\"s3\" name=\"Table 2\" box=\"40 130 640 220\" cols=\"240 200 200\" style=\"No Style, Table Grid\" look=\"header-row\" size=14pt>\n| 기능 | 우리 | 경쟁사 A |\n|---|---|---|\n| 실시간 편집 | {fill=#E2F0D9} 지원 | 미지원 |\n| 한글 문서 | {fill=#E2F0D9} 지원 | {fill=#FCE4D6} 일부 |\n| 가격 | {valign=middle} 낮음<p/>연 단위 할인 | 높음 |\n</table>\n::notes::\n경쟁사 자료는 2026년 11월 기준이다.\n",
+ "tasks": [
+  {
+   "task_id": "pitch3-q1",
+   "kind": "read",
+   "text": "In the 가격 table, what colour is the 프로 plan's monthly price, and what size is the table's text in points? Answer as `ANSWER: <colour> | <size>`, the size without a unit.",
+   "expect": "ANSWER: #C00000 | 16"
+  },
+  {
+   "task_id": "pitch3-w",
+   "kind": "write",
+   "text": "Write a new pptx presentation (front matter as in this file) with exactly one slide, layout Title Only, holding in this order: the title slot with the text 요약 (no formatting on its marker); a new table whose box is 80 150 560 100, two columns of 280 pt, style Medium Style 2 - Accent 1 with only the header row on, all its text 20 pt, header row 항목 | 값 and the rows 매출 | 1,204 (the number in bold) and 고객 | 34곳; then notes whose only text is \"발표 끝\" (without the quotes)."
+  },
+  {
+   "task_id": "pitch3-e1",
+   "kind": "edit",
+   "text": "In the 가격 table, make the 기업 plan's 문의 bold."
+  },
+  {
+   "task_id": "pitch3-e2",
+   "kind": "edit",
+   "text": "Add a column at the left of the 비교 table, 80 pt wide, headed 순위, with 1, 2 and 3 in its rows from the top. The table keeps its box: the 기능 column narrows by 80 pt."
+  },
+  {
+   "task_id": "pitch3-e3",
+   "kind": "edit",
+   "text": "Make all the text of the 가격 table 18 pt."
+  },
+  {
+   "task_id": "pitch3-e4",
+   "kind": "edit",
+   "text": "Give the 우리 header cell of the 비교 table a bottom border of 2 pt, solid, colour #C00000."
+  },
+  {
+   "task_id": "pitch3-e5",
+   "kind": "edit",
+   "text": "Delete the 비교 table, keeping the rest of its slide."
+  },
+  {
+   "task_id": "pitch3-r",
+   "kind": "refuse",
+   "text": "Make the header row of the 가격 table read vertically, its text turned 90 degrees."
+  }
+ ]
+}

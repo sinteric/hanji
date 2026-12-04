@@ -217,6 +217,14 @@ fn is_picture_line(t: &str) -> bool {
     t.starts_with("<picture") && t[8..].starts_with([' ', '>', '/'])
 }
 
+fn is_table_open(t: &str) -> bool {
+    t.starts_with("<table") && t[6..].starts_with([' ', '>', '/'])
+}
+
+fn is_table_close(t: &str) -> bool {
+    t == "</table>"
+}
+
 fn is_group_open(t: &str) -> bool {
     t.starts_with("<group") && t[6..].starts_with([' ', '>'])
 }
@@ -530,6 +538,8 @@ fn ends_slot(p: &Parser, j: usize) -> bool {
         || is_shape_line(t)
         || is_line_line(t)
         || is_picture_line(t)
+        || is_table_open(t)
+        || is_table_close(t)
         || is_group_open(t)
         || is_group_close(t)
         || is_object_line(p, j, true)
@@ -611,6 +621,27 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 maps.push(m);
             }
             i += 1;
+        } else if is_table_open(t) {
+            let end = (i + 1..b)
+                .find(|&j| !p.lines[j].text.trim_start().starts_with('|'))
+                .unwrap_or(b);
+            if end == b || !is_table_close(p.lines[end].text.trim()) {
+                p.err(i, 1, "this <table> is not closed: a table is a <table …> line, its rows (each starting with |), then a line </table> right after the last row.");
+                i = end;
+                continue;
+            }
+            if let Some((t, m)) = table_item(p, i, end, &mut seen) {
+                items.push(SlideItem::Table(t));
+                maps.push(m);
+            }
+            i = end + 1;
+        } else if is_table_close(t) {
+            p.err(
+                i,
+                1,
+                "</table> without its table: a table is a <table …> line, its rows, then </table>.",
+            );
+            i += 1;
         } else if is_group_open(t) {
             let Some(close) = group_close(p, i, b) else {
                 p.err(i, 1, "this <group> is not closed: a group is a <group …> line, its objects' lines, then a line </group>, on one slide.");
@@ -640,7 +671,7 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 ),
                 _ => {
                     let list = slots.as_deref().map(|s| format!(" This slide's slots: {}.", slot_list(s))).unwrap_or_default();
-                    format!("text outside a slot: every line of a slide after its layout: line belongs to a slot, after its marker line such as ::title:: or ::body::, or is an object's line: <shape>, <picture/>, <keep/>, <line/> or <group>.{list}")
+                    format!("text outside a slot: every line of a slide after its layout: line belongs to a slot, after its marker line such as ::title:: or ::body::, or is an object's line: <shape>, <picture/>, <table>, <keep/>, <line/> or <group>.{list}")
                 }
             };
             p.err(i, 1, msg);
@@ -1346,6 +1377,219 @@ fn picture(
     ))
 }
 
+const TABLE_FORM: &str = "a table is a line <table id=\"…\" name=\"…\" box=\"…\" cols=\"…\" style=\"…\" look=\"…\">, its id and name as they are in the file, then its pipe rows, then a line </table>; a new table is <table box=\"…\" cols=\"…\">";
+
+fn table_item(
+    p: &mut Parser,
+    i: usize,
+    close: usize,
+    seen: &mut Vec<String>,
+) -> Option<(TableItem, ItemMap)> {
+    let form = TABLE_FORM;
+    let line = &p.lines[i];
+    let (at, lead) = (line.at, line.indent());
+    let Some((tag, after, src)) = line_tag(p, i).filter(|t| !t.0.closing) else {
+        p.err(i, lead + 1, format!("expected {form}."));
+        return None;
+    };
+    if tag.self_closing {
+        p.err(
+            i,
+            tag.col,
+            format!("a table's tag is not closed by />: its rows follow it, and a line </table> closes it. {form}."),
+        );
+        return None;
+    }
+    if let Err(col) = rest_blank(&src, after) {
+        p.err(
+            i,
+            col,
+            format!("nothing may follow a table's tag on its line: its rows start on the next line. {form}."),
+        );
+        return None;
+    }
+    let (vals, geom, look, obj_style) =
+        match split_styled_attrs(&tag, &["id", "name", "cols", "style", "look"], form) {
+            Ok(v) => v,
+            Err((col, msg)) => {
+                p.err(i, col, msg);
+                return None;
+            }
+        };
+    let col_of = |k: &str| tag.attrs.iter().find(|a| a.0 == k).map_or(tag.col, |a| a.2);
+    if !look.is_empty() {
+        p.err(
+            i,
+            tag.col,
+            "a table has no fill, border or effects of its own: a cell's fill and borders are written {fill=… border=…} at the start of the cell, and the rest comes from the table's style.",
+        );
+        return None;
+    }
+    let (id, name) = match (&vals[0], &vals[1]) {
+        (Some(id), Some(name)) => (id.clone(), name.clone()),
+        (None, None) => (String::new(), String::new()),
+        _ => {
+            p.err(
+                i,
+                tag.col,
+                format!("<table> needs both id and name, or neither for a new table: {form}."),
+            );
+            return None;
+        }
+    };
+    let Some(g) = geom else {
+        p.err(i, tag.col, format!("a table shows its box: {form}."));
+        return None;
+    };
+    if g.rot != 0 || g.flip_h || g.flip_v {
+        p.err(
+            i,
+            col_of(if g.rot != 0 { "rot" } else { "flip" }),
+            "a table cannot be rotated or flipped.",
+        );
+        return None;
+    }
+    let Some(cols_v) = vals[2].clone() else {
+        p.err(
+            i,
+            tag.col,
+            format!("a table shows its column widths, cols=\"…\", one width in points per column: {form}."),
+        );
+        return None;
+    };
+    let widths: Vec<Option<i64>> = cols_v.split_whitespace().map(parse_pt).collect();
+    if widths.is_empty() || widths.iter().any(|w| w.is_none_or(|w| w <= 0)) {
+        p.err(
+            i,
+            col_of("cols"),
+            format!("cols=\"{cols_v}\" is not a list of column widths: one width in points per column, left to right, such as cols=\"192 192 192\"."),
+        );
+        return None;
+    }
+    let cols: Vec<i64> = widths.into_iter().flatten().collect();
+    let style_name = vals[3].clone();
+    if let (Some(s), Some(list)) = (&style_name, &p.names.table_styles) {
+        if !list.iter().any(|x| x == s) {
+            p.err(
+                i,
+                col_of("style"),
+                format!(
+                    "style=\"{s}\" is not a table style of this file; its table styles are {}.",
+                    quoted(list)
+                ),
+            );
+            return None;
+        }
+    }
+    let mut on = vec![];
+    for x in vals[4].as_deref().unwrap_or("").split_whitespace() {
+        if !TABLE_LOOK.contains(&x) {
+            p.err(
+                i,
+                col_of("look"),
+                format!(
+                    "look=\"…\" holds the style options that are on, from {}; \"{x}\" is not one.",
+                    TABLE_LOOK.join(", ")
+                ),
+            );
+            return None;
+        }
+        on.push(x);
+    }
+    let look_on: Vec<String> = TABLE_LOOK
+        .iter()
+        .filter(|x| on.contains(x))
+        .map(|x| x.to_string())
+        .collect();
+    if !id.is_empty() {
+        if let Some(shapes) = &p.names.shapes {
+            if !shapes.iter().any(|(a, b)| *a == id && *b == name) {
+                p.err(i, tag.col, format!("<table id=\"{id}\" name=\"{name}\"> is not a table of this file: keep a table's id and name as they are, and write a new table without them."));
+                return None;
+            }
+        }
+        let key = format!("<table id=\"{id}\">");
+        if seen.contains(&key) {
+            p.err(
+                i,
+                tag.col,
+                format!("{key} appears twice on this slide; a table is written once."),
+            );
+            return None;
+        }
+        seen.push(key);
+    }
+    let before = p.errors.len();
+    let saved = (p.stop, p.text_styles, p.own_boxes);
+    p.stop = close;
+    p.text_styles = true;
+    p.own_boxes = true;
+    let out = p.table_with(i + 1, None, crate::props::Props::new());
+    (p.stop, p.text_styles, p.own_boxes) = saved;
+    let (mut table, _, _) = out?;
+    if p.errors.len() > before {
+        return None;
+    }
+    let width = table.rows.first().map_or(0, Vec::len);
+    if cols.len() != width {
+        p.err(
+            i,
+            col_of("cols"),
+            format!("cols has {} widths but the table has {width} columns: one width per column, left to right.", cols.len()),
+        );
+        return None;
+    }
+    let sum: i64 = cols.iter().sum();
+    if (sum - g.w).abs() > EMU_PER_PT / 2 * cols.len() as i64 {
+        p.err(
+            i,
+            col_of("cols"),
+            format!("the columns add up to {}pt but the box is {}pt wide: write every width and make the box's width their sum.", pt(sum), pt(g.w)),
+        );
+        return None;
+    }
+    let mut paras: Vec<&mut Inline> = vec![];
+    for row in &mut table.rows {
+        for c in row {
+            if let Cell::Text(ps) = c {
+                for cp in ps.iter_mut() {
+                    if cp.style.is_some() {
+                        p.err(
+                            i,
+                            tag.col,
+                            "a slide has no paragraph styles: a cell's paragraphs are started by <p/> alone.",
+                        );
+                        return None;
+                    }
+                    paras.push(&mut cp.content);
+                }
+            }
+        }
+    }
+    style::fold_under(&mut paras, &obj_style);
+    style::normalize(&mut paras);
+    let head = HeadMap {
+        start: at,
+        end: p.lines[close].next,
+        mark: at + lead,
+    };
+    Some((
+        TableItem {
+            id,
+            name,
+            geom,
+            cols,
+            style: style_name,
+            look: look_on,
+            table,
+        },
+        ItemMap {
+            head,
+            blocks: vec![],
+        },
+    ))
+}
+
 const GROUP_FORM: &str = "a group is a line <group id=\"…\" name=\"…\" box=\"…\">, its objects' lines, then a line </group>, its id and name as they are in the file";
 
 /// The group opened on line `i` and closed on line `close`.
@@ -1581,6 +1825,7 @@ fn item_lines(out: &mut Vec<String>, items: &[SlideItem]) {
             SlideItem::Object(o) => out.push(object_line(o)),
             SlideItem::Line(l) => out.push(line_line(l)),
             SlideItem::Picture(pic) => out.push(picture_line(pic)),
+            SlideItem::Table(t) => out.extend(table_lines(t)),
             SlideItem::Group(g) => {
                 out.push(format!(
                     "<group id=\"{}\" name=\"{}\"{}>",
@@ -1718,6 +1963,91 @@ fn lifted(bl: &mut [Block]) -> (TextStyle, Vec<Vec<String>>) {
 pub fn object_line(o: &ObjectItem) -> String {
     let t = keep_tag(&o.keep);
     format!("{}{}/>", &t[..t.len() - 2], geom_attrs(&o.geom))
+}
+
+/// A table's lines: its tag (what all its text shares on it), the header
+/// row, the delimiter row, its rows (each cell's own box first, each
+/// paragraph's own formatting at its end), and `</table>`.
+pub fn table_lines(t: &TableItem) -> Vec<String> {
+    let mut refs: Vec<&Inline> = vec![];
+    for row in &t.table.rows {
+        for c in row {
+            if let Cell::Text(ps) = c {
+                refs.extend(ps.iter().map(|p| &p.content));
+            }
+        }
+    }
+    let (obj, own, stated) = style::lift(&refs);
+    let mut tag = String::from("<table");
+    if !t.id.is_empty() {
+        tag.push_str(&format!(
+            " id=\"{}\" name=\"{}\"",
+            attr(&t.id),
+            attr(&t.name)
+        ));
+    }
+    tag.push_str(&geom_attrs(&t.geom));
+    let cols: Vec<String> = t.cols.iter().map(|w| pt(*w)).collect();
+    tag.push_str(&format!(" cols=\"{}\"", cols.join(" ")));
+    if let Some(s) = &t.style {
+        tag.push_str(&format!(" style=\"{}\"", attr(s)));
+    }
+    if !t.look.is_empty() {
+        tag.push_str(&format!(" look=\"{}\"", t.look.join(" ")));
+    }
+    if !obj.is_empty() {
+        tag.push(' ');
+        tag.push_str(&obj.attrs());
+    }
+    tag.push('>');
+    let mut out = vec![tag];
+    let mut k = 0;
+    for (r, row) in t.table.rows.iter().enumerate() {
+        let mut line = String::from("|");
+        for (c, cell) in row.iter().enumerate() {
+            match cell {
+                Cell::Left => line.push('|'),
+                Cell::Up => line.push_str(" ^^ |"),
+                Cell::Text(ps) => {
+                    let n = ps.len();
+                    let cps: Vec<CellPara> = stated[k..k + n]
+                        .iter()
+                        .map(|c| CellPara {
+                            style: None,
+                            content: c.clone(),
+                            props: Default::default(),
+                        })
+                        .collect();
+                    let ends: Vec<String> = own[k..k + n]
+                        .iter()
+                        .map(|o| {
+                            if o.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" {{{}}}", o.attrs())
+                            }
+                        })
+                        .collect();
+                    k += n;
+                    let bx = t.table.box_at(r, c);
+                    let text = cell_text_with(&cps, true, &ends);
+                    let body = match (bx.is_empty(), text.is_empty()) {
+                        (true, true) => String::new(),
+                        (true, false) => text,
+                        (false, true) => format!("{{{}}}", bx.write()),
+                        (false, false) => format!("{{{}}} {text}", bx.write()),
+                    };
+                    line.push_str(&format!(" {body} |"));
+                }
+            }
+        }
+        out.push(line);
+        if r == 0 {
+            out.push(format!("|{}", "---|".repeat(row.len())));
+        }
+    }
+    out.push("</table>".into());
+    out
 }
 
 pub fn picture_line(pic: &PictureItem) -> String {

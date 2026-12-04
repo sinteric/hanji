@@ -167,6 +167,7 @@ pub(crate) struct Parser<'a> {
     /// Parsing a Presentation's slot or shape text: `[text]{…}` is text
     /// formatting, and so is `{…}` at a paragraph's end (§5.3).
     pub(crate) text_styles: bool,
+    pub(crate) own_boxes: bool,
     /// Parsing a flow Document (§5.2): `{…}` and `[text]{…}` are its
     /// formatting; elsewhere, outside `text_styles`, they are text.
     flow: bool,
@@ -218,6 +219,7 @@ impl<'a> Parser<'a> {
             item_line: false,
             formatted: None,
             text_styles: false,
+            own_boxes: false,
             flow: false,
         }
     }
@@ -1023,7 +1025,7 @@ impl<'a> Parser<'a> {
 
     /// A pipe table, with its table line's properties.
     #[allow(clippy::type_complexity)]
-    fn table_with(
+    pub(crate) fn table_with(
         &mut self,
         i: usize,
         style: Option<String>,
@@ -1116,9 +1118,12 @@ impl<'a> Parser<'a> {
             let mut row = vec![];
             let mut mrow = vec![];
             let mut brow = vec![];
-            let row_box = styled::box_default()
-                .overlay(&table_box)
-                .overlay(&row_props[r]);
+            let base = if self.own_boxes {
+                Props::new()
+            } else {
+                styled::box_default()
+            };
+            let row_box = base.overlay(&table_box).overlay(&row_props[r]);
             for (c, cell) in cells.iter().enumerate() {
                 let text: String = cell.chars.iter().map(|s| s.2).collect();
                 if cell.chars.is_empty() {
@@ -1205,7 +1210,7 @@ impl<'a> Parser<'a> {
                     }
                     row.push(Cell::Text(paras));
                     mrow.push(Some(pmaps));
-                    brow.push(row_box.overlay(&own_box).diff(&styled::box_default()));
+                    brow.push(row_box.overlay(&own_box).diff(&base));
                 }
             }
             rows.push(row);

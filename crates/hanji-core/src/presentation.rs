@@ -1,7 +1,7 @@
 //! The Presentation model (DESIGN.md §5.3): a presentation's text resolved
 //! to one flat list of blocks, a [`Head`] for each slide, slot, shape,
-//! object, line and group followed by the blocks it holds (an object: its
-//! placeholder; a line or group: none). Each head's geometry is its
+//! object, line, group, picture and table followed by the blocks it holds
+//! (an object: its placeholder; a line, group, picture or table: none). Each head's geometry is its
 //! [`Place`]. Re-anchoring (design C, exact spans) then treats slides and
 //! shapes as blocks like any other: remainder entries anchored to a slide or
 //! a shape sit on its head.
@@ -37,6 +37,10 @@ pub fn picture_key(id: &str) -> String {
     format!("picture:{id}")
 }
 
+pub fn table_key(id: &str) -> String {
+    format!("table:{id}")
+}
+
 /// What a head stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -69,6 +73,12 @@ pub enum HeadKind<'a> {
         id: &'a str,
         name: &'a str,
     },
+    /// A table, its columns, style and grid in its place; an empty id is a
+    /// new one.
+    Table {
+        id: &'a str,
+        name: &'a str,
+    },
 }
 
 pub fn kind(h: &Head) -> HeadKind<'_> {
@@ -84,6 +94,8 @@ pub fn kind(h: &Head) -> HeadKind<'_> {
         HeadKind::Group { id, name: &h.label }
     } else if let Some(id) = h.key.strip_prefix("picture:") {
         HeadKind::Picture { id, name: &h.label }
+    } else if let Some(id) = h.key.strip_prefix("table:") {
+        HeadKind::Table { id, name: &h.label }
     } else {
         HeadKind::Slide { layout: &h.label }
     }
@@ -159,12 +171,23 @@ pub fn picture_head(p: &fmt::PictureItem) -> Block {
     })
 }
 
+pub fn table_head(t: &fmt::TableItem) -> Block {
+    Block::Head(Head {
+        level: 1,
+        key: table_key(&t.id),
+        label: t.name.clone(),
+        place: Some(Place::Table(Box::new(t.clone()))),
+        look: Default::default(),
+    })
+}
+
 /// A head's box, when it has one.
 pub fn geom_of(h: &Head) -> Option<fmt::Geom> {
     match &h.place {
         Some(Place::Box(g)) => Some(*g),
         Some(Place::Group(g)) => g.geom,
         Some(Place::Picture(p)) => p.geom,
+        Some(Place::Table(t)) => t.geom,
         _ => None,
     }
 }
@@ -251,6 +274,10 @@ pub fn resolve(
                 }
                 fmt::SlideItem::Picture(pic) => {
                     blocks.push(picture_head(pic));
+                    vec![]
+                }
+                fmt::SlideItem::Table(t) => {
+                    blocks.push(table_head(t));
                     vec![]
                 }
                 _ => vec![],
@@ -377,6 +404,11 @@ pub fn unresolve(
             HeadKind::Picture { .. } => {
                 if let (Some(s), Some(Place::Picture(p))) = (pres.slides.last_mut(), &h.place) {
                     s.items.push(fmt::SlideItem::Picture(p.clone()));
+                }
+            }
+            HeadKind::Table { .. } => {
+                if let (Some(s), Some(Place::Table(t))) = (pres.slides.last_mut(), &h.place) {
+                    s.items.push(fmt::SlideItem::Table((**t).clone()));
                 }
             }
         }

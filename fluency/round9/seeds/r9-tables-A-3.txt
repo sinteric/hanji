@@ -1,0 +1,41 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 720 x 540 pt
+---
+
+layout: Title Slide
+::title box="54 168 612 116" font="맑은 고딕" size=44pt color=tx1::
+한지 문서 서비스
+::subtitle box="108 306 504 138" font="맑은 고딕" size=28pt color=tx1*::
+투자 설명 자료
+
+---
+
+layout: Title Only
+::title box="36 22 648 90" font="맑은 고딕" size=40pt color=tx1::
+가격
+<table id="s4" name="Table 3" box="60 140 600 200" cols="200 200 200" style="Medium Style 2 - Accent 1" look="header-row banded-rows" font="맑은 고딕" size=16pt>
+| 요금제 | 월 요금 | 사용자 |
+|---|---|---|
+| 기본 | 9,900원 | 5명 |
+| **프로** | [19,900원]{color=#C00000} | 20명 |
+| 기업 | 문의 | 무제한 |
+</table>
+<keep id="k2" kind="chart" summary="막대 차트: 요금제별 가입자" box="60 360 600 150"/>
+
+---
+
+layout: Title Only
+::title box="36 22 648 90" font="맑은 고딕" size=40pt color=tx1::
+비교
+<table id="s3" name="Table 2" box="40 130 640 220" cols="240 200 200" style="No Style, Table Grid" look="header-row" size=14pt>
+| 기능 | 우리 | 경쟁사 A |
+|---|---|---|
+| 실시간 편집 | {fill=#E2F0D9} 지원 | 미지원 |
+| 한글 문서 | {fill=#E2F0D9} 지원 | {fill=#FCE4D6} 일부 |
+| 가격 | {valign=middle} 낮음<p/>연 단위 할인 | 높음 |
+</table>
+::notes::
+경쟁사 자료는 2026년 11월 기준이다.

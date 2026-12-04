@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -948,12 +948,58 @@ layout: Two Content
     a picture, a linked image, one cut to a custom shape, one in
     `mc:AlternateContent`, and a picture placeholder's picture (its slot's
     text).
-- **Charts, tables** and other objects the format does not model are
+- **Tables** (built 2026-12-04, §10 item 14) are a `<table>` line, the
+  table's rows as a pipe table, then `</table>`:
+
+  ```
+  <table id="s3" name="Table 2" box="72 144 576 144" cols="192 192 192" style="Medium Style 2 - Accent 1" look="header-row banded-rows" size=18pt>
+  | 분기 | 매출 | 증감 |
+  |---|---|---|
+  | 1분기 | 1,120 | +3% |
+  | {fill=#FFF2CC} 합계 || +8% |
+  </table>
+  ```
+
+  - The tag holds, in this order, `id` and `name` (an existing table's; a
+    new table has neither), `box`, `cols` (each column's width in points,
+    `a:gridCol`), `style` (the table style by name), `look` (the style
+    options that are on: `header-row`, `total-row`, `banded-rows`,
+    `first-column`, `last-column`, `banded-columns`, `a:tblPr`'s
+    `firstRow` … `bandCol`) and the text formatting all the cells share.
+    The box's width is the columns' sum, which is what PowerPoint draws
+    whatever the frame stores; `cols` that do not add up to it are refused.
+  - A style's name is the deck's (`ppt/tableStyles.xml`), or PowerPoint's
+    for the built-in styles a deck names by id without defining them
+    (`Medium Style 2 - Accent 1`, `Medium Style 4`, `No Style, Table Grid`,
+    `No Style, No Grid`); an id with neither shows as itself. PowerPoint
+    for Mac 16 draws such a built-in style and keeps its id on save
+    (checked 2026-12-04).
+  - Rows and cells are §5.2's pipe table: `^^` and `||` merges
+    (`rowSpan`/`vMerge`, `gridSpan`/`hMerge`), `<p/>` paragraphs, and a
+    cell's own `fill`, `border-top` … `border-left` and `valign` as `{…}`
+    at its start (`{…}` after a row applies to its cells). A cell's text
+    shows the formatting its runs set as a shape's does; what the style
+    gives (the header's bold, the banded fills) is not shown.
+  - Written as PowerPoint writes them (probes of 2026-12-04): an added row
+    copies the row before it (its height, each cell's `a:tcPr`), an added
+    column the column before it, and the frame grows or shrinks by the rows
+    added or removed while the text keeps the box's height; a box height
+    the text changes scales the rows. The frame's width becomes the
+    columns'. A changed cell keeps its paragraphs' XML as a group's shapes
+    do (character alignment). A new table takes its style and options as
+    written, rows of equal height filling its box (at least PowerPoint's
+    29.2 pt), and is named `Table N`.
+  - Left as shown, a table's frame is not touched (GetPut). Its fingerprint
+    leaves out its box, grid, style and options and its rows. Refused:
+    rotation, a cell's gradient, pattern or picture fill written anew,
+    paragraph styles in cells, and a table in a group or a placeholder
+    (those stay `<keep kind="table"/>`).
+- **Charts** and other objects the format does not model are
   a `<keep id kind summary box/>` line each (§5.1). They may be moved, resized,
   reordered or deleted, and their `id`, `kind` and `summary` never change;
   the id is made from the object without its geometry, so a moved or resized
-  object keeps it. Resizing a table scales its column widths and row heights;
-  a picture, moved or resized, keeps its crop. An object stored in more than one form
+  object keeps it. Resizing a table kept this way scales its column widths and
+  row heights; a picture, moved or resized, keeps its crop. An object stored in more than one form
   (`mc:AlternateContent`) is shown with its box and not moved here. Deleting one removes its parts; refused while an animation plays
   on it.
 - **Lines and connectors** are `<line id="s6" name="…" from="x y" to="x y"/>`:
@@ -2030,6 +2076,20 @@ side.
     [fluency/round8/CANDIDATES.md](fluency/round8/CANDIDATES.md), the results in
     [fluency/round8/RESULTS.md](fluency/round8/RESULTS.md) and the kit in
     [fluency/round8/](fluency/round8/).
+14. **Tables in Presentations (decided 2026-12-04; built 2026-12-04, §5.3)** —
+    by §6 round 9 and the owner, A: a pptx table, until then a
+    `<keep kind="table"/>`, is `<table id name box cols style look>`, its
+    rows as a pipe table, then `</table>`. Both candidates (B was a
+    self-closed `<table …/>` tag with its rows after it, ending at the
+    first line that is not a row) landed 144/144 after one fix round, A
+    with one invalid first answer (an edit's `old` that also occurred in
+    another table); B's answers were 0.8% shorter. The owner chose A for
+    one shape with `<group>` and an explicit end, which gives errors that
+    name the table. Built to PowerPoint's behaviour, probed in PowerPoint
+    for Mac 16 (§5.3). The candidates are in
+    [fluency/round9/CANDIDATES.md](fluency/round9/CANDIDATES.md), the
+    results in [fluency/round9/RESULTS.md](fluency/round9/RESULTS.md) and
+    the kit in [fluency/round9/](fluency/round9/).
 
 ## 11. Blind spots
 

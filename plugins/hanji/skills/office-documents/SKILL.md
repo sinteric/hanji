@@ -126,6 +126,10 @@ height=56.7pt}`: change its alt text, its size or its image (another of the
 file's images, by `src`), move it, or delete it. A new picture uses an image
 the file already has; `hanji guide` has the rules.
 
+In a `.pptx`, a table is `<table id name box cols style look>`, its rows as a
+pipe table, then `</table>`: edit its cells, rows, columns, merges, style and
+style options; a new table has no id or name. `hanji guide` has the rules.
+
 ## If the launcher fails
 
 The launcher says on stderr, in one line, what failed and how to fix it.
