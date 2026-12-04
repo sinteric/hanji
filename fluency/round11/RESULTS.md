@@ -45,3 +45,7 @@ The owner chose B on 2026-12-04, for every format: a chart is one self-closed `<
 Settled with the owner on the same day, outside the test: a Spreadsheet chart is placed like a shape on its sheet,
 `name="차트 1" anchor="H5:M20"` (Excel's two-cell anchor, which keeps its size), not `at=H5`. Following `<field
 options>` (round 10), a `|`, `;` or `:` in a Presentation chart's name is written `\|`, `\;`, `\:`.
+
+The owner settled the Document form on 2026-12-04: a chart alone in its paragraph is a block line there, sized as
+a picture is, `<chart width=15cm height=7.5cm type=pie title="Sales" categories="…" series="…"/>`; any other
+Document chart stays a `<keep/>`.
