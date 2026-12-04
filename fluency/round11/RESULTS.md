@@ -41,3 +41,7 @@ The owner chose B on 2026-12-04, for every format: a chart is one self-closed `<
 - **Every task landed under B**, 144 of 144, against 141 of 144 under A, and no answer under either was invalid.
 - **B is shorter**, 17% for Presentations and 6% for Spreadsheets, and an edit replaces one line.
 - **B's risks did not occur:** no value count disagreed with the categories, and no separator was lost.
+
+Settled with the owner on the same day, outside the test: a Spreadsheet chart is placed like a shape on its sheet,
+`name="차트 1" anchor="H5:M20"` (Excel's two-cell anchor, which keeps its size), not `at=H5`. Following `<field
+options>` (round 10), a `|`, `;` or `:` in a Presentation chart's name is written `\|`, `\;`, `\:`.
