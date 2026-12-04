@@ -396,7 +396,7 @@ pub fn apply(book: &mut Book, i: usize, wanted: &[ChartDecl]) -> Result<(), Stri
             let Some(Node::El(el)) = d.root.children.get_mut(h.node) else {
                 return Err(format!("{drawing}: the chart \"{}\" moved", h.decl.name));
             };
-            move_anchor(el, &w.anchor, &xdr)?;
+            shapes::move_anchor(el, &w.anchor, &xdr)?;
             if let Some(frame) = shapes::object_of_mut(el) {
                 shapes::set_name(frame, &w.name);
             }
@@ -467,22 +467,6 @@ pub fn apply(book: &mut Book, i: usize, wanted: &[ChartDecl]) -> Result<(), Stri
     }
     book.put_part(&drawing, xml::write_doc(&d));
     Ok(())
-}
-
-fn move_anchor(el: &mut Element, range: &str, xdr: &str) -> Result<(), String> {
-    let r =
-        CellRange::parse(range).ok_or_else(|| format!("anchor \"{range}\" is not an A1 range"))?;
-    if r.first == r.last && el.local() == "twoCellAnchor" {
-        if let Some(old) = shapes::anchor_range(el).and_then(|s| CellRange::parse(&s)) {
-            let shift = |c: u32, from: u32, to: u32| (c + to).saturating_sub(from);
-            let last = CellRef::new(
-                shift(old.last.col, old.first.col, r.first.col),
-                shift(old.last.row, old.first.row, r.first.row),
-            );
-            return shapes::set_anchor_range(el, &CellRange::new(r.first, last).to_string(), xdr);
-        }
-    }
-    shapes::set_anchor_range(el, range, xdr)
 }
 
 fn rewrite(

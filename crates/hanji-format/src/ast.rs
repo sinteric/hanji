@@ -402,6 +402,18 @@ pub fn shown_pct(v: i64) -> String {
     }
 }
 
+impl From<[i64; 4]> for Crop {
+    fn from([l, t, r, b]: [i64; 4]) -> Crop {
+        Crop { l, t, r, b }
+    }
+}
+
+impl From<Crop> for [i64; 4] {
+    fn from(c: Crop) -> [i64; 4] {
+        c.vals()
+    }
+}
+
 impl Crop {
     pub fn is_zero(&self) -> bool {
         (self.l, self.t, self.r, self.b) == (0, 0, 0, 0)

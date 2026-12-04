@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1327,12 +1327,11 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   shape line or a nested group, and members share the group's two-cell or
   one-cell anchor. The model may keep, add, remove or change them.
   Geometry, fills, outlines, WordArt and other styling the syntax does not
-  name stay as the original XML. A connector, picture, cell-linked
-  text (`textlink`), an absolute-anchor object, or a group that holds
-  those or a chart stays a placeholder (charts are lines of their own,
-  below). A sheet with more than 1,024 modelled shapes keeps them as
-  placeholders. Pictures and pivot tables are `<keep/>`
-  placeholders (rule 8). A value that breaks a validation is refused when
+  name stay as the original XML. A connector, cell-linked text
+  (`textlink`), an absolute-anchor object, or a group that holds those, a
+  picture or a chart stays a placeholder (charts and pictures are lines of
+  their own, below). A sheet with more than 1,024 modelled shapes keeps
+  them as placeholders. Pivot tables are `<keep/>` placeholders (rule 8). A value that breaks a validation is refused when
   the rule can be checked.
 
 - **Cell data** is read through a row window of one table or range: a pipe
@@ -1424,6 +1423,55 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
     whose series do not share one categories range, a combination, 3-D,
     stock, radar or other chart, a chart in a group, a chart part two
     frames show, and a chart sheet's chart.
+
+- **Pictures** (built 2026-12-05, §10 item 17) are one line in their
+  sheet's block, in drawing order, the Presentation's `<picture/>` tag
+  placed like a shape:
+
+  ```
+  <picture name="그림 1" anchor="E9:G14" src="media/image1.png" crop="10 0 5 0" mask="ellipse" alt="빨간 사각형"/>
+  ```
+
+  - The tag holds, in this order, `name` and `anchor` as a `<shape>` has
+    them (Excel's two-cell anchor; a one-cell anchor shows its cell),
+    `src` (the image part, named from the workbook's folder:
+    `xl/media/image1.png` is `media/image1.png`), and `crop`, `mask` and
+    `alt` as a slide's picture has them (§5.3 **Pictures**), each left out
+    when the picture has none. Another picture's `src` names the same
+    image; a new picture or a changed `src` names an image the file
+    already has.
+  - A picture is shown when it is an `xdr:pic` in a two-cell or one-cell
+    anchor, not in a group, whose image is embedded (`r:embed`) in the
+    package. Rotation, flips and picture effects are not shown and stay as
+    the original XML.
+  - Written as Excel writes them (probes X1–X3 of 2026-12-05, Excel for
+    Mac 16): a line is matched to a picture by the same line, then its
+    name, then its anchor, then its `src`; a changed anchor rewrites
+    `from`, `to` and `a:xfrm` (computed from the sheet's column widths and
+    row heights) and keeps `editAs` (a single cell on a two-cell anchor
+    moves the picture and keeps its size in cells); a changed name
+    rewrites `cNvPr name`, a changed `alt` its `descr` (none removes it);
+    `crop` writes `a:srcRect` in thousandths of a percent, a value left as
+    shown keeping its stored value; `mask` writes `a:prstGeom`; a changed
+    `src` points `r:embed` at the image, through the relationship the
+    drawing has or a new one, and an image nothing uses any more goes. A
+    deleted line removes its anchor, its relationship and an image nothing
+    else uses (and the drawing when it is left empty). A new picture is
+    what Excel's *Insert › Pictures* writes: a `twoCellAnchor
+    editAs="oneCell"` holding an `xdr:pic` with the next `cNvPr id`, the
+    name as written, an empty `a:picLocks`, the image's `r:embed` with
+    `a14:useLocalDpi val="0"`, `a:stretch`, an `a:xfrm` from the anchor,
+    and `prstGeom rect` or the mask; a single cell is a one-cell anchor of
+    the image's own size in pixels at 96 dpi (a PNG, JPEG, GIF or BMP),
+    else of a new shape's 1.5 × 0.75 inches. A sheet without a drawing
+    gets one. Refused: a `src` that is not an image of the file (a path, a
+    web address, a part the file does not have), a crop that cuts off the
+    whole image, a mask that is not a preset name, and a picture line in a
+    chart sheet's block.
+  - Left as shown, a picture's anchor and parts are not touched (GetPut).
+    Still `<keep kind="picture"/>`: a linked picture (`r:link`), a
+    camera-tool picture, one cut to a custom shape, a picture in a group or
+    in an `mc:AlternateContent`, and a picture in a chart sheet.
 
 ### 5.5 No Document in its other format
 
@@ -2265,6 +2313,21 @@ side.
     [fluency/round11/CANDIDATES.md](fluency/round11/CANDIDATES.md), the
     results in [fluency/round11/RESULTS.md](fluency/round11/RESULTS.md) and
     the kit in [fluency/round11/](fluency/round11/).
+17. **Pictures in Spreadsheets (decided and built 2026-12-05, §5.4)** —
+    by §6 round 12, A: a Spreadsheet picture, until then a
+    `<keep kind="picture"/>`, is the Presentation's tag placed like a
+    shape, `<picture name anchor src crop mask alt/>`, one line in its
+    sheet's block. B was the Document's image placed like a shape,
+    `![alt](src){name="…" anchor=E9:G14}`. A landed 72/72 on the first try
+    with no invalid answer; B 71/72, then 72/72 after one fix round (an
+    unquoted name with a space, B's own risk); B's answers were 19.5%
+    shorter. The owner chose A: it landed every task on the first try, it
+    makes every object in a sheet a tag (`<shape>`, `<group>`, `<chart>`,
+    `<picture>`), and a picture is the same tag in a Spreadsheet and a
+    Presentation. The candidates and the Excel probes are in
+    [fluency/round12/CANDIDATES.md](fluency/round12/CANDIDATES.md), the
+    results in [fluency/round12/RESULTS.md](fluency/round12/RESULTS.md) and
+    the kit in [fluency/round12/](fluency/round12/).
 
 ## 11. Blind spots
 

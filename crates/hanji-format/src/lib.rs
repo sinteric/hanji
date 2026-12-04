@@ -14,6 +14,7 @@ pub mod look;
 pub mod names;
 pub mod ops;
 pub mod parse;
+mod picture;
 pub mod pres;
 pub mod presets;
 pub mod props;

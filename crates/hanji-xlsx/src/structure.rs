@@ -1,17 +1,17 @@
 //! Edits to the structure text (§5.4: the structure is text the model may
 //! edit): a column's type, format or formula, a new column at the end of a
 //! table, a new table, a new sheet at the end, merged ranges, hyperlinks,
-//! notes, data validations, conditional formats, drawing shapes, charts, a
-//! deleted placeholder. Table, sheet and column edits become range operations, so
+//! notes, data validations, conditional formats, drawing shapes, charts,
+//! pictures, a deleted placeholder. Table, sheet and column edits become range operations, so
 //! the text and the operations share one validator and one implementation.
 //! Merged ranges, hyperlinks, notes, validations, conditional formats,
-//! drawing shapes and charts are applied from their structure lines. Any other change
+//! drawing shapes, charts and pictures are applied from their structure lines. Any other change
 //! is refused with the form it should take.
 
 use hanji_format::ops::{ColumnSpec, RangeOp};
 use hanji_format::sheet::{
-    ChartDecl, CondFormatDecl, DrawingItem, HyperlinkDecl, MergeDecl, NoteDecl, SheetItem,
-    Spreadsheet, TableDecl, ValidationDecl,
+    ChartDecl, CondFormatDecl, DrawingItem, HyperlinkDecl, MergeDecl, NoteDecl, PictureDecl,
+    SheetItem, Spreadsheet, TableDecl, ValidationDecl,
 };
 
 /// Whether two structures are the same (front matter aside).
@@ -120,6 +120,17 @@ pub fn charts(items: &[SheetItem]) -> Vec<ChartDecl> {
         .iter()
         .filter_map(|i| match i {
             SheetItem::Chart(c) => Some(c.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The `<picture/>` lines of a sheet, in the order written.
+pub fn pictures(items: &[SheetItem]) -> Vec<PictureDecl> {
+    items
+        .iter()
+        .filter_map(|i| match i {
+            SheetItem::Picture(p) => Some(p.clone()),
             _ => None,
         })
         .collect()

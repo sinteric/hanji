@@ -147,7 +147,7 @@ fn budget_callout_is_a_shape_line() {
 }
 
 #[test]
-fn withdrawing_textbox_and_picture_keeps() {
+fn withdrawing_textbox_and_picture_lines() {
     let bytes = corpus_file("WithDrawing.xlsx");
     let imp = XlsxEngine
         .import(&bytes, &ImportOptions::default())
@@ -156,12 +156,13 @@ fn withdrawing_textbox_and_picture_keeps() {
         shape_lines(&imp.text),
         ["<shape name=\"TextBox 8\" anchor=\"D16\">Sheet with various pictures&#10;(jpeg, png, wmf, emf and pict)</shape>"]
     );
-    let pictures = keep_kinds(&imp.text)
-        .into_iter()
-        .filter(|k| k == "picture")
+    let pictures = imp
+        .text
+        .lines()
+        .filter(|l| l.starts_with("<picture "))
         .count();
     assert_eq!(pictures, 5);
-    assert!(!keep_kinds(&imp.text).iter().any(|k| k == "shape"));
+    assert!(keep_kinds(&imp.text).is_empty());
 }
 
 #[test]

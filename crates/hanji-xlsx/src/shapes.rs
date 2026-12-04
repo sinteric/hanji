@@ -4,12 +4,15 @@
 //! anchors that changed, and leaves each reused anchor in its original
 //! z-order among pictures and charts. Geometry and styling the syntax does
 //! not name stay as the original XML. Charts the text shows are
-//! `<chart/>` lines ([`crate::chart`]); connectors, other charts, pictures,
-//! cell-linked text, and groups that hold those stay placeholders. A sheet
-//! with more than one drawing part can be read but not edited.
+//! `<chart/>` lines ([`crate::chart`]) and pictures `<picture/>` lines
+//! ([`crate::picture`]); connectors, other charts and pictures, cell-linked
+//! text, and groups that hold those stay placeholders. A sheet with more
+//! than one drawing part can be read but not edited.
 
 use hanji_core::cells::{CellRange, CellRef};
-use hanji_format::sheet::{ChartDecl, DrawingItem, GroupDecl, ShapeDecl, MAX_SHAPE_LINES};
+use hanji_format::sheet::{
+    ChartDecl, DrawingItem, GroupDecl, PictureDecl, ShapeDecl, MAX_SHAPE_LINES,
+};
 use hanji_package::opc::{self, Rel};
 use hanji_package::package;
 use hanji_package::xml::{self, Element, Node};
@@ -22,11 +25,13 @@ const XDR_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/spreadshe
 pub(crate) const A_NS: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const CT_DRAWING: &str = "application/vnd.openxmlformats-officedocument.drawing+xml";
 
-/// A modelled shape/group, a chart, or a drawing object that stays a placeholder.
+/// A modelled shape/group, a chart, a picture, or a drawing object that
+/// stays a placeholder.
 #[derive(Clone, Debug)]
 pub enum DrawingLine {
     Item(DrawingItem),
     Chart(ChartDecl),
+    Picture(PictureDecl),
     Keep(Shown),
 }
 
@@ -55,7 +60,7 @@ pub fn modelled(book: &Book, i: usize) -> Option<Vec<DrawingItem>> {
         out.into_iter()
             .filter_map(|l| match l {
                 DrawingLine::Item(it) => Some(it),
-                DrawingLine::Chart(_) | DrawingLine::Keep(_) => None,
+                DrawingLine::Chart(_) | DrawingLine::Picture(_) | DrawingLine::Keep(_) => None,
             })
             .collect(),
     )
@@ -157,6 +162,8 @@ fn classify_part(book: &Book, part: &str, modelled: &mut usize) -> Vec<DrawingLi
             None => {
                 if let Some(c) = crate::chart::decl(book, part, &d.root, a, &rels) {
                     out.push(DrawingLine::Chart(c));
+                } else if let Some(p) = crate::picture::decl(book, part, a, &rels) {
+                    out.push(DrawingLine::Picture(p));
                 } else if let Some(s) = drawing::shown_of(book, part, a, &rels) {
                     out.push(DrawingLine::Keep(s));
                 }
@@ -234,7 +241,7 @@ pub(crate) fn cnv_name(obj: &Element) -> Option<String> {
         .filter(|n| !n.is_empty())
 }
 
-fn cnv_name_mut(obj: &mut Element) -> Option<&mut Element> {
+pub(crate) fn cnv_name_mut(obj: &mut Element) -> Option<&mut Element> {
     let nv = obj.elements_mut().find(|e| e.local().starts_with("nv"))?;
     nv.elements_mut().find(|e| e.local() == "cNvPr")
 }
@@ -558,6 +565,22 @@ pub(crate) fn set_anchor_range(el: &mut Element, range: &str, xdr: &str) -> Resu
         insert_after_from(el, to);
     }
     Ok(())
+}
+
+pub(crate) fn move_anchor(el: &mut Element, range: &str, xdr: &str) -> Result<(), String> {
+    let r =
+        CellRange::parse(range).ok_or_else(|| format!("anchor \"{range}\" is not an A1 range"))?;
+    if r.first == r.last && el.local() == "twoCellAnchor" {
+        if let Some(old) = anchor_range(el).and_then(|s| CellRange::parse(&s)) {
+            let shift = |c: u32, from: u32, to: u32| (c + to).saturating_sub(from);
+            let last = CellRef::new(
+                shift(old.last.col, old.first.col, r.first.col),
+                shift(old.last.row, old.first.row, r.first.row),
+            );
+            return set_anchor_range(el, &CellRange::new(r.first, last).to_string(), xdr);
+        }
+    }
+    set_anchor_range(el, range, xdr)
 }
 
 fn to_two_cell(el: &mut Element, xdr: &str) {

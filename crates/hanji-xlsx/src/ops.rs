@@ -1207,10 +1207,17 @@ fn apply_drawings(
 ) -> Result<(), String> {
     for (i, ns) in parsed.sheets.iter().enumerate() {
         let charts = structure::charts(&ns.items);
+        let pictures = structure::pictures(&ns.items);
         if book.sheets.get(i).is_none_or(|s| s.kind != SheetKind::Work) {
             if !charts.is_empty() {
                 return Err(format!(
                     "sheet {} is a chart sheet; its chart stays a placeholder — write <chart …/> lines in a sheet of cells",
+                    ns.name
+                ));
+            }
+            if !pictures.is_empty() {
+                return Err(format!(
+                    "sheet {} is a chart sheet; a picture on it stays a placeholder — write <picture …/> lines in a sheet of cells",
                     ns.name
                 ));
             }
@@ -1219,6 +1226,7 @@ fn apply_drawings(
         let wanted = structure::drawing_items(&ns.items);
         crate::shapes::apply(book, i, &wanted)?;
         crate::chart::apply(book, i, &charts)?;
+        crate::picture::apply(book, i, &pictures)?;
     }
     Ok(())
 }

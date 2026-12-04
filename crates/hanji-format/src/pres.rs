@@ -246,7 +246,7 @@ pub fn parse_pt(s: &str) -> Option<i64> {
 }
 
 /// A plain decimal number: digits, an optional sign and fraction.
-fn parse_num(s: &str) -> Option<f64> {
+pub(crate) fn parse_num(s: &str) -> Option<f64> {
     let u = s.strip_prefix('-').unwrap_or(s);
     let ok = u.starts_with(|c: char| c.is_ascii_digit())
         && u.chars().all(|c| c.is_ascii_digit() || c == '.')
@@ -1217,31 +1217,6 @@ fn line_item(
 
 const PICTURE_FORM: &str = "a picture is <picture id=\"…\" name=\"…\" box=\"…\" src=\"…\"/>, its id and name as they are in the file, with crop=\"left top right bottom\" (percent cut off each edge), mask=\"ellipse\" (the preset shape it is cut to) and alt=\"…\" (its alternative text) when it has them; a new picture is <picture box=\"…\" src=\"…\"/>";
 
-/// `crop="l t r b"` in percent → thousandths of a percent.
-fn parse_crop(v: &str) -> Result<Crop, String> {
-    let n: Vec<Option<f64>> = v.split_whitespace().map(parse_num).collect();
-    let [Some(l), Some(t), Some(r), Some(b)] = n.as_slice() else {
-        return Err(format!("crop=\"{v}\" is not a crop; it is four numbers, the percent of the image cut off at its left, top, right and bottom edges, such as crop=\"10 0 10 0\"."));
-    };
-    let k = |x: f64| (x * PER_PERCENT as f64).round() as i64;
-    let c = Crop {
-        l: k(*l),
-        t: k(*t),
-        r: k(*r),
-        b: k(*b),
-    };
-    if c.l + c.r >= 100 * PER_PERCENT || c.t + c.b >= 100 * PER_PERCENT {
-        return Err(format!("crop=\"{v}\" cuts off the whole image: left and right together, and top and bottom together, stay under 100."));
-    }
-    if [c.l, c.t, c.r, c.b]
-        .iter()
-        .any(|x| *x < -1000 * PER_PERCENT)
-    {
-        return Err(format!("crop=\"{v}\" has a value below -1000; a negative crop leaves space beside the image, at most ten times its size."));
-    }
-    Ok(c)
-}
-
 /// A `<picture …/>` line; `member`: one of a group's objects.
 fn picture(
     p: &mut Parser,
@@ -1318,7 +1293,7 @@ fn picture(
         p.err(i, tag.col, format!("a picture shows its box: {form}."));
         return None;
     }
-    let crop = match vals[3].as_deref().map(parse_crop) {
+    let crop = match vals[3].as_deref().map(crate::picture::parse_crop) {
         None => None,
         Some(Ok(c)) => Some(c),
         Some(Err(m)) => {
@@ -1326,23 +1301,11 @@ fn picture(
             return None;
         }
     };
-    let mask = match vals[4].as_deref() {
+    let mask = match vals[4].as_deref().map(crate::picture::parse_mask) {
         None => None,
-        Some(m) if crate::presets::is_preset(m) => Some(m.to_string()),
-        Some(m) => {
-            let near = crate::presets::near_presets(m);
-            let hint = if near.is_empty() {
-                " such as ellipse, roundRect, triangle, hexagon or star5".to_string()
-            } else {
-                format!(": {}", near.join(", "))
-            };
-            p.err(
-                i,
-                col_of("mask"),
-                format!(
-                    "mask=\"{m}\" is not a preset shape; a mask is a DrawingML preset name{hint}."
-                ),
-            );
+        Some(Ok(m)) => Some(m),
+        Some(Err(m)) => {
+            p.err(i, col_of("mask"), m);
             return None;
         }
     };
@@ -2223,25 +2186,11 @@ pub fn picture_line(pic: &PictureItem) -> String {
     }
     out.push_str(&geom_attrs(&pic.geom));
     out.push_str(&format!(" src=\"{}\"", attr(&pic.src)));
-    if let Some(c) = pic.crop.filter(|c| !c.is_zero()) {
-        out.push_str(&format!(
-            " crop=\"{} {} {} {}\"",
-            shown_pct(c.l),
-            shown_pct(c.t),
-            shown_pct(c.r),
-            shown_pct(c.b)
-        ));
-    }
-    if let Some(m) = &pic.mask {
-        out.push_str(&format!(" mask=\"{}\"", attr(m)));
-    }
-    if let Some(a) = &pic.alt {
-        // Alternative text may hold line breaks; the line cannot.
-        out.push_str(&format!(
-            " alt=\"{}\"",
-            attr(a).replace('\n', "&#10;").replace('\r', "&#13;")
-        ));
-    }
+    out.push_str(&crate::picture::look_attrs(
+        pic.crop,
+        pic.mask.as_deref(),
+        pic.alt.as_deref(),
+    ));
     out.push_str("/>");
     out
 }

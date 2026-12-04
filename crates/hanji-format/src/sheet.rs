@@ -117,6 +117,7 @@ pub enum SheetItem {
     /// A group of drawing shapes (`<group name="…">` … `</group>`).
     Group(GroupDecl),
     Chart(ChartDecl),
+    Picture(PictureDecl),
     Keep(Keep),
 }
 
@@ -334,6 +335,33 @@ pub struct ChartDecl {
     pub series: Vec<crate::chart::RangeSeries>,
 }
 
+/// A picture on a sheet (round 12 A): `<picture name="그림 1" anchor="E9:G14"
+/// src="media/image1.png" crop="10 0 5 0" mask="ellipse" alt="…"/>`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PictureDecl {
+    pub name: String,
+    /// Canonical A1 cell or range of Excel's two-cell (or one-cell) anchor.
+    pub anchor: String,
+    /// The image part, named from the workbook's folder (`media/image1.png`).
+    pub src: String,
+    /// The part cut off each edge, in thousandths of a percent; `None` for none.
+    pub crop: Option<crate::ast::Crop>,
+    /// The preset shape it is cut to; `None` for a rectangle.
+    pub mask: Option<String>,
+    pub alt: Option<String>,
+}
+
+impl PictureDecl {
+    /// As the text shows it: its crop rounded to a tenth of a percent.
+    #[must_use]
+    pub fn shown(&self) -> PictureDecl {
+        PictureDecl {
+            crop: self.crop.map(|c| c.shown()).filter(|c| !c.is_zero()),
+            ..self.clone()
+        }
+    }
+}
+
 impl Spreadsheet {
     pub fn tables(&self) -> impl Iterator<Item = (&SheetDecl, &TableDecl)> {
         self.sheets.iter().flat_map(|s| {
@@ -514,6 +542,7 @@ const VALIDATION_FORM: &str =
 const CONDITIONAL_FORMAT_FORM: &str =
     "<conditional-format range=\"A1:A10\" type=\"cellIs\" operator=\"greaterThan\" formula=\"5\" dxf=\"fill=#FFC7CE\"/> or <conditional-format range=\"E4\" type=\"dataBar\" min=\"num:0\" max=\"max\" fill=\"#638EC6\"/>";
 const CHART_FORM: &str = "<chart name=\"…\" anchor=\"H5:M20\" type=column title=\"…\" categories=매출!$B$4:$B$18 series=\"매출!D3: 매출!$D$4:$D$18\"/>";
+const PICTURE_FORM: &str = "<picture name=\"…\" anchor=\"E9:G14\" src=\"media/image1.png\"/>, with crop=\"left top right bottom\" (percent cut off each edge), mask=\"ellipse\" (the preset shape it is cut to) and alt=\"…\" (its alternative text) when it has them";
 const SHAPE_FORM: &str =
     "<shape name=\"…\" anchor=\"B2:D5\">text</shape> or <shape name=\"…\" anchor=\"B2:D5\"/>";
 const GROUP_FORM: &str = "<group name=\"…\">, one <shape> line per member, and </group>";
@@ -677,6 +706,13 @@ pub fn parse_spreadsheet(text: &str, names: &Names) -> Result<Spreadsheet, Vec<D
             i += 1;
             continue;
         }
+        if t.starts_with("<picture") {
+            if let Some(c) = picture_tag(&mut p, i) {
+                sheet.items.push(SheetItem::Picture(c));
+            }
+            i += 1;
+            continue;
+        }
         if t.starts_with("<chart") {
             if let Some(c) = chart_tag(&mut p, i) {
                 sheet.items.push(SheetItem::Chart(c));
@@ -721,7 +757,7 @@ pub fn parse_spreadsheet(text: &str, names: &Names) -> Result<Spreadsheet, Vec<D
         } else if t.starts_with('|') {
             p.err(i, col, format!("a pipe table here belongs inside a table block: {TABLE_FORM}. Cell data is written by range operations."));
         } else {
-            p.err(i, col, format!("a sheet holds only table blocks ({TABLE_FORM}), merge lines ({MERGE_FORM}), hyperlink lines ({HYPERLINK_FORM}), note lines ({NOTE_FORM}), validation lines ({VALIDATION_FORM}), conditional-format lines ({CONDITIONAL_FORMAT_FORM}), shape lines ({SHAPE_FORM}), group blocks ({GROUP_FORM}), chart lines ({CHART_FORM}), placeholders ({KEEP_FORM}) and the format lines of its cells."));
+            p.err(i, col, format!("a sheet holds only table blocks ({TABLE_FORM}), merge lines ({MERGE_FORM}), hyperlink lines ({HYPERLINK_FORM}), note lines ({NOTE_FORM}), validation lines ({VALIDATION_FORM}), conditional-format lines ({CONDITIONAL_FORMAT_FORM}), shape lines ({SHAPE_FORM}), group blocks ({GROUP_FORM}), chart lines ({CHART_FORM}), picture lines ({PICTURE_FORM}), placeholders ({KEEP_FORM}) and the format lines of its cells."));
         }
         i += 1;
     }
@@ -2059,6 +2095,73 @@ fn chart_tag(p: &mut Parser<'_>, i: usize) -> Option<ChartDecl> {
     })
 }
 
+fn picture_tag(p: &mut Parser<'_>, i: usize) -> Option<PictureDecl> {
+    let attrs = tag_attrs(
+        p,
+        i,
+        "picture",
+        PICTURE_FORM,
+        &["name", "anchor", "src", "crop", "mask", "alt"],
+    )?;
+    let (Some(name), Some(raw), Some(src)) = (
+        get(&attrs, "name"),
+        get(&attrs, "anchor"),
+        get(&attrs, "src"),
+    ) else {
+        p.err(
+            i,
+            1,
+            format!("<picture> has a name, an anchor and its image: {PICTURE_FORM}."),
+        );
+        return None;
+    };
+    if name.is_empty() {
+        p.err(i, 1, format!("name is empty; a picture is {PICTURE_FORM}."));
+        return None;
+    }
+    if src.trim().is_empty() {
+        p.err(
+            i,
+            1,
+            format!("src is empty; a picture names one of the file's images: {PICTURE_FORM}."),
+        );
+        return None;
+    }
+    let anchor = match parse_sheet_range(raw) {
+        Ok(r) => r,
+        Err(m) => {
+            p.err(i, 1, m.replace("range=", "anchor="));
+            return None;
+        }
+    };
+    let crop = match get(&attrs, "crop").map(crate::picture::parse_crop) {
+        None => None,
+        Some(Ok(c)) => Some(c).filter(|c| !c.is_zero()),
+        Some(Err(m)) => {
+            p.err(i, 1, m);
+            return None;
+        }
+    };
+    let mask = match get(&attrs, "mask").map(crate::picture::parse_mask) {
+        None => None,
+        Some(Ok(m)) => Some(m).filter(|m| m != "rect"),
+        Some(Err(m)) => {
+            p.err(i, 1, m);
+            return None;
+        }
+    };
+    Some(PictureDecl {
+        name: name.to_string(),
+        anchor,
+        src: src.trim().to_string(),
+        crop,
+        mask,
+        alt: get(&attrs, "alt")
+            .filter(|a| !a.is_empty())
+            .map(str::to_string),
+    })
+}
+
 fn keep_tag(p: &mut Parser<'_>, i: usize) -> Option<Keep> {
     let attrs = tag_attrs(p, i, "keep", KEEP_FORM, &["id", "kind", "summary"])?;
     match (
@@ -2251,6 +2354,10 @@ pub fn serialize_spreadsheet(s: &Spreadsheet) -> String {
                     out.push(chart_line(c));
                     i += 1;
                 }
+                SheetItem::Picture(c) => {
+                    out.push(picture_line(c));
+                    i += 1;
+                }
                 SheetItem::Keep(k) => {
                     out.push(format!(
                         "<keep id=\"{}\" kind=\"{}\" summary=\"{}\"/>",
@@ -2327,6 +2434,16 @@ pub fn chart_line(c: &ChartDecl) -> String {
         attr(&crate::chart::ranges_attr(&c.series))
     ));
     s
+}
+
+pub fn picture_line(c: &PictureDecl) -> String {
+    format!(
+        "<picture name=\"{}\" anchor=\"{}\" src=\"{}\"{}/>",
+        attr(&c.name),
+        attr(&c.anchor),
+        attr(&c.src),
+        crate::picture::look_attrs(c.crop, c.mask.as_deref(), c.alt.as_deref())
+    )
 }
 
 pub fn merge_line(m: &MergeDecl) -> String {

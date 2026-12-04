@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use hanji_core::presentation::{geom_of, kind, HeadKind};
 use hanji_core::{Block, Entry, Head, Kind, Para, Part, Place, Remainder};
-use hanji_format::{Atom, Crop, Geom, GroupItem, Inline, Marks, PictureItem, SlideItem};
+use hanji_format::{Atom, Geom, GroupItem, Inline, Marks, PictureItem, SlideItem};
 use hanji_package::opc::{self, Rel};
 use hanji_package::package;
 use hanji_package::xml::{self, fragment, insert_ordered, Element, Node};
@@ -875,11 +875,11 @@ impl<'a> Exporter<'a> {
                 .ok_or("the picture has no p:blipFill")?;
             let stored = bf.child("a:srcRect").map(crop_of).unwrap_or_default();
             let c = stored.merged(&w.crop.unwrap_or_default());
-            set_crop(bf, &c);
+            hanji_package::picture::set_src_rect(bf, c.into(), "a:");
         }
         if st.mask != w.mask {
             let sp = e.child_mut("p:spPr").ok_or("the picture has no p:spPr")?;
-            set_preset(sp, w.mask.as_deref().unwrap_or("rect"));
+            hanji_package::picture::set_preset(sp, w.mask.as_deref().unwrap_or("rect"), "a:");
         }
         if st.alt != w.alt {
             let c = c_nv_pr_mut(e).ok_or("the picture has no p:cNvPr")?;
@@ -2717,80 +2717,6 @@ fn image_type(d: &[u8]) -> Option<(&'static str, &'static str)> {
         Some(("bmp", "image/bmp"))
     } else {
         None
-    }
-}
-
-/// `a:srcRect` for a crop (after `a:blip`, as the schema orders
-/// `p:blipFill`); only the values that differ are set, and an empty crop
-/// leaves no `a:srcRect` unless it holds something else.
-fn set_crop(bf: &mut Element, c: &Crop) {
-    if bf.child("a:srcRect").is_none() {
-        if c.is_zero() {
-            return;
-        }
-        let at = bf
-            .children
-            .iter()
-            .position(|n| matches!(n, Node::El(e) if e.is("a:blip")))
-            .map_or(0, |k| k + 1);
-        bf.children.insert(at, Node::El(el("a:srcRect")));
-    }
-    let r = bf.child_mut("a:srcRect").unwrap();
-    for (k, v) in [("l", c.l), ("t", c.t), ("r", c.r), ("b", c.b)] {
-        let had = r
-            .get(k)
-            .and_then(|x| x.trim().parse::<i64>().ok())
-            .unwrap_or(0);
-        if had != v || (v == 0 && r.get(k).is_some()) {
-            if v == 0 {
-                r.remove_attr(k);
-            } else {
-                r.set(k, &v.to_string());
-            }
-        }
-    }
-    if r.attrs.is_empty() && r.children.is_empty() {
-        bf.children
-            .retain(|n| !matches!(n, Node::El(e) if e.is("a:srcRect")));
-    }
-}
-
-/// The `p:spPr` order (CT_ShapeProperties) around the geometry.
-const SPPR_ORDER: &[&str] = &[
-    "xfrm",
-    "custGeom",
-    "prstGeom",
-    "noFill",
-    "solidFill",
-    "gradFill",
-    "blipFill",
-    "pattFill",
-    "grpFill",
-    "ln",
-    "effectLst",
-    "effectDag",
-    "scene3d",
-    "sp3d",
-    "extLst",
-];
-
-/// The preset shape of `p:spPr`: its `a:prstGeom` with the preset's own
-/// adjustments (an old preset's do not fit a new one).
-fn set_preset(sp: &mut Element, prst: &str) {
-    match sp.child_mut("a:prstGeom") {
-        Some(g) => {
-            g.set("prst", prst);
-            if let Some(av) = g.child_mut("a:avLst") {
-                av.children.clear();
-            }
-        }
-        None => insert_ordered(
-            sp,
-            fragment(&format!(
-                "<a:prstGeom prst=\"{prst}\"><a:avLst/></a:prstGeom>"
-            )),
-            SPPR_ORDER,
-        ),
     }
 }
 

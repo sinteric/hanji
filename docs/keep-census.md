@@ -42,8 +42,8 @@ date.
 | docx   |    13 |      0 |          8 |    37 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |          9 |    22 |
-| xlsx   |    46 |      0 |          6 |    11 |
-| all    |   102 |      0 |         29 |    85 |
+| xlsx   |    46 |      0 |          3 |     4 |
+| all    |   102 |      0 |         26 |    78 |
 
 ## By kind, most first
 
@@ -53,7 +53,6 @@ date.
 | docx   | object          |     8 |     2 |
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
-| xlsx   | picture         |     7 |     3 |
 | pptx   | diagram         |     6 |     3 |
 | docx   | content-control |     5 |     2 |
 | hwpx   | form-control    |     5 |     1 |
@@ -149,7 +148,7 @@ date.
 | `crates/hanji-xlsx/corpus/Tables.xlsx`                               | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithChart.xlsx`                            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithConditionalFormatting.xlsx`            | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/WithDrawing.xlsx`                          | xlsx   |     5 | picture 5 |
+| `crates/hanji-xlsx/corpus/WithDrawing.xlsx`                          | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithTable.xlsx`                            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithThreeCharts.xlsx`                      | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithVariousData.xlsx`                      | xlsx   |     0 | |
@@ -165,12 +164,12 @@ date.
 | `crates/hanji-xlsx/corpus/rx_defined_name01.xlsx`                    | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_dynamic_array01.xlsx`                   | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_hyperlink01.xlsx`                       | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/rx_image01.xlsx`                           | xlsx   |     1 | picture 1 |
+| `crates/hanji-xlsx/corpus/rx_image01.xlsx`                           | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_macro01.xlsm`                           | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_merge_range01.xlsx`                     | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_rich_string01.xlsx`                     | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_table01.xlsx`                           | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/rx_table05.xlsx`                           | xlsx   |     1 | picture 1 |
+| `crates/hanji-xlsx/corpus/rx_table05.xlsx`                           | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_table14.xlsx`                           | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/shared_formulas.xlsx`                      | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/sharedhyperlink.xlsx`                      | xlsx   |     0 | |

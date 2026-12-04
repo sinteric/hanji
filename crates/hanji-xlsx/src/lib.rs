@@ -4,7 +4,8 @@
 //! as `<hyperlink/>` lines, notes as `<note/>` lines, data validations as
 //! `<validation/>` lines, conditional formats as `<conditional-format/>`
 //! lines, drawing shapes as `<shape/>` / `<group>` lines, charts as
-//! `<chart/>` lines naming the cells they plot, and placeholders
+//! `<chart/>` lines naming the cells they plot, pictures as `<picture/>`
+//! lines naming the file's images, and placeholders
 //! for what the text does not model),
 //! and its cells are read through row windows and written by range
 //! operations. The cell grid stays in the remainder, in its home encoding
@@ -30,6 +31,7 @@ pub mod model;
 pub mod notes;
 pub mod numfmt;
 pub mod ops;
+pub mod picture;
 pub mod safety;
 pub mod shapes;
 pub mod shift;
