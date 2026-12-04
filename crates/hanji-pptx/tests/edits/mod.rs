@@ -527,10 +527,15 @@ fn objects(d: &Doc) -> Vec<(usize, usize, &str, usize)> {
                 .map_or(String::new(), |k| x[k..].to_string())
         });
         for k in sl.head..sl.end {
-            if let Some(HeadKind::Picture { id, .. }) = d.blocks[k].head().map(kind) {
+            let shown = match d.blocks[k].head().map(kind) {
+                Some(HeadKind::Picture { id, .. }) => Some((id, "picture")),
+                Some(HeadKind::Table { id, .. }) => Some((id, "table")),
+                _ => None,
+            };
+            if let Some((id, what)) = shown {
                 let n = id.strip_prefix('s').unwrap_or_default();
                 if !timing.contains(&format!("spid=\"{n}\"")) {
-                    out.push((k, sl.head, "picture", 1));
+                    out.push((k, sl.head, what, 1));
                 }
                 continue;
             }

@@ -41,16 +41,15 @@ date.
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          8 |   108 |
 | hwpx   |    16 |      0 |          6 |    15 |
-| pptx   |    27 |      0 |         16 |    40 |
+| pptx   |    27 |      0 |         11 |    26 |
 | xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         41 |   181 |
+| all    |   102 |      0 |         36 |   167 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
 | docx   | field           |    73 |     3 |
-| pptx   | table           |    15 |    10 |
 | docx   | drawing         |    13 |     6 |
 | docx   | object          |     8 |     2 |
 | xlsx   | chart           |     8 |     6 |
@@ -70,6 +69,7 @@ date.
 | xlsx   | pivot-table     |     2 |     1 |
 | docx   | endnote         |     1 |     1 |
 | docx   | footnote        |     1 |     1 |
+| pptx   | table           |     1 |     1 |
 | xlsx   | merged-cells    |     1 |     1 |
 
 ## By file
@@ -111,27 +111,27 @@ date.
 | `crates/hanji-pptx/corpus/SampleShow.pptx`                           | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/SimpleMacro.pptm`                          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/act-props.pptm`                            | pptx   |     1 | picture 1 |
-| `crates/hanji-pptx/corpus/audit/o09_Performance_typical.pptx`        | pptx   |     2 | picture 1, table 1 |
-| `crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx`              | pptx   |     9 | chart 1, field 7, table 1 |
+| `crates/hanji-pptx/corpus/audit/o09_Performance_typical.pptx`        | pptx   |     1 | picture 1 |
+| `crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx`              | pptx   |     8 | chart 1, field 7 |
 | `crates/hanji-pptx/corpus/audit/slide-section-test.pptx`             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/audit/synth-korean-report.pptx`            | pptx   |     1 | chart 1 |
-| `crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx`             | pptx   |     2 | chart 1, table 1 |
+| `crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx`             | pptx   |     1 | chart 1 |
 | `crates/hanji-pptx/corpus/ext-rels.pptx`                             | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/korean-deck.pptx`                          | pptx   |     1 | table 1 |
+| `crates/hanji-pptx/corpus/korean-deck.pptx`                          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/layouts.pptx`                              | pptx   |     1 | picture 1 |
 | `crates/hanji-pptx/corpus/ph-populated-placeholders.pptx`            | pptx   |     5 | chart 1, diagram 1, picture 2, table 1 |
 | `crates/hanji-pptx/corpus/ph-unpopulated-placeholders.pptx`          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/prs-notes.pptx`                            | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/shapes.pptx`                               | pptx   |     3 | table 3 |
+| `crates/hanji-pptx/corpus/shapes.pptx`                               | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-access-ole-object.pptx`                | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-groupshape.pptx`                       | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     3 | chart 1, diagram 1, table 1 |
+| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     2 | chart 1, diagram 1 |
 | `crates/hanji-pptx/corpus/sld-notes.pptx`                            | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/tbl-cell.pptx`                             | pptx   |     4 | table 4 |
+| `crates/hanji-pptx/corpus/tbl-cell.pptx`                             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/turns-deck.pptx`                           | pptx   |     1 | picture 1 |
 | `crates/hanji-pptx/corpus/txt-font-props.pptx`                       | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/txt-text.pptx`                             | pptx   |     1 | table 1 |
-| `crates/hanji-pptx/corpus/with_japanese.pptx`                        | pptx   |     1 | table 1 |
+| `crates/hanji-pptx/corpus/txt-text.pptx`                             | pptx   |     0 | |
+| `crates/hanji-pptx/corpus/with_japanese.pptx`                        | pptx   |     0 | |
 | `crates/hanji-xlsx/corpus/50867_with_table.xlsx`                     | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/54084-Greek-beyond-BMP.xlsx`               | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/57893-many-merges.xlsx`                    | xlsx   |     1 | merged-cells 1 |

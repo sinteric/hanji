@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Show pptx tables in a Presentation's text (DESIGN.md §5.3, §10 item 14;
+  fluency round 9, A): `<table id name box cols style look>`, its rows as a
+  pipe table, then `</table>`, instead of `<keep kind="table"/>`. Cells,
+  rows, columns, merges, each cell's fill, borders and valign, the table
+  style (by name, PowerPoint's built-in ones included) and its options can
+  be edited, a table moved or deleted, and a new one written. Written as
+  PowerPoint writes them: an added row or column copies its neighbour, the
+  frame grows or shrinks by the rows added or removed, and a table's width
+  is its columns'. `Names.table_styles` lists the styles a deck's tables may
+  name; `members::body_paras` and `members::write_body` read and write any
+  text body. A slide table's cell box states only what it sets (no Word
+  defaults).
 - Show docx and hwpx pictures in a Document's text (DESIGN.md §5.2, §10
   item 13; fluency round 8, B): `![alt](src){width=… height=…}` where the
   picture is anchored, inline or floating, instead of `<keep kind="drawing"/>`.

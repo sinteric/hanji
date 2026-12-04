@@ -97,6 +97,9 @@ pub enum SlideItem {
     /// `<picture id="…" name="…" box="…" src="…"/>`: a picture, with its
     /// image, crop, mask and alternative text; a new one has no id or name.
     Picture(PictureItem),
+    /// `<table id="…" name="…" box="…" cols="…" style="…" look="…">`, its
+    /// pipe rows, `</table>`: a table; a new one has no id or name.
+    Table(TableItem),
 }
 
 /// Where an object is (§5.3): its box in EMU as written (the text shows
@@ -320,6 +323,36 @@ pub struct PictureItem {
     pub alt: Option<String>,
 }
 
+/// A slide's table (§5.3): its frame, column widths, table style and the
+/// style options that are on, and its grid as a Document's pipe table
+/// (`table.style` and `table.place` unused). Cell text carries its own
+/// formatting; what every cell shares is the tag's when written.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct TableItem {
+    /// Empty for a new table (the write gives it an id and a name).
+    pub id: String,
+    pub name: String,
+    pub geom: Option<Geom>,
+    /// Each column's width in EMU, left to right.
+    pub cols: Vec<i64>,
+    /// The table style's name; `None` is no table style.
+    pub style: Option<String>,
+    /// The style options that are on, in [`TABLE_LOOK`]'s order.
+    pub look: Vec<String>,
+    pub table: Table,
+}
+
+/// A table's style options (`a:tblPr` firstRow, lastRow, bandRow, firstCol,
+/// lastCol, bandCol), as `look` names them, in the order it writes them.
+pub const TABLE_LOOK: [&str; 6] = [
+    "header-row",
+    "total-row",
+    "banded-rows",
+    "first-column",
+    "last-column",
+    "banded-columns",
+];
+
 /// How much of the image is cut off at each edge, left, top, right and
 /// bottom, in thousandths of a percent of its size (`a:srcRect`); the text
 /// shows percent. A negative value leaves space beside the image.
@@ -410,6 +443,17 @@ impl Presentation {
                     SlideItem::Slot(slot) => normalize_blocks(&mut slot.blocks),
                     SlideItem::Shape(sh) => sh.paras.iter_mut().for_each(Inline::normalize),
                     SlideItem::Group(g) => items(&mut g.items),
+                    SlideItem::Table(t) => {
+                        for row in &mut t.table.rows {
+                            for c in row {
+                                if let Cell::Text(ps) = c {
+                                    for p in ps.iter_mut() {
+                                        p.content.normalize();
+                                    }
+                                }
+                            }
+                        }
+                    }
                     SlideItem::Object(_) | SlideItem::Line(_) | SlideItem::Picture(_) => {}
                 }
             }

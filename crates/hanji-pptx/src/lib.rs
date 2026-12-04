@@ -24,6 +24,7 @@ pub mod outline;
 pub mod pml;
 pub mod route;
 pub mod safety;
+pub mod table;
 pub mod text;
 
 pub use hanji_package::{package, xml};
@@ -63,6 +64,9 @@ pub struct DeckShell {
     pub slide_ids: Vec<u32>,
     /// Shapes shown as `<shape>`: `(id, name)`.
     pub shapes: Vec<(String, String)>,
+    /// The table styles the deck's tables may name.
+    #[serde(default)]
+    pub table_styles: table::TableStyles,
 }
 
 impl DeckShell {
@@ -98,6 +102,7 @@ impl DeckShell {
                     .collect(),
             ),
             formats: Some(vec!["pptx".into()]),
+            table_styles: Some(self.table_styles.names()),
             ..Default::default()
         }
     }
@@ -455,6 +460,11 @@ impl PptxEngine {
         let deck = Deck::read(&parts, &pres_part, &pres_root).map_err(pkg)?;
         let scope = xml::scope_of(&pres_root);
         let mut imp = Importer::new(scope);
+        imp.table_styles = table::TableStyles::read(
+            &parts,
+            &pres_part,
+            &slides.iter().map(|(_, p)| &roots[p]).collect::<Vec<_>>(),
+        );
         for (sld, part) in &slides {
             let d = &docs[part];
             let lpart = opc::rels_of(&parts, part)
@@ -512,6 +522,7 @@ impl PptxEngine {
             order: ids.clone(),
             slide_ids: ids,
             shapes: imp.shapes.clone(),
+            table_styles: imp.table_styles.clone(),
         };
         let namespaces = pres_root
             .attrs

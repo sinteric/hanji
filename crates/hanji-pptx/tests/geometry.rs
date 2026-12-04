@@ -174,7 +174,11 @@ fn every_object_shows_its_box_and_getput_keeps_every_xfrm() {
         "<line id=\"s6\" name=\"Straight Connector 5\" from=\"84 144\" to=\"252 144\" border=\"0.75pt solid accent1*\"/>",
         "<shape id=\"s7\" name=\"Freeform 6\" box=\"47 211 185 136\" kind=\"custom\" fill=accent1 border=\"2pt solid accent1*\" font=Calibri size=18pt color=lt1>Cloud</shape>",
         "<picture id=\"s2\" name=\"Picture 1\" box=\"402 78 144 132\" src=\"media/image1.jpg\"/>",
-        "<keep id=\"?\" kind=\"table\" summary=\"Table 2: Column1 Column2 Column3 data1 data2 data3\" box=\"300 372 372 96\"/>",
+        "<table id=\"s3\" name=\"Table 2\" box=\"300 372 372 96\" cols=\"124 124 124\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\">",
+        "| Column1 | Column2 | Column3 |",
+        "|---|---|---|",
+        "| data1 | data2 | data3 |",
+        "</table>",
         "<line id=\"s8\" name=\"Straight Arrow Connector 7\" from=\"468 366\" to=\"468 216\" border=\"0.75pt solid accent1*\" start=arrow end=arrow/>",
         "<line id=\"s10\" name=\"Elbow Connector 9\" from=\"186 252\" to=\"s2.1\" kind=\"bentConnector3\" border=\"0.75pt solid accent1*\" end=arrow/>",
     ]
@@ -283,7 +287,7 @@ fn objects_move_resize_align_and_a_text_box_is_added() {
     // The text read back shows the new box's id and name, after the title, before the table.
     assert!(
         back.contains(
-            "분기별 매출\n<shape id=\"s5\" name=\"TextBox 4\" box=\"36 112 648 28\" font=\"맑은 고딕\" size=18pt color=tx1>단위: 억 원</shape>\n<keep id=\""
+            "분기별 매출\n<shape id=\"s5\" name=\"TextBox 4\" box=\"36 112 648 28\" font=\"맑은 고딕\" size=18pt color=tx1>단위: 억 원</shape>\n<table id=\""
         ),
         "{back}"
     );
@@ -324,8 +328,8 @@ fn a_resized_table_scales_its_grid() {
     let (text, rem) = exact(
         &imp.text,
         &imp.remainder,
-        "box=\"72 144 576 144\"",
-        "box=\"72 144 288 72\"",
+        "box=\"72 144 576 144\" cols=\"192 192 192\"",
+        "box=\"72 144 288 72\" cols=\"96 96 96\"",
     );
     let parts = export(&text, &rem);
     let x = xml(&parts, &slides(&parts)[3]);

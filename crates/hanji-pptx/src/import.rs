@@ -38,12 +38,12 @@ use std::collections::BTreeMap;
 
 use hanji_core::presentation::{
     group_head, kind, line_head, object_head, picture_head, shape_head, slide_head, slot_head,
-    HeadKind,
+    table_head, HeadKind,
 };
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para};
 use hanji_format::{
     Atom, Crop, Geom, GroupItem, Inline, Keep, LineItem, Marks, ObjectItem, PictureItem, ShapeText,
-    SlideItem, Unit,
+    SlideItem, TableItem, Unit,
 };
 use hanji_package::clip;
 use hanji_package::xml::{canon, fp, is_blank, Element, Node, Scope};
@@ -104,6 +104,7 @@ pub struct Stats {
     pub pictures: usize,
     pub lines: usize,
     pub groups: usize,
+    pub tables: usize,
     pub list_items: usize,
 }
 
@@ -129,6 +130,8 @@ pub struct Importer<'a> {
     ustyle: Vec<TextStyle>,
     /// The relationships of the slide being read: id → the `src` its target is.
     pub rels: Rels,
+    /// The deck's table styles, for the names its tables show.
+    pub table_styles: crate::table::TableStyles,
     _deck: std::marker::PhantomData<&'a ()>,
 }
 
@@ -143,6 +146,7 @@ enum What<'s> {
     Line(String, String),
     Group(String, String),
     Picture(PictureItem),
+    Table(Box<TableItem>),
     Object,
     Other,
 }
@@ -168,6 +172,7 @@ impl Importer<'_> {
             fonts: ThemeFonts::default(),
             ustyle: vec![],
             rels: Rels::new(),
+            table_styles: Default::default(),
             _deck: std::marker::PhantomData,
         }
     }
@@ -245,7 +250,7 @@ impl Importer<'_> {
                 tree.children.push(n);
                 continue;
             };
-            let what = what(&el, layout, &used, &self.rels);
+            let what = what(&el, layout, &used, &self.rels, &self.table_styles);
             match what {
                 What::Other => {
                     if !el.is("p:nvGrpSpPr") && !el.is("p:grpSpPr") && !el.is("p:extLst") {
@@ -326,6 +331,15 @@ impl Importer<'_> {
                         .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
                     self.blocks.push(picture_head(&pic));
                     self.name_shape(pic.id, pic.name);
+                    self.whole(&el, &k.to_string());
+                }
+                What::Table(t) => {
+                    k += 1;
+                    self.stats.tables += 1;
+                    tree.children
+                        .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
+                    self.blocks.push(table_head(&t));
+                    self.name_shape(t.id.clone(), t.name.clone());
                     self.whole(&el, &k.to_string());
                 }
                 What::Bare(ref id, ref name)
@@ -524,6 +538,7 @@ impl Importer<'_> {
             )),
             // A group's shapes' text and fills are the text's too.
             "p:grpSp" => members::without_shown(el),
+            "p:graphicFrame" if crate::table::tbl(el).is_some() => crate::table::without_shown(el),
             _ => el.clone(),
         });
         let f = self.fp(&[Some(&if el.is("p:pic") {
@@ -921,7 +936,13 @@ impl Importer<'_> {
 /// What a shape-tree child is: a slot (placeholder of the layout with text,
 /// or holding its object), a latent placeholder, a shape with text, or
 /// something the text does not show.
-fn what<'s>(el: &Element, layout: &'s LayoutInfo, used: &[String], rels: &Rels) -> What<'s> {
+fn what<'s>(
+    el: &Element,
+    layout: &'s LayoutInfo,
+    used: &[String],
+    rels: &Rels,
+    styles: &crate::table::TableStyles,
+) -> What<'s> {
     let ph = placeholder(el);
     let text = el.is("p:sp") && has_text(el);
     if let Some((ty, idx, _)) = &ph {
@@ -947,6 +968,13 @@ fn what<'s>(el: &Element, layout: &'s LayoutInfo, used: &[String], rels: &Rels) 
         }
         _ if el.is("p:pic") && picture_item(el, &Frame::SLIDE, rels).is_some() => {
             What::Picture(picture_item(el, &Frame::SLIDE, rels).unwrap())
+        }
+        _ if crate::table::tbl(el).is_some()
+            && crate::table::read(el, styles, &layout.fonts).is_some() =>
+        {
+            What::Table(Box::new(
+                crate::table::read(el, styles, &layout.fonts).unwrap(),
+            ))
         }
         _ if is_object(el) => What::Object,
         (false, Some(id)) if el.is("p:sp") && ph.is_none() => What::Bare(format!("s{id}"), name()),
@@ -1433,9 +1461,12 @@ fn show_attachments(
     for b in blocks.iter() {
         let Some(h) = b.head() else { continue };
         match (kind(h), &h.place) {
-            (HeadKind::Shape { id, .. } | HeadKind::Picture { id, .. }, _) => {
-                shown.extend(num(id).map(|n| (false, n)))
-            }
+            (
+                HeadKind::Shape { id, .. }
+                | HeadKind::Picture { id, .. }
+                | HeadKind::Table { id, .. },
+                _,
+            ) => shown.extend(num(id).map(|n| (false, n))),
             (HeadKind::Group { id, .. }, Some(hanji_core::Place::Group(g))) => {
                 shown.extend(num(id).map(|n| (true, n)));
                 ids(&g.items, &mut shown);

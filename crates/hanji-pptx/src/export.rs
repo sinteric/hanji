@@ -350,6 +350,20 @@ impl<'a> Exporter<'a> {
                     els[n] = Some(new_picture(&g));
                     (fresh[n], created[n]) = (true, true);
                 }
+                HeadKind::Table { id: "", .. } => {
+                    let Some(Place::Table(t)) = &head.place else {
+                        return Err("a table without its grid".into());
+                    };
+                    let g = t.geom.ok_or("a new table needs its box")?;
+                    els[n] = Some(
+                        crate::table::new_frame(t, &g, &self.shell.table_styles, &layout.fonts)
+                            .map_err(|m| format!("the new table: {m}"))?,
+                    );
+                    (fresh[n], created[n]) = (true, true);
+                }
+                HeadKind::Table { id, .. } => {
+                    return Err(format!("<table id=\"{id}\"> is not a table of this slide's file: keep a table's id and name as they are, and write a new table without them"));
+                }
                 HeadKind::Picture { id, .. } => {
                     return Err(format!("<picture id=\"{id}\"> is not a picture of this slide's file: keep a picture's id and name as they are, and write a new picture without them"));
                 }
@@ -550,6 +564,10 @@ impl<'a> Exporter<'a> {
                         stored: geom::own(e),
                         written: g.geom,
                     },
+                    Some(Place::Table(t)) => geom::Written {
+                        stored,
+                        written: t.geom,
+                    },
                     _ => geom::Written::default(),
                 }
             })
@@ -582,6 +600,17 @@ impl<'a> Exporter<'a> {
                         geom::write(e, &geom::box_of(&ends.merged(w), st.rot))
                             .map_err(|m| format!("{what}: {m}"))?;
                         lines_written.extend(geom::shape_id(e));
+                    }
+                }
+                (HeadKind::Table { .. }, Some(Place::Table(t))) => {
+                    if created[n] {
+                        continue;
+                    }
+                    if self
+                        .table(e, t, snapped, shown[n], &layout.fonts)
+                        .map_err(|m| format!("{what}: {m}"))?
+                    {
+                        changed.push((geom::shape_id(e).unwrap_or(0), false));
                     }
                 }
                 (HeadKind::Group { .. }, Some(Place::Group(w))) => {
@@ -710,6 +739,56 @@ impl<'a> Exporter<'a> {
             notes,
             media,
         })
+    }
+
+    fn table(
+        &self,
+        e: &mut Element,
+        t: &hanji_format::TableItem,
+        written: Option<Geom>,
+        shown: Option<Geom>,
+        fonts: &ThemeFonts,
+    ) -> Result<bool, String> {
+        let grid = crate::table::grid_width(e);
+        let w = crate::table::write(e, t, &self.shell.table_styles, fonts)?;
+        let Some(now) = geom::own(e) else {
+            return Err("a table frame without its box".into());
+        };
+        let stored = shown.unwrap_or(now);
+        let stored = Geom {
+            w: grid.unwrap_or(stored.w),
+            ..stored
+        };
+        let mut g = match written {
+            Some(x) if x.shows_as(&stored) => now,
+            Some(x) => {
+                let mut g = Geom { w: stored.w, ..now }.merged(&x);
+                if hanji_format::shown_pt(x.w) == hanji_format::shown_pt(stored.w) {
+                    g.w = now.w;
+                }
+                g
+            }
+            None => now,
+        };
+        if w.cols {
+            g.w = crate::table::grid_width(e).unwrap_or(g.w);
+        }
+        let natural = now.h + w.grew;
+        let kept_h =
+            written.is_none_or(|x| hanji_format::shown_pt(x.h) == hanji_format::shown_pt(stored.h));
+        if kept_h {
+            g.h = natural.max(0);
+        } else if natural > 0 && g.h != natural {
+            geom::scale_table(e, (g.w, natural), (g.w, g.h));
+        }
+        if g == now {
+            return Ok(false);
+        }
+        if g.w < 0 || g.h < 0 {
+            return Err("a box's width and height are 0 or more".into());
+        }
+        geom::write(e, &g)?;
+        Ok(true)
     }
 
     /// A picture's image, crop, mask and alternative text as the text
@@ -1984,6 +2063,8 @@ fn item_label(it: &ItemG) -> String {
         HeadKind::Group { id, name } => format!("<group id=\"{id}\" name=\"{name}\">"),
         HeadKind::Picture { id: "", .. } => "the new picture".into(),
         HeadKind::Picture { id, name } => format!("<picture id=\"{id}\" name=\"{name}\">"),
+        HeadKind::Table { id: "", .. } => "the new table".into(),
+        HeadKind::Table { id, name } => format!("<table id=\"{id}\" name=\"{name}\">"),
         HeadKind::Object => "an object's <keep/>".into(),
         HeadKind::Slide { .. } => "the slide".into(),
         _ => "an item".into(),
@@ -2404,6 +2485,7 @@ fn name_new(items: &mut [Element], created: &[bool]) {
         let base = match e.name.as_str() {
             "p:cxnSp" => "Straight Connector",
             "p:pic" => "Picture",
+            "p:graphicFrame" => "Table",
             _ => "TextBox",
         };
         let id = geom::shape_id(e).unwrap_or(1);
@@ -2941,6 +3023,7 @@ fn visible_ids<'b>(items: &[&ItemG], head: impl Fn(&ItemG) -> &'b Head) -> Vec<u
         match it.kind {
             HeadKind::Shape { id, .. }
             | HeadKind::Picture { id, .. }
+            | HeadKind::Table { id, .. }
             | HeadKind::Line { id, .. } => out.extend(num(id)),
             HeadKind::Group { id, .. } => {
                 out.extend(num(id));

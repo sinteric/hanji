@@ -33,8 +33,8 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 41,
-    "keeps": 181
+    "with_keeps": 36,
+    "keeps": 167
   },
   "formats": [
     {
@@ -55,8 +55,8 @@
       "format": "pptx",
       "files": 27,
       "failed": 0,
-      "with_keeps": 16,
-      "keeps": 40
+      "with_keeps": 11,
+      "keeps": 26
     },
     {
       "format": "xlsx",
@@ -72,12 +72,6 @@
       "kind": "field",
       "keeps": 73,
       "files": 3
-    },
-    {
-      "format": "pptx",
-      "kind": "table",
-      "keeps": 15,
-      "files": 10
     },
     {
       "format": "docx",
@@ -190,6 +184,12 @@
     {
       "format": "docx",
       "kind": "footnote",
+      "keeps": 1,
+      "files": 1
+    },
+    {
+      "format": "pptx",
+      "kind": "table",
       "keeps": 1,
       "files": 1
     },
@@ -461,20 +461,18 @@
     {
       "path": "crates/hanji-pptx/corpus/audit/o09_Performance_typical.pptx",
       "format": "pptx",
-      "keeps": 2,
+      "keeps": 1,
       "kinds": {
-        "picture": 1,
-        "table": 1
+        "picture": 1
       }
     },
     {
       "path": "crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx",
       "format": "pptx",
-      "keeps": 9,
+      "keeps": 8,
       "kinds": {
         "chart": 1,
-        "field": 7,
-        "table": 1
+        "field": 7
       }
     },
     {
@@ -494,10 +492,9 @@
     {
       "path": "crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx",
       "format": "pptx",
-      "keeps": 2,
+      "keeps": 1,
       "kinds": {
-        "chart": 1,
-        "table": 1
+        "chart": 1
       }
     },
     {
@@ -509,10 +506,8 @@
     {
       "path": "crates/hanji-pptx/corpus/korean-deck.pptx",
       "format": "pptx",
-      "keeps": 1,
-      "kinds": {
-        "table": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/layouts.pptx",
@@ -548,10 +543,8 @@
     {
       "path": "crates/hanji-pptx/corpus/shapes.pptx",
       "format": "pptx",
-      "keeps": 3,
-      "kinds": {
-        "table": 3
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/shp-access-ole-object.pptx",
@@ -568,11 +561,10 @@
     {
       "path": "crates/hanji-pptx/corpus/shp-shapes.pptx",
       "format": "pptx",
-      "keeps": 3,
+      "keeps": 2,
       "kinds": {
         "chart": 1,
-        "diagram": 1,
-        "table": 1
+        "diagram": 1
       }
     },
     {
@@ -584,10 +576,8 @@
     {
       "path": "crates/hanji-pptx/corpus/tbl-cell.pptx",
       "format": "pptx",
-      "keeps": 4,
-      "kinds": {
-        "table": 4
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/turns-deck.pptx",
@@ -606,18 +596,14 @@
     {
       "path": "crates/hanji-pptx/corpus/txt-text.pptx",
       "format": "pptx",
-      "keeps": 1,
-      "kinds": {
-        "table": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/with_japanese.pptx",
       "format": "pptx",
-      "keeps": 1,
-      "kinds": {
-        "table": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-xlsx/corpus/50867_with_table.xlsx",

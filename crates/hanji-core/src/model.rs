@@ -42,6 +42,8 @@ pub enum Place {
     Group(fmt::GroupItem),
     /// A picture: its box, image, crop, mask and alternative text.
     Picture(fmt::PictureItem),
+    /// A table: its box, columns, style and grid.
+    Table(Box<fmt::TableItem>),
 }
 
 impl Block {

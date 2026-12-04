@@ -566,8 +566,14 @@ fn a_deleted_slide_leaves_the_outline_view_settings() {
     assert!(package::get(&out, &second).is_none());
 }
 
-/// The `<keep/>` line of the slide object whose kind is `kind`, or the first `<picture/>` line.
+/// The `<keep/>` line of the slide object whose kind is `kind`, the first
+/// `<picture/>` line, or the first table from `<table …>` to `</table>`.
 fn object_line(text: &str, kind: &str) -> String {
+    if kind == "table" {
+        let a = text.find("\n<table ").unwrap() + 1;
+        let b = text[a..].find("</table>\n").unwrap() + a + "</table>\n".len();
+        return text[a..b].to_string();
+    }
     let line = |l: &&str| match kind {
         "picture" if l.starts_with("<picture ") => true,
         _ => l.starts_with("<keep ") && l.contains(&format!("kind=\"{kind}\"")),
@@ -622,10 +628,9 @@ fn objects_are_shown_moved_and_deleted_never_changed() {
         xml(&parts, &s4).contains("<p:graphicFrame>"),
         "the table stays"
     );
-    // An object cannot be altered, created, or moved to another slide (its picture is this slide's).
     let altered = imp
         .text
-        .replace(&table, &table.replace("summary=\"", "summary=\"x"));
+        .replace(&table, &table.replacen("id=\"s", "id=\"s9", 1));
     assert!(matches!(
         PptxEngine.export(&altered, &imp.remainder),
         Err(EngineError::Invalid(_))
@@ -803,23 +808,26 @@ fn an_exact_edit_that_cuts_a_slide_line_is_read_by_whole_lines_or_refused() {
     // A layout name changed and the slide's table deleted in one span that
     // cuts the slide line: the slide would be made anew, so it is refused.
     let k = imp.text[s..].find('\n').unwrap() + s + 1;
-    let obj = imp.text[k..].find('\n').unwrap() + k;
+    let obj = imp.text[k..].find("</table>\n").unwrap() + k + "</table>\n".len();
     let r = reanchor_span_in(
         &PptxModel,
         &imp.remainder,
         &imp.text,
         s,
         obj,
-        "Title and Content",
+        "Title and Content\n",
         CAPS,
     )
     .unwrap();
     assert!(
-        !r.report.refused.is_empty()
+        r.report
+            .refused
+            .iter()
+            .any(|x| x.2.contains("cuts through the line \"layout: Title Only\""))
             && r.report
                 .refused
                 .iter()
-                .all(|x| x.2.contains("cuts through the line \"layout: Title Only\"")),
+                .all(|x| x.2.contains("cuts through the line")),
         "{:?}",
         r.report
     );

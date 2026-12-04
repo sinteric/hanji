@@ -123,6 +123,18 @@ pub fn paras(sp: &Element, sty: Option<Styling>) -> Vec<Inline> {
         return vec![];
     };
     let base = sty.map(|s| text::base(sp, s.text, s.fonts));
+    body_paras(tx, base.as_ref(), sty.map(|s| s.fonts))
+}
+
+/// The paragraphs of a text body (`p:txBody`, a table cell's `a:txBody`)
+/// as the text shows them; with `fonts`, each run's font, size and colour
+/// over `base` (what its paragraph's level inherits). A paragraph of
+/// whitespace only is empty.
+pub fn body_paras(
+    tx: &Element,
+    base: Option<&[RunStyle; 9]>,
+    fonts: Option<&ThemeFonts>,
+) -> Vec<Inline> {
     let mut out: Vec<Inline> = tx
         .elements()
         .filter(|p| p.is("a:p"))
@@ -138,7 +150,7 @@ pub fn paras(sp: &Element, sty: Option<Styling>) -> Vec<Inline> {
             {
                 return Inline::default();
             }
-            if let (Some(b), Some(s)) = (&base, sty) {
+            if let (Some(b), Some(f)) = (base, fonts) {
                 let under = &b[level(p)];
                 let hangul = text::has_hangul(&i.units);
                 let st: Vec<TextStyle> = src
@@ -146,7 +158,7 @@ pub fn paras(sp: &Element, sty: Option<Styling>) -> Vec<Inline> {
                     .map(|x| {
                         x.rpr
                             .as_ref()
-                            .map_or_else(RunStyle::default, |r| RunStyle::of(r, s.fonts))
+                            .map_or_else(RunStyle::default, |r| RunStyle::of(r, f))
                             .over(under)
                             .shown_for(hangul)
                     })
@@ -156,7 +168,7 @@ pub fn paras(sp: &Element, sty: Option<Styling>) -> Vec<Inline> {
             i
         })
         .collect();
-    if sty.is_some() {
+    if fonts.is_some() {
         let mut refs: Vec<&mut Inline> = out.iter_mut().collect();
         istyle::normalize(&mut refs);
     }
@@ -187,6 +199,22 @@ pub fn write(
             "{what} has no text body: its text cannot be written here"
         ));
     };
+    write_body(tx, old, new, base.as_ref(), sty.map(|s| s.fonts), what)
+}
+
+/// [`write`] into a text body itself (`p:txBody`, a table cell's
+/// `a:txBody`): `base` is what each paragraph level inherits.
+pub fn write_body(
+    tx: &mut Element,
+    old: &[Inline],
+    new: &[Inline],
+    base: Option<&[RunStyle; 9]>,
+    fonts: Option<&ThemeFonts>,
+    what: &str,
+) -> Result<(), String> {
+    if old == new {
+        return Ok(());
+    }
     let ps: Vec<Element> = tx.elements().filter(|p| p.is("a:p")).cloned().collect();
     let empty = Inline::default();
     let mut out: Vec<Element> = vec![];
@@ -212,16 +240,16 @@ pub fn write(
                 c.name
             ));
         }
-        let under = base.as_ref().map(|b| &b[level(&p)]);
+        let under = base.map(|b| &b[level(&p)]);
         out.push(paragraph(
             &p,
             if k < ps.len() { o } else { &empty },
             n,
             under,
-            sty.map(|s| s.fonts),
+            fonts,
         )?);
     }
-    // Paragraphs of the old text that the new one no longer has go; a shape keeps one.
+    // Paragraphs of the old text that the new one no longer has go; a body keeps one.
     if out.is_empty() {
         let mut p = ps.first().cloned().unwrap_or_else(|| Element::new("a:p"));
         p.children
