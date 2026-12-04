@@ -6,12 +6,13 @@ use std::collections::{BTreeMap, HashMap};
 
 use hanji_core::{Block, Entry, Kind, ListPlan, StyleSet};
 use hanji_format::styled::{self, StyleTable};
-use hanji_format::{Atom, Cell, Inline, Key, Marks, Note, Props, Unit, Value};
+use hanji_format::{Atom, Cell, Inline, Key, Marks, Note, Picture, Props, Unit, Value};
 use hanji_package::xml::{assemble, escape_text, fragment, is_blank, Element, Node};
 
 use crate::header::{list_heading, list_num, Header, Style};
 use crate::import::{char_key, dims, layout_key, spaces_only};
 use crate::owpml::{self, char_element, ctrl_kind, keep_kind, MARKER_CTRLS};
+use crate::picture::{self, Plan};
 use crate::{PackageShell, SectionShell};
 
 pub struct Exporter<'a> {
@@ -34,6 +35,20 @@ pub struct Exporter<'a> {
     eq_z: std::cell::Cell<u32>,
     /// An existing equation to copy size, font and placement from.
     eq_template: Option<String>,
+    entries: &'a [Entry],
+    /// The write's pictures, resolved against the package (§5.2).
+    pictures: Option<&'a Plan<'a>>,
+}
+
+/// What a paragraph's runs write in place of their atoms: its equations,
+/// notes, drawings with text, numbers and pictures, by unit.
+struct Objects<'b> {
+    eqs: HashMap<usize, &'b Entry>,
+    notes: HashMap<usize, &'b Entry>,
+    drawings: Vec<&'b Entry>,
+    autonums: Vec<&'b Entry>,
+    pics: HashMap<usize, &'b Entry>,
+    path: &'b [usize],
 }
 
 /// Each paragraph style's values as the text's style section says.
@@ -137,6 +152,8 @@ impl<'a> Exporter<'a> {
             eq_id: std::cell::Cell::new(0),
             eq_z: std::cell::Cell::new(0),
             eq_template: None,
+            entries,
+            pictures: None,
         };
         for e in entries {
             match e.kind {
@@ -174,6 +191,12 @@ impl<'a> Exporter<'a> {
     }
 
     /// Write formatting (§5.2) against `fmt`.
+    /// Write pictures against `plan`.
+    pub fn pictures(mut self, plan: &'a Plan<'a>) -> Self {
+        self.pictures = Some(plan);
+        self
+    }
+
     pub fn formatted(mut self, fmt: Fmt) -> Self {
         self.fmt = Some(fmt);
         self
@@ -695,6 +718,20 @@ impl<'a> Exporter<'a> {
             .filter(|e| matches!(e.meta.tag.as_str(), "hp:footNote" | "hp:endNote"))
             .filter_map(|e| Some((e.start?, e)))
             .collect();
+        let pics: HashMap<usize, &Entry> = self
+            .at(path, Kind::Wrap)
+            .into_iter()
+            .filter(|e| e.meta.tag == hanji_core::place::PICTURE)
+            .filter_map(|e| Some((e.start?, e)))
+            .collect();
+        let objs = Objects {
+            eqs,
+            notes,
+            drawings,
+            autonums,
+            pics,
+            path,
+        };
         let bounds: std::collections::HashSet<usize> =
             zruns.iter().map(|z| z.start.unwrap()).collect();
         // Text properties as exported (§5.2): a unit the text states none for
@@ -833,10 +870,7 @@ impl<'a> Exporter<'a> {
                         ms,
                         None,
                         &mut tabs,
-                        &eqs,
-                        &notes,
-                        &drawings,
-                        &autonums,
+                        &objs,
                     )?;
                     out.push(node(r));
                 }
@@ -847,9 +881,7 @@ impl<'a> Exporter<'a> {
                         .find_map(|m| m.xml.get(1))
                         .map_or_else(|| empty_run(style.char_pr), |x| fragment(x));
                     r.children.clear();
-                    self.fill_run(
-                        &mut r, p, s, s, ms, None, &mut tabs, &eqs, &notes, &drawings, &autonums,
-                    )?;
+                    self.fill_run(&mut r, p, s, s, ms, None, &mut tabs, &objs)?;
                     out.push(node(r));
                 }
                 It::Seg(si) => {
@@ -881,9 +913,7 @@ impl<'a> Exporter<'a> {
                     unit_cp[a..b].fill(cp);
                     self.set_char_pr(&mut r, cp, old_style, style);
                     let ms = at.get(&Target::Seg(si)).unwrap_or(&none);
-                    self.fill_run(
-                        &mut r, p, a, b, ms, own, &mut tabs, &eqs, &notes, &drawings, &autonums,
-                    )?;
+                    self.fill_run(&mut r, p, a, b, ms, own, &mut tabs, &objs)?;
                     out.push(node(r));
                 }
             }
@@ -921,11 +951,15 @@ impl<'a> Exporter<'a> {
         zw: &[&Entry],
         own: Option<&Entry>,
         tabs: &mut HashMap<u64, usize>,
-        eqs: &HashMap<usize, &Entry>,
-        notes: &HashMap<usize, &Entry>,
-        drawings: &[&Entry],
-        autonums: &[&Entry],
+        objs: &Objects<'_>,
     ) -> Result<(), String> {
+        let Objects {
+            eqs,
+            notes,
+            drawings,
+            autonums,
+            ..
+        } = objs;
         let mut by_pos: BTreeMap<usize, Vec<&Entry>> = BTreeMap::new();
         for m in zw {
             by_pos
@@ -1066,6 +1100,10 @@ impl<'a> Exporter<'a> {
                     r.children
                         .push(node(self.note_ctrl(n, notes.get(&c).copied())?));
                 }
+                Atom::Picture(pic) => {
+                    close(&mut t, r);
+                    r.children.push(node(self.picture(pic, objs.pics.get(&c).copied(), objs.path)?));
+                }
                 Atom::PageBreak => {
                     return Err(
                         "a page break inside a paragraph cannot be written to hwpx; write <pagebreak/> on its own line"
@@ -1099,6 +1137,26 @@ impl<'a> Exporter<'a> {
         let mut ctrl = fragment(&e.xml[0]);
         owpml::set_note_body(&mut ctrl, &n.body);
         Ok(ctrl)
+    }
+
+    /// A picture (§5.2): a kept one with the text's image, size and alt
+    /// text written into its own XML, or a new one as a character.
+    fn picture(
+        &self,
+        pic: &Picture,
+        wrap: Option<&Entry>,
+        path: &[usize],
+    ) -> Result<Element, String> {
+        let plan = self
+            .pictures
+            .ok_or("pictures need the package's images to be written")?;
+        match wrap {
+            Some(e) => plan.apply(&e.xml[0], pic),
+            None => {
+                let width = |k: usize| self.shell.sections.get(k).map(|s| text_width(s) as i64);
+                plan.new_pic(pic, picture::room(self.entries, path, &width))
+            }
+        }
     }
 
     /// An existing equation with its (maybe edited) script, or a new one.
@@ -1425,7 +1483,7 @@ const OUT_MARGIN: u32 = 283;
 /// The text width of a section's columns (page width less the left and
 /// right margins and the gutter, less the gaps, over the columns), in
 /// HWPUNIT; A4 with 30 mm margins when the section does not say.
-fn text_width(s: &SectionShell) -> u32 {
+pub(crate) fn text_width(s: &SectionShell) -> u32 {
     let run = s.start_run.as_deref().map(fragment);
     let n = |e: &Element, k: &str| num_attr(e, k).unwrap_or(0);
     let width = run

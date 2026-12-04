@@ -1476,6 +1476,26 @@ impl<'a> Parser<'a> {
                     }
                     x = y;
                 }
+                '!' if self.flow && src.get(x + 1).map(|s| s.2) == Some('[') => {
+                    match picture_at(src, x) {
+                        Ok(Some((pic, resume))) => {
+                            let linked = x > 0
+                                && src[x - 1].2 == '['
+                                && src.get(resume).map(|s| s.2) == Some(']')
+                                && src.get(resume + 1).map(|s| s.2) == Some('(');
+                            if st.link.is_some() || st.field.is_some() || linked {
+                                fail!(x, "a picture cannot be inside a link or a field: write ![alt](src) outside it.");
+                            }
+                            st.push(off, Atom::Picture(Box::new(pic)));
+                            x = resume;
+                        }
+                        Ok(None) => {
+                            st.push(off, Atom::Char('!'));
+                            x += 1;
+                        }
+                        Err((at, m)) => fail!(at, "{m}"),
+                    }
+                }
                 '$' => {
                     let next = src.get(x + 1).map(|s| s.2);
                     if next == Some('$') {
@@ -2318,6 +2338,169 @@ fn p_tag_at(src: &[Src], y: usize) -> bool {
 
 /// `{…}` at `src[x]`: the index of its `}` (quoted values may hold braces);
 /// `None` when it does not close first.
+/// How a picture is written, for messages.
+pub(crate) const PICTURE_FORM: &str =
+    "a picture is ![alt](src){width=… height=…}: its alternative text in the brackets (empty for none), its image in the parentheses, and its size in points in braces right after them (both or neither)";
+
+/// `![alt](src){…}` at `src[x]` (a `!`): the picture and the index after
+/// it; `None` where the `!` and `[` are text (no `](` closes the
+/// brackets); an error (its index and message) where the picture is
+/// malformed.
+fn picture_at(src: &[Src], x: usize) -> Result<Option<(Picture, usize)>, (usize, String)> {
+    if src.get(x + 2).map(|s| s.2) == Some('^') {
+        return Ok(None);
+    }
+    let mut alt = String::new();
+    let mut y = x + 2;
+    loop {
+        match src.get(y).map(|s| s.2) {
+            None => return Ok(None),
+            Some('\\') if src.get(y + 1).is_some_and(|s| s.2.is_ascii_punctuation()) => {
+                alt.push(src[y + 1].2);
+                y += 2;
+            }
+            Some(']') => break,
+            Some('[') => return Ok(None),
+            Some(c) => {
+                alt.push(c);
+                y += 1;
+            }
+        }
+    }
+    if src.get(y + 1).map(|s| s.2) != Some('(') {
+        return Ok(None);
+    }
+    let mut path = String::new();
+    let mut z = y + 2;
+    loop {
+        match src.get(z).map(|s| s.2) {
+            None => {
+                return Err((
+                    x,
+                    format!("this picture's ( is not closed by ) on the same line: {PICTURE_FORM}"),
+                ))
+            }
+            Some('\\') if src.get(z + 1).is_some_and(|s| s.2.is_ascii_punctuation()) => {
+                path.push(src[z + 1].2);
+                z += 2;
+            }
+            Some(')') => break,
+            Some(c) => {
+                path.push(c);
+                z += 1;
+            }
+        }
+    }
+    if path.trim().is_empty() {
+        return Err((
+            y + 1,
+            format!("a picture names its image in the parentheses: {PICTURE_FORM}"),
+        ));
+    }
+    if path.trim() != path {
+        return Err((
+            y + 2,
+            format!("the image {path:?} has spaces at its ends; write its name as it is: ![alt](media/image1.png)"),
+        ));
+    }
+    let mut resume = z + 1;
+    let mut size = None;
+    if src.get(resume).map(|s| s.2) == Some('{') {
+        let Some(close) = brace_group(src, resume) else {
+            return Err((
+                resume,
+                format!("this {{ is not closed by }}: {PICTURE_FORM}"),
+            ));
+        };
+        let inner: String = src[resume + 1..close].iter().map(|s| s.2).collect();
+        size = Some(picture_size(&inner).map_err(|m| (resume, m))?);
+        resume = close + 1;
+    }
+    Ok(Some((
+        Picture {
+            alt: decode_alt(&alt),
+            src: path,
+            size,
+        },
+        resume,
+    )))
+}
+
+/// The inside of a picture's braces: `width=… height=…`, in tenths of a point.
+fn picture_size(inner: &str) -> Result<(i64, i64), String> {
+    let (mut w, mut h) = (None, None);
+    for tok in inner.split_whitespace() {
+        let Some((k, v)) = tok.split_once('=') else {
+            return Err(format!(
+                "{tok:?} in a picture's braces is not key=value: {PICTURE_FORM}"
+            ));
+        };
+        let v = v.trim_matches('"');
+        let slot = match k {
+            "width" => &mut w,
+            "height" => &mut h,
+            "size" => return Err(format!("a picture's size is two values, width and height: {{width=200pt height=100pt}}, not size={v}")),
+            _ => return Err(format!("{k} is not a picture's: its braces hold width and height only ({{width=200pt height=100pt}}); cropping, rotation, borders, wrapping and a place on the page cannot be written")),
+        };
+        if slot.is_some() {
+            return Err(format!("{k} is written twice in a picture's braces"));
+        }
+        *slot = Some(picture_length(k, v)?);
+    }
+    match (w, h) {
+        (Some(w), Some(h)) => Ok((w, h)),
+        (None, None) => Err("a picture's braces are empty: write its size, {width=200pt height=100pt}, or leave the braces out for a new picture to take its image's own size".to_string()),
+        _ => Err("a picture's size is both width and height, or neither: {width=200pt height=100pt}; to keep its proportions, scale both by the same factor".to_string()),
+    }
+}
+
+/// `113.4pt` → 1134: points, more than zero, at most one decimal.
+fn picture_length(k: &str, v: &str) -> Result<i64, String> {
+    let bad = || {
+        format!("{k}={v} is not a picture's size: write points, more than 0 and with at most one decimal, such as {k}=113.4pt")
+    };
+    let n = v.strip_suffix("pt").ok_or_else(bad)?;
+    let (whole, frac) = n.split_once('.').unwrap_or((n, ""));
+    if whole.is_empty()
+        || !whole.chars().all(|c| c.is_ascii_digit())
+        || frac.len() > 1
+        || !frac.chars().all(|c| c.is_ascii_digit())
+        || (n.contains('.') && frac.is_empty())
+        || whole.len() > 6
+    {
+        return Err(bad());
+    }
+    let d = whole.parse::<i64>().map_err(|_| bad())? * 10 + frac.parse::<i64>().unwrap_or(0);
+    if d <= 0 {
+        return Err(bad());
+    }
+    Ok(d)
+}
+
+/// A picture's alternative text as written → as stored: `&#10;` is a line
+/// break, `&#13;` a carriage return and `&amp;` an `&`.
+fn decode_alt(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(k) = rest.find('&') {
+        out.push_str(&rest[..k]);
+        let r = &rest[k..];
+        let (c, n) = if r.starts_with("&#10;") {
+            ("\n", 5)
+        } else if r.starts_with("&#13;") {
+            ("\r", 5)
+        } else if r.starts_with("&amp;") {
+            ("&", 5)
+        } else {
+            ("&", 1)
+        };
+        out.push_str(c);
+        rest = &r[n..];
+    }
+    out.push_str(rest);
+    out
+}
+
 pub(crate) fn brace_group(src: &[Src], x: usize) -> Option<usize> {
     if src.get(x)?.2 != '{' {
         return None;

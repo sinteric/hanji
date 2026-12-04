@@ -474,6 +474,7 @@ fn inline_spans_with(inl: &Inline, want: &dyn Fn(&Unit) -> Props, pres: bool) ->
         let spans = prop_spans(&inl.units, a, b, want);
         match span.map(|s| &s.kind) {
             Some(SpanKind::Style(st)) => {
+                out.bracket('[');
                 out.s.push('[');
                 run(&mut out, &inl.units, a, b, true, &spans);
                 out.s.push_str("]{");
@@ -481,6 +482,7 @@ fn inline_spans_with(inl: &Inline, want: &dyn Fn(&Unit) -> Props, pres: bool) ->
                 out.s.push('}');
             }
             Some(SpanKind::Link(url)) => {
+                out.bracket('[');
                 out.s.push('[');
                 run(&mut out, &inl.units, a, b, true, &spans);
                 out.s.push_str("](");
@@ -599,6 +601,22 @@ impl Out {
         self.bare_tilde = None;
         self.s.push_str(t);
     }
+    /// Before a `[` (or a picture's `!`) in a Document: a literal `!` right
+    /// before it is written `\\!`, so that `![…](…)` is never read as a
+    /// picture.
+    fn bracket(&mut self, next: char) {
+        if self.pres || !self.s.ends_with('!') {
+            return;
+        }
+        let slashes = self.s[..self.s.len() - 1]
+            .chars()
+            .rev()
+            .take_while(|&c| c == '\\')
+            .count();
+        if slashes % 2 == 0 && next == '[' {
+            self.s.insert(self.s.len() - 1, '\\');
+        }
+    }
     fn tilde(&mut self) {
         if self.s.ends_with('~') {
             self.text("\\~");
@@ -641,6 +659,7 @@ fn run(
             in_span = false;
         }
         if spans.iter().any(|s| s.0 == a + i) {
+            out.bracket('[');
             out.text("[");
             in_span = true;
         }
@@ -671,6 +690,7 @@ fn run(
 fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
     let next_char = match units.get(i + 1).map(|u| &u.atom) {
         Some(Atom::Char(c)) => Some(*c),
+        Some(Atom::Picture(_)) => Some('!'),
         _ => None,
     };
     match &units[i].atom {
@@ -684,6 +704,10 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
                 out.text("\\<")
             }
             '[' if in_link || next_char == Some('^') => out.text("\\["),
+            '[' => {
+                out.bracket('[');
+                out.text("[")
+            }
             '^' if in_link && out.s.ends_with('[') => out.text("\\^"),
             ']' if in_link || next_char == Some('(') || (out.pres && next_char == Some('{')) => {
                 out.text("\\]")
@@ -715,7 +739,41 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
         Atom::Del(c) => out.text(&raw_tag("del", c)),
         Atom::PageBreak => out.text("<pagebreak/>"),
         Atom::ColumnBreak => out.text("<columnbreak/>"),
+        Atom::Picture(p) => out.text(&picture_text(p)),
     }
+}
+
+/// `![alt](src){width=… height=…}`.
+pub fn picture_text(p: &Picture) -> String {
+    let mut s = String::from("![");
+    let alt = p.alt.as_bytes();
+    for (k, c) in p.alt.char_indices() {
+        match c {
+            '\\' | '[' | ']' => {
+                s.push('\\');
+                s.push(c);
+            }
+            '\n' => s.push_str("&#10;"),
+            '\r' => s.push_str("&#13;"),
+            '&' if [&b"#10;"[..], b"#13;", b"amp;"]
+                .iter()
+                .any(|t| alt[k + 1..].starts_with(t)) =>
+            {
+                s.push_str("&amp;")
+            }
+            c => s.push(c),
+        }
+    }
+    s.push_str("](");
+    for c in p.src.chars() {
+        if matches!(c, '\\' | ')') {
+            s.push('\\');
+        }
+        s.push(c);
+    }
+    s.push(')');
+    s.push_str(&p.size_text());
+    s
 }
 
 fn raw_tag(name: &str, body: &str) -> String {

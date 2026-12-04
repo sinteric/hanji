@@ -33,23 +33,23 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 45,
-    "keeps": 197
+    "with_keeps": 41,
+    "keeps": 181
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 10,
-      "keeps": 117
+      "with_keeps": 8,
+      "keeps": 108
     },
     {
       "format": "hwpx",
       "files": 16,
       "failed": 0,
-      "with_keeps": 8,
-      "keeps": 22
+      "with_keeps": 6,
+      "keeps": 15
     },
     {
       "format": "pptx",
@@ -74,21 +74,15 @@
       "files": 3
     },
     {
-      "format": "docx",
-      "kind": "drawing",
-      "keeps": 22,
-      "files": 9
-    },
-    {
       "format": "pptx",
       "kind": "table",
       "keeps": 15,
       "files": 10
     },
     {
-      "format": "hwpx",
+      "format": "docx",
       "kind": "drawing",
-      "keeps": 9,
+      "keeps": 13,
       "files": 6
     },
     {
@@ -176,6 +170,12 @@
       "files": 1
     },
     {
+      "format": "hwpx",
+      "kind": "drawing",
+      "keeps": 2,
+      "files": 2
+    },
+    {
       "format": "xlsx",
       "kind": "pivot-table",
       "keeps": 2,
@@ -229,31 +229,13 @@
     {
       "path": "prototype/remainder/corpus/docx4j-tables.docx",
       "format": "docx",
-      "keeps": 3,
+      "keeps": 2,
       "kinds": {
-        "drawing": 1,
         "table": 2
       }
     },
     {
       "path": "prototype/remainder/corpus/fdo76098.docx",
-      "format": "docx",
-      "keeps": 2,
-      "kinds": {
-        "drawing": 2
-      }
-    },
-    {
-      "path": "prototype/remainder/corpus/form_footnotes.docx",
-      "format": "docx",
-      "keeps": 74,
-      "kinds": {
-        "drawing": 5,
-        "field": 69
-      }
-    },
-    {
-      "path": "prototype/remainder/corpus/korean-report.docx",
       "format": "docx",
       "keeps": 1,
       "kinds": {
@@ -261,21 +243,34 @@
       }
     },
     {
+      "path": "prototype/remainder/corpus/form_footnotes.docx",
+      "format": "docx",
+      "keeps": 73,
+      "kinds": {
+        "drawing": 4,
+        "field": 69
+      }
+    },
+    {
+      "path": "prototype/remainder/corpus/korean-report.docx",
+      "format": "docx",
+      "keeps": 0,
+      "kinds": {}
+    },
+    {
       "path": "prototype/remainder/corpus/loadAndSave.docx",
       "format": "docx",
-      "keeps": 3,
+      "keeps": 2,
       "kinds": {
-        "drawing": 2,
+        "drawing": 1,
         "math": 1
       }
     },
     {
       "path": "prototype/remainder/corpus/sample-docx.docx",
       "format": "docx",
-      "keeps": 3,
-      "kinds": {
-        "drawing": 3
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/tdf124637_sectionMargin.docx",
@@ -295,10 +290,10 @@
     {
       "path": "prototype/remainder/corpus/testWORD_2006ml.docx",
       "format": "docx",
-      "keeps": 16,
+      "keeps": 15,
       "kinds": {
         "content-control": 4,
-        "drawing": 3,
+        "drawing": 2,
         "field": 2,
         "math": 1,
         "object": 3,
@@ -327,17 +322,14 @@
     {
       "path": "crates/hanji-hwpx/corpus/fdi-2025q2.hwpx",
       "format": "hwpx",
-      "keeps": 1,
-      "kinds": {
-        "drawing": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-hwpx/corpus/field-multipara-clickhere.hwpx",
       "format": "hwpx",
-      "keeps": 3,
+      "keeps": 1,
       "kinds": {
-        "drawing": 2,
         "table": 1
       }
     },
@@ -372,9 +364,9 @@
     {
       "path": "crates/hanji-hwpx/corpus/hy-002.hwpx",
       "format": "hwpx",
-      "keeps": 2,
+      "keeps": 1,
       "kinds": {
-        "drawing": 2
+        "drawing": 1
       }
     },
     {
@@ -386,9 +378,9 @@
     {
       "path": "crates/hanji-hwpx/corpus/issue1948_cross_para_fieldend.hwpx",
       "format": "hwpx",
-      "keeps": 3,
+      "keeps": 2,
       "kinds": {
-        "drawing": 2,
+        "drawing": 1,
         "table": 1
       }
     },
@@ -401,9 +393,8 @@
     {
       "path": "crates/hanji-hwpx/corpus/mel-001.hwpx",
       "format": "hwpx",
-      "keeps": 4,
+      "keeps": 3,
       "kinds": {
-        "drawing": 1,
         "text": 3
       }
     },
@@ -422,10 +413,8 @@
     {
       "path": "crates/hanji-hwpx/corpus/tb-img-03.hwpx",
       "format": "hwpx",
-      "keeps": 1,
-      "kinds": {
-        "drawing": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/45545_Comment.pptx",

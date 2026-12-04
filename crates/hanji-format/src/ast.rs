@@ -673,11 +673,53 @@ pub enum Atom {
     /// `<columnbreak/>`: a column break at this point. A line holding only
     /// this tag is a paragraph whose only content is a column break.
     ColumnBreak,
+    /// `![alt](src){width=… height=…}`: a picture in a Document (§5.2).
+    /// Boxed, as [`Atom::Keep`] is.
+    Picture(Box<Picture>),
 }
 
 impl Atom {
     pub fn is_space(&self) -> bool {
         matches!(self, Atom::Char(c) if c.is_whitespace())
+    }
+}
+
+/// A picture in a Document's text (§5.2): the image it shows, its size and
+/// its alternative text. Where it floats on the page, its crop and its
+/// other properties are not in the text.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Picture {
+    /// The alternative text as stored, empty where there is none.
+    pub alt: String,
+    /// The image: a part of the package named from the document's folder
+    /// (`media/image1.png`, `BinData/image1.png`), or a file the host hands
+    /// the write, by its name.
+    pub src: String,
+    /// Width and height in tenths of a point; `None` for a new picture that
+    /// takes its image's own size.
+    pub size: Option<(i64, i64)>,
+}
+
+impl Picture {
+    /// A size in tenths of a point as the text writes it: `113.4pt`, `9pt`.
+    pub fn length_text(d: i64) -> String {
+        if d % 10 == 0 {
+            format!("{}pt", d / 10)
+        } else {
+            format!("{}.{}pt", d / 10, d % 10)
+        }
+    }
+
+    /// `{width=… height=…}`, empty without a size.
+    pub fn size_text(&self) -> String {
+        match self.size {
+            Some((w, h)) => format!(
+                "{{width={} height={}}}",
+                Picture::length_text(w),
+                Picture::length_text(h)
+            ),
+            None => String::new(),
+        }
     }
 }
 

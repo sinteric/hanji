@@ -381,8 +381,30 @@ fields), inline `<keep/>`.
   of it removes the object and is reported. A
   box stays `<keep kind="drawing"/>` when its content is not this text (docx
   several paragraphs; a table, a picture, a chart, a group, OLE, empty; an
-  unshown note). Pictures have no Document image syntax (Presentation
-  `<picture/>` is not that grammar).
+  unshown note; a picture keeps its box a placeholder for now).
+- **Pictures** (§10 item 13): a docx or hwpx picture is a Markdown image
+  with its size, `![alt](src){width=113.4pt height=56.7pt}`, where it is
+  anchored: inline (docx `wp:inline`, hwpx 글자처럼 취급) or floating (docx
+  `wp:anchor`, hwpx `treatAsChar="0"`), whose place and wrap stay in the
+  remainder. `src` is the image's part (`media/image1.png`,
+  `BinData/image1.png`); `alt` is docx `descr`, hwpx `hp:shapeComment`, a
+  line break `&#10;`; sizes are points with at most one decimal. Each value
+  left as shown keeps the stored XML; a changed one is written into the
+  picture's own XML only (docx `wp:extent`, `a:ext`, `descr`, `r:embed`;
+  hwpx `hp:sz`, the scale, `hp:curSz`, the rotation centre, `hc:img` and
+  `hp:shapeComment`, as Hancom writes them). A docx picture that locks its
+  ratio refuses a size that breaks it, with the size that keeps it; an hwpx
+  picture with 크기 고정 refuses any new size. A new picture is inline
+  where it is written, at its image's own size (stored DPI, else 96) shrunk
+  to the column or cell it lands in; a size it is given must keep the
+  image's ratio. An hwpx one without alt text gets Hancom's automatic
+  개체 설명문. Its image is one of the file's (by `src`) or a file the host
+  hands the write (`export_with_files`), stored as a new part unless the
+  bytes are already there. Deleting an image's last picture removes the
+  image (docx relationship and part, hwpx manifest item and `BinData`
+  file); no image is renamed. Stays a placeholder: a linked image, a
+  picture with no image or not a PNG, JPEG, GIF or BMP part, and one inside
+  a text box or group.
 - **Comment:** `<comment>…</comment>` is a DOCX comment body's text, raw up
   to `</comment>` on the same line (an empty one is `<comment/>`). The
   highlighted range is ordinary text; the tag sits at the balloon. hwpx and
@@ -1987,7 +2009,7 @@ side.
     xlsx shapes/groups are in the engine (simple-monthly-budget.xlsx,
     WithDrawing.xlsx, ExcelWithAttachments.xlsm). The kit is
     [fluency/round7/](fluency/round7/).
-13. **Pictures in Documents (decided 2026-12-03; not built yet)** — by §6
+13. **Pictures in Documents (decided 2026-12-03; built 2026-12-04, §5.2)** — by §6
     round 8, B: a docx or hwpx picture, today `<keep kind="drawing"/>` and
     the most common Document keep (9 in docx, 9 in hwpx), is a Markdown
     image with its size in braces,

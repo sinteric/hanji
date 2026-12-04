@@ -526,9 +526,11 @@ fn has_drawing(d: &Doc, cx: &Cx, b: &Block) -> bool {
                 _ => vec![],
             };
             ps.iter().any(|p| {
-                p.units
-                    .iter()
-                    .any(|u| matches!(&u.atom, Atom::Keep(k) if kind_of(&k.id) == "drawing"))
+                p.units.iter().any(|u| match &u.atom {
+                    Atom::Keep(k) => kind_of(&k.id) == "drawing",
+                    Atom::Picture(_) => true,
+                    _ => false,
+                })
             })
         }
     }
@@ -2159,4 +2161,53 @@ pub fn a_serialized_remainder_exports_the_same_package(
         // GetPut from the deserialized remainder.
         assert_eq!(getput_equal(fmt, bytes, &b), (true, true), "{name}");
     }
+}
+
+/// A PNG of `w` × `h` grey pixels: valid (stored deflate blocks, real CRCs).
+pub fn png(w: u32, h: u32) -> Vec<u8> {
+    fn crc(data: &[u8]) -> u32 {
+        let mut c = 0xffff_ffffu32;
+        for &b in data {
+            c ^= b as u32;
+            for _ in 0..8 {
+                c = if c & 1 != 0 {
+                    0xedb8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
+            }
+        }
+        !c
+    }
+    fn chunk(out: &mut Vec<u8>, ty: &[u8], data: &[u8]) {
+        out.extend((data.len() as u32).to_be_bytes());
+        let mut body = ty.to_vec();
+        body.extend(data);
+        out.extend(&body);
+        out.extend(crc(&body).to_be_bytes());
+    }
+    let row = (w as usize).div_ceil(8) + 1;
+    let raw = vec![0u8; row * h as usize];
+    let mut z = vec![0x78, 0x01];
+    for (k, block) in raw.chunks(65535).enumerate() {
+        let last = (k + 1) * 65535 >= raw.len();
+        z.push(last as u8);
+        z.extend((block.len() as u16).to_le_bytes());
+        z.extend((!(block.len() as u16)).to_le_bytes());
+        z.extend(block);
+    }
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in &raw {
+        a = (a + x as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    z.extend(((b << 16) | a).to_be_bytes());
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    let mut ihdr = w.to_be_bytes().to_vec();
+    ihdr.extend(h.to_be_bytes());
+    ihdr.extend([1, 0, 0, 0, 0]);
+    chunk(&mut out, b"IHDR", &ihdr);
+    chunk(&mut out, b"IDAT", &z);
+    chunk(&mut out, b"IEND", &[]);
+    out
 }
