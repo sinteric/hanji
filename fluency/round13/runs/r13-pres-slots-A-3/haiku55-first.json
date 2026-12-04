@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "training3-q1",
+   "text": "ANSWER: right | 18"
+  },
+  {
+   "task_id": "training3-w",
+   "edits": [
+    {
+     "old": "배치는 1월 9일에 확정한다.",
+     "new": "배치는 1월 9일에 확정한다.\n\n---\n\nlayout: Title and Content\n::title::\n교육 장소\n::body box=\"66 144 828 120\"::\n<table cols=\"414 414\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\">\n| 장소 | 주소 |\n|---|---|\n| 판교 본사 | 경기 성남시 분당구 |\n</table>\n<picture box=\"700 400 200 120\" src=\"media/image4.jpeg\" alt=\"교육장\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e1",
+   "edits": [
+    {
+     "old": "::right box=\"510 170 360 270\"::",
+     "new": "::right box=\"510 190 360 270\"::"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e2",
+   "edits": [
+    {
+     "old": "series=\"만족도: 4.1|4.3|4.5; 추천 의향: 3.8|4.0|4.4\"",
+     "new": "series=\"전체 만족도: 4.1|4.3|4.5; 추천 의향: 3.8|4.0|4.2\""
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e3",
+   "edits": [
+    {
+     "old": "::chart box=\"66 144 828 343\"::\n<chart type=bar categories=\"영업|개발|생산|경영지원\" series=\"인원: 12|18|9|4\"/>\n::notes::",
+     "new": "::notes::"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e4",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image2.jpeg\" alt=\"판교 본사 전경\"/>",
+     "new": "<picture src=\"media/image4.jpeg\" crop=\"0 5 0 5\" alt=\"판교 교육장\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-r1",
+   "text": "REFUSE: The body slot holds one object, so a pie chart cannot be added inside the same slot as the line chart.",
+   "edits": []
+  },
+  {
+   "task_id": "training3-r2",
+   "text": "REFUSE: The right slot holds one thing, either a picture or text, so a caption cannot be added inside it together with the photo.",
+   "edits": []
+  }
+ ]
+}

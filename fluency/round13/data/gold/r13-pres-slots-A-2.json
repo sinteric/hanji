@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "launch2-q1",
+   "text": "ANSWER: picture2 | 42,000원"
+  },
+  {
+   "task_id": "launch2-w",
+   "edits": [
+    {
+     "old": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>상품기획팀 · 내선 2041</shape>\n",
+     "new": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>상품기획팀 · 내선 2041</shape>\n\n---\n\nlayout: Three Photos\n::title::\n색상별 디자인\n::picture::\n<picture src=\"media/image2.jpeg\" alt=\"화이트\"/>\n::picture2::\n<picture src=\"media/image3.jpeg\" alt=\"블랙\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e1",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image4.jpeg\" mask=\"roundRect\" alt=\"선물 포장\"/>\n",
+     "new": "<picture src=\"media/image5.jpeg\" mask=\"roundRect\" alt=\"사용 장면\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e2",
+   "edits": [
+    {
+     "old": "| T-1 | 500ml | 35,000원 |\n| T-1 맥스 | 750ml | 42,000원 |\n",
+     "new": "| T-1 | 500ml | 33,000원 |\n| T-1 맥스 | 750ml | 42,000원 |\n| T-1 키즈 | 300ml | 25,000원 |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e3",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image2.jpeg\" crop=\"0 10 0 10\" alt=\"T-1 정면\"/>\n",
+     "new": "<picture src=\"media/image2.jpeg\" mask=\"ellipse\" alt=\"T-1 정면\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e4",
+   "edits": [
+    {
+     "old": "::picture box=\"408 78 486 384\"::\n",
+     "new": "::picture box=\"450 100 400 300\"::\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e5",
+   "edits": [
+    {
+     "old": "::picture2 box=\"348 130 264 300\"::\n<picture src=\"media/image3.jpeg\" alt=\"T-1 측면\"/>\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-r",
+   "text": "REFUSE: the image is not in the file, and a picture shows one of the file's images.",
+   "edits": []
+  }
+ ]
+}

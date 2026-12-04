@@ -1,0 +1,8 @@
+{
+ "input_tokens": 269729,
+ "output_tokens": 7328,
+ "num_turns": 2,
+ "is_error": false,
+ "duration_ms": 72492,
+ "model": "claude-sonnet-4-6"
+}

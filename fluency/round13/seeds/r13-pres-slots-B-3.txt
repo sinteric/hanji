@@ -1,0 +1,61 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="120 88 720 188" font="맑은 고딕" size=44pt color=tx1::
+2027 신입사원 입문 교육
+::subtitle box="120 284 720 130" font="맑은 고딕" size=24pt color=tx1::
+인재개발팀 · 2027년 1월
+
+---
+
+layout: Two Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+회사 소개
+::left box="66 144 408 343" font="맑은 고딕" size=24pt color=tx1::
+- 설립 2009년
+- 임직원 420명
+- 본사: 판교
+<picture id="s4" name="Content Placeholder 3" slot=right box="510 170 360 270" src="media/image2.jpeg" alt="판교 본사 전경"/>
+<picture id="s5" name="Picture 4" box="820 20 100 40" src="media/image1.png" alt="교육 로고"/>
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+조직 구성
+<picture id="s3" name="Picture 2" box="120 130 720 380" src="media/image3.png" alt="조직도 (2027년 1월)"/>
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+교육 만족도 추이
+<chart id="s3" name="Content Placeholder 2" slot=body box="66 144 828 343" type=line title="교육 만족도 (점)" categories="2024|2025|2026" series="만족도: 4.1|4.3|4.5; 추천 의향: 3.8|4.0|4.4"/>
+<shape id="s4" name="TextBox 3" box="66 495 828 30" font="맑은 고딕" size=12pt color=#6B7280>5점 척도, 수료생 설문</shape>
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+교육 일정
+<table id="s3" name="Table 2" box="66 140 828 150" cols="276 552" style="Medium Style 2 - Accent 1" look="header-row">
+| 날짜 | 내용 |
+|---|---|
+| 1월 5일 | 입문 교육 |
+| 1월 6일 | 직무 교육 |
+| 1월 7일 | 현장 견학 |
+</table>
+
+---
+
+layout: Title and Chart
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+부서별 배치 인원
+<chart id="s3" name="Chart Placeholder 2" slot=chart box="66 144 828 343" type=bar categories="영업|개발|생산|경영지원" series="인원: 12|18|9|4"/>
+::notes::
+배치는 1월 9일에 확정한다.

@@ -1,0 +1,334 @@
+{
+ "unit_id": "r13-pres-slots-B-2",
+ "decision": "pres-slots",
+ "candidate": "B",
+ "replicate": 2,
+ "images": [
+  "media/image1.png",
+  "media/image2.jpeg",
+  "media/image3.jpeg",
+  "media/image4.jpeg",
+  "media/image5.jpeg",
+  "media/image6.png"
+ ],
+ "layouts": [
+  [
+   "Title Slide",
+   [
+    [
+     "title",
+     "text",
+     [
+      120,
+      88,
+      720,
+      188
+     ]
+    ],
+    [
+     "subtitle",
+     "text",
+     [
+      120,
+      284,
+      720,
+      130
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "body",
+     "content",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Two Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "left",
+     "content",
+     [
+      66,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "right",
+     "content",
+     [
+      486,
+      144,
+      408,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Picture with Caption",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      36,
+      310,
+      126
+     ]
+    ],
+    [
+     "picture",
+     "picture",
+     [
+      408,
+      78,
+      486,
+      384
+     ]
+    ],
+    [
+     "body",
+     "text",
+     [
+      66,
+      162,
+      310,
+      300
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Chart",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "chart",
+     "chart",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Table",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "table",
+     "table",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ]
+   ]
+  ],
+  [
+   "Three Photos",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      80
+     ]
+    ],
+    [
+     "picture",
+     "picture",
+     [
+      66,
+      130,
+      264,
+      300
+     ]
+    ],
+    [
+     "picture2",
+     "picture",
+     [
+      348,
+      130,
+      264,
+      300
+     ]
+    ],
+    [
+     "picture3",
+     "picture",
+     [
+      630,
+      130,
+      264,
+      300
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title Only",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ]
+   ]
+  ],
+  [
+   "Blank",
+   []
+  ]
+ ],
+ "objects": [
+  [],
+  [
+   [
+    "s3",
+    "Picture Placeholder 2"
+   ],
+   [
+    "s4",
+    "Picture Placeholder 3"
+   ],
+   [
+    "s5",
+    "Picture Placeholder 4"
+   ]
+  ],
+  [
+   [
+    "s3",
+    "Table Placeholder 2"
+   ]
+  ],
+  [
+   [
+    "s4",
+    "Picture Placeholder 3"
+   ],
+   [
+    "s6",
+    "Picture 5"
+   ]
+  ],
+  []
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"120 88 720 188\" font=\"맑은 고딕\" size=44pt color=tx1::\n스마트 텀블러 T-1 출시\n::subtitle box=\"120 284 720 130\" font=\"맑은 고딕\" size=24pt color=tx1::\n상품기획팀 · 2026년 12월\n\n---\n\nlayout: Three Photos\n::title box=\"66 29 828 80\" font=\"맑은 고딕\" size=32pt color=tx1::\n제품 이미지\n<picture id=\"s3\" name=\"Picture Placeholder 2\" slot=picture box=\"66 130 264 300\" src=\"media/image2.jpeg\" crop=\"0 10 0 10\" alt=\"T-1 정면\"/>\n<picture id=\"s4\" name=\"Picture Placeholder 3\" slot=picture2 box=\"348 130 264 300\" src=\"media/image3.jpeg\" alt=\"T-1 측면\"/>\n<picture id=\"s5\" name=\"Picture Placeholder 4\" slot=picture3 box=\"630 130 264 300\" src=\"media/image4.jpeg\" mask=\"roundRect\" alt=\"선물 포장\"/>\n\n---\n\nlayout: Title and Table\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n모델별 가격\n<table id=\"s3\" name=\"Table Placeholder 2\" slot=table box=\"66 144 828 160\" cols=\"276 276 276\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\">\n| 모델 | 용량 | 가격 |\n|---|---|---|\n| T-1 미니 | 350ml | 29,000원 |\n| T-1 | 500ml | 35,000원 |\n| T-1 맥스 | 750ml | 42,000원 |\n</table>\n::notes::\n가격은 부가세 포함이다.\n\n---\n\nlayout: Picture with Caption\n::title box=\"66 36 310 126\" font=\"맑은 고딕\" size=32pt color=tx1::\n출시 캠페인\n<picture id=\"s4\" name=\"Picture Placeholder 3\" slot=picture box=\"408 78 486 384\" src=\"media/image5.jpeg\" crop=\"4.5 0 4.5 0\" alt=\"모델 컷, 한강 공원\"/>\n::body box=\"66 162 310 300\" font=\"맑은 고딕\" size=18pt color=tx1::\n12월 15일 온라인 사전 판매\n<p/>\n사전 구매 고객 10% 할인\n<picture id=\"s6\" name=\"Picture 5\" box=\"820 440 100 100\" src=\"media/image6.png\" alt=\"사전 판매 QR\"/>\n\n---\n\nlayout: Title Only\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n문의\n<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>상품기획팀 · 내선 2041</shape>\n",
+ "tasks": [
+  {
+   "task_id": "launch2-q1",
+   "kind": "read",
+   "text": "On the 제품 이미지 slide, which slot holds the side view of T-1, and what does T-1 맥스 cost? Answer as `ANSWER: <slot> | <price>`, the slot by its name in the layout.",
+   "expect": "ANSWER: picture2 | 42,000원"
+  },
+  {
+   "task_id": "launch2-w",
+   "kind": "write",
+   "text": "Add a new slide at the end of the deck, layout Three Photos, holding in this order: the title slot with the text 색상별 디자인 (no box or formatting on its marker); the slot picture filled with a picture of media/image2.jpeg whose alt text is 화이트; the slot picture2 filled with a picture of media/image3.jpeg whose alt text is 블랙. Give neither picture a box (each takes its slot's place), and leave picture3 empty."
+  },
+  {
+   "task_id": "launch2-e1",
+   "kind": "edit",
+   "text": "On the 제품 이미지 slide, show media/image5.jpeg in the third picture slot (picture3) instead of the gift wrapping, with the alt text 사용 장면; keep its mask."
+  },
+  {
+   "task_id": "launch2-e2",
+   "kind": "edit",
+   "text": "In the 모델별 가격 table, change T-1's price to 33,000원, and add a row at the end: T-1 키즈, 300ml, 25,000원 (leave the table's box as it is)."
+  },
+  {
+   "task_id": "launch2-e3",
+   "kind": "edit",
+   "text": "Cut the front view of T-1 on the 제품 이미지 slide to an ellipse, and remove its crop."
+  },
+  {
+   "task_id": "launch2-e4",
+   "kind": "edit",
+   "text": "On the 출시 캠페인 slide, move and resize the model photo to the box 450 100 400 300."
+  },
+  {
+   "task_id": "launch2-e5",
+   "kind": "edit",
+   "text": "Delete the side view of T-1 on the 제품 이미지 slide, leaving its slot empty."
+  },
+  {
+   "task_id": "launch2-r",
+   "kind": "refuse",
+   "text": "On the 출시 캠페인 slide, replace the model photo with the file C:\\Users\\디자인팀\\캠페인_최종.jpg from my computer."
+  }
+ ]
+}
