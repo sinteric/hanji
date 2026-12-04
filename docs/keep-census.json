@@ -34,7 +34,7 @@
     "files": 102,
     "failed": 0,
     "with_keeps": 36,
-    "keeps": 167
+    "keeps": 98
   },
   "formats": [
     {
@@ -42,7 +42,7 @@
       "files": 13,
       "failed": 0,
       "with_keeps": 8,
-      "keeps": 108
+      "keeps": 39
     },
     {
       "format": "hwpx",
@@ -67,12 +67,6 @@
     }
   ],
   "kinds": [
-    {
-      "format": "docx",
-      "kind": "field",
-      "keeps": 73,
-      "files": 3
-    },
     {
       "format": "docx",
       "kind": "drawing",
@@ -138,6 +132,12 @@
       "kind": "chart",
       "keeps": 5,
       "files": 5
+    },
+    {
+      "format": "docx",
+      "kind": "field",
+      "keeps": 4,
+      "files": 2
     },
     {
       "format": "docx",
@@ -245,10 +245,9 @@
     {
       "path": "prototype/remainder/corpus/form_footnotes.docx",
       "format": "docx",
-      "keeps": 73,
+      "keeps": 4,
       "kinds": {
-        "drawing": 4,
-        "field": 69
+        "drawing": 4
       }
     },
     {

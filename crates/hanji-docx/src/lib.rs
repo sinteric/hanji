@@ -10,6 +10,7 @@
 pub mod comment;
 pub mod drawing;
 pub mod export;
+pub mod form;
 pub mod format;
 pub mod import;
 pub mod note;

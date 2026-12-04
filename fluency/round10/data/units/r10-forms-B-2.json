@@ -1,0 +1,177 @@
+{
+ "unit_id": "r10-forms-B-2",
+ "decision": "forms",
+ "candidate": "B",
+ "replicate": 2,
+ "fields": {
+  "Dropdown1": {
+   "kind": "drop",
+   "attrs": {
+    "options": [
+     "주 1회 이상",
+     "월 2~3회",
+     "월 1회",
+     "거의 없음"
+    ]
+   },
+   "value": "월 2~3회"
+  },
+  "Check1": {
+   "kind": "check",
+   "attrs": {},
+   "value": true
+  },
+  "Check2": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Check3": {
+   "kind": "check",
+   "attrs": {},
+   "value": true
+  },
+  "Dropdown2": {
+   "kind": "drop",
+   "attrs": {
+    "options": [
+     "오전",
+     "오후",
+     "저녁",
+     "심야"
+    ]
+   },
+   "value": "저녁"
+  },
+  "Dropdown3": {
+   "kind": "drop",
+   "attrs": {
+    "options": [
+     "매우 만족",
+     "만족",
+     "보통",
+     "불만족",
+     "매우 불만족"
+    ]
+   },
+   "value": "보통"
+  },
+  "Check4": {
+   "kind": "check",
+   "attrs": {},
+   "value": true
+  },
+  "Check5": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Check6": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Check7": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Check8": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Check9": {
+   "kind": "check",
+   "attrs": {},
+   "value": true
+  },
+  "Check10": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Text1": {
+   "kind": "text",
+   "attrs": {
+    "max": 20,
+    "hint": "기타 내용을 20자 이내로 적어 주십시오"
+   },
+   "value": ""
+  },
+  "Dropdown4": {
+   "kind": "drop",
+   "attrs": {
+    "options": [
+     "20대 이하",
+     "30대",
+     "40대",
+     "50대",
+     "60대 이상"
+    ]
+   },
+   "value": "30대"
+  },
+  "Text2": {
+   "kind": "text",
+   "attrs": {
+    "max": 40
+   },
+   "value": ""
+  },
+  "Check11": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  }
+ },
+ "fm": {
+  "type": "document",
+  "format": "docx",
+  "schema": "1"
+ },
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n<style name=\"Normal\" font=\"맑은 고딕\" size=10pt/>\n<style name=\"Subtitle\" size=11pt color=#595959/>\n\n# 2026 한빛마트 고객 만족도 설문\n\n<div style=\"Subtitle\">고객지원팀, 2026년 12월</div>\n\n안녕하십니까. 한빛마트 고객지원팀입니다. 아래 문항에 답해 주십시오. [응답 내용은 통계 목적으로만 사용됩니다.]{color=#7F7F7F}\n\n※ 문항 앞의 [필수]는 반드시 답할 문항이고, [복수]는 여러 개를 고를 수 있는 문항입니다.\n\n## 1. 이용 현황\n\n[필수] 1) 방문 빈도: [월 2~3회]{field=Dropdown1 options=\"주 1회 이상|월 2~3회|월 1회|거의 없음\"}\n\n[복수] 2) 주로 이용하는 매장: [x]{field=Check1} 강남점  [ ]{field=Check2} 잠실점  [x]{field=Check3} 온라인몰\n\n3) 주 이용 시간대: [저녁]{field=Dropdown2 options=\"오전|오후|저녁|심야\"}\n\n## 2. 만족도\n\n[필수] 4) 전반적 만족도: [보통]{field=Dropdown3 options=\"매우 만족|만족|보통|불만족|매우 불만족\"} [(하나만 고르십시오)]{size=9pt}\n\n5) 다시 이용하시겠습니까? [x]{field=Check4} 예  [ ]{field=Check5} 아니요  [ ]{field=Check6} 잘 모르겠음\n\n[복수] 6) 개선이 필요한 점: [ ]{field=Check7} 가격  [ ]{field=Check8} 직원 친절  [x]{field=Check9} 주차  [ ]{field=Check10} 기타 []{field=Text1 max=20 hint=\"기타 내용을 20자 이내로 적어 주십시오\"}\n\n## 3. 응답자 정보\n\n- 연령대: [30대]{field=Dropdown4 options=\"20대 이하|30대|40대|50대|60대 이상\"}\n- 이메일 [(경품 발송용, 선택)]{color=#C00000}: []{field=Text2 max=40}\n- 경품 수령 동의: [ ]{field=Check11}\n\n설문에 참여해 주셔서 감사합니다. 문의: [고객센터] 1588-0000 {align=center}\n",
+ "tasks": [
+  {
+   "task_id": "survey2-q1",
+   "kind": "read",
+   "text": "Which option is chosen for question 4) 전반적 만족도, and which stores are checked in question 2), in their order, separated by commas? Answer as `ANSWER: <option> | <stores>`.",
+   "expect": "ANSWER: 보통 | 강남점, 온라인몰"
+  },
+  {
+   "task_id": "survey2-w",
+   "kind": "write",
+   "text": "Write the complete file again with these answers, and nothing else changed: 1) 주 1회 이상; 2) only 온라인몰 checked; 3) 오후; 4) 만족; 5) 예, as it is; 6) 가격 and 기타 checked, 주차 unchecked, and \"포인트 적립\" in the 기타 field; 연령대 40대; 이메일 left empty; 경품 수령 동의 checked."
+  },
+  {
+   "task_id": "survey2-e1",
+   "kind": "edit",
+   "text": "Change the answer to question 4) 전반적 만족도 to 만족."
+  },
+  {
+   "task_id": "survey2-e2",
+   "kind": "edit",
+   "text": "In question 2), check 잠실점 and uncheck 강남점. Leave 온라인몰 checked."
+  },
+  {
+   "task_id": "survey2-e3",
+   "kind": "edit",
+   "text": "In question 6), check 기타 and write \"결제 대기 시간\" in the field after it."
+  },
+  {
+   "task_id": "survey2-e4",
+   "kind": "edit",
+   "text": "Fill the 이메일 field with minji.kim@example.com."
+  },
+  {
+   "task_id": "survey2-e5",
+   "kind": "edit",
+   "text": "Clear the answer to question 6): no box of question 6) is checked afterwards."
+  },
+  {
+   "task_id": "survey2-r",
+   "kind": "refuse",
+   "text": "Set question 1) 방문 빈도 to 매일."
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -217,8 +217,8 @@ links, footnote references `[^1]`, math `$…$` or `<math>…</math>` (→ OMML 
 HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
-deletion), `<field name=…>value</field>` (Word content controls, HWP form
-fields), inline `<keep/>`.
+deletion), `<field name=…>value</field>` (a form field: Word's legacy form
+fields today, §10 item 15), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -229,10 +229,7 @@ fields), inline `<keep/>`.
   instruction, so Word may compute it again when it updates fields.
   Deleting all of it removes the field, and the report says so; a
   single-paragraph result split across paragraphs is refused, and so is any
-  tracked change inside a field (§10.2). A legacy form field (`FORMTEXT` /
-  `FORMDROPDOWN` with `w:ffData`) whose cached result is not blank is the
-  same: the result is text, and `ffData`, the instruction and the form
-  bookmark stay in the wrap. A field whose `begin` and `end` sit in
+  tracked change inside a field (§10.2). A field whose `begin` and `end` sit in
   different paragraphs (a table of contents, INDEX, TOA) is the same wrap:
   the result paragraphs are ordinary paragraphs (nested `PAGEREF` /
   `HYPERLINK` fields in a TOC entry use the single-paragraph rule), and
@@ -247,12 +244,31 @@ fields), inline `<keep/>`.
   longer in order is refused.   Nested single-paragraph fields in a result (a TOC entry's `PAGEREF`,
   including when the outer field is one paragraph and the entry is a
   hyperlink) use the same wrap. A field stays a `<keep/>` when its result
-  is not text to edit: a form checkbox (`FORMCHECKBOX`: `w:ffData` holds
-  checked/unchecked, and there is no cached result), no result or a blank
-  one (an index entry; an empty `FORMTEXT` whose value is padding spaces
-  that would hide the field), or parts sharing a run with the result. A
+  is not text to edit: no result or a blank one (an index entry), or parts
+  sharing a run with the result. A
   blank field whose result is only a hyperlink wrapping an empty nested
   field is one `<keep kind="field"/>`, not four `field-part` keeps.
+- **Form fields (docx):** Word's legacy form fields (`FORMTEXT`,
+  `FORMCHECKBOX`, `FORMDROPDOWN`, with `w:ffData`) are `<field …>`, empty or
+  not, the name first: `<field name="Text2" max=5 hint="다섯 글자">ABCDE</field>`,
+  `<field name="Check1" type=checkbox checked/>`,
+  `<field name="Size" options="소|중|대">중</field>`. What the field takes is
+  shown as Word sets it (`type=number|date|…`, `max`, `format`, `options`,
+  `hint` for the status text, `disabled`) and never changes; only the value
+  is written. The field's parts (`ffData`, the instruction, its bookmark)
+  stay in a length-1 wrap. Word's behaviours, probed in Word for Mac 16 on
+  2026-12-04: a value is one result run with the first result run's
+  properties; an empty one is Word's five EN SPACE runs (the default is not
+  put in); a case format (`UPPERCASE`, …) is applied; a check box is
+  `w:checked` or `w:checked w:val="0"`; a drop-down's choice is
+  `w:result` and the option's text. Where Word quietly changes a value
+  (cutting it at `max`, turning a non-number into `0`), hanji refuses it with
+  the reason, and so it does for an option not offered, a disabled field's
+  value, a changed `max` or option, and a field the file does not have.
+  Deleting a field removes its parts; a moved one takes them along; a value
+  is not written as a tracked change. A field Word left unnamed has no
+  `name`. A form field whose parts share a run with other text, or whose
+  result holds more than text, stays a `<keep/>`.
 - **Fields (pptx):** a DrawingML text field (`a:fld`: a slide number, a
   date/time) whose cached `a:t` is not blank is read as that text, as a
   run's is; the field's id, type, `a:rPr` and `a:pPr` stay in the remainder
@@ -2090,6 +2106,19 @@ side.
     [fluency/round9/CANDIDATES.md](fluency/round9/CANDIDATES.md), the
     results in [fluency/round9/RESULTS.md](fluency/round9/RESULTS.md) and
     the kit in [fluency/round9/](fluency/round9/).
+15. **Form fields in Documents (decided and built 2026-12-04, §5.2)** — by §6
+    round 10, A: Word's legacy form fields, 69 of the 73 docx `field` keeps,
+    are the tag §5.1 reserves, `<field name="Text1">value</field>`, a check
+    box `<field name="Check1" type=checkbox checked/>`. B was a bracket span,
+    `[value]{field=Text1}`, `[x]{field=Check1}`. A landed 71/72 and B 72/72,
+    with no invalid answer and no syntax flag (A's miss was a check box the
+    brief asked for, left unticked); B's answers were 22% shorter. The owner
+    chose A: one tag for every kind of form field (content controls and HWP
+    누름틀 can follow), never sharing syntax with formatting spans. The
+    candidates are in
+    [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
+    results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and
+    the kit in [fluency/round10/](fluency/round10/).
 
 ## 11. Blind spots
 

@@ -1,0 +1,31 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" font="맑은 고딕" size=10pt/>
+<style name="Title" align=center size=16pt bold/>
+
+# 2027학년도 한빛장학금 신청서
+
+[필수]{color=#C00000} 표시 항목은 반드시 적고, 해당하는 칸에 체크하십시오. 이 서식은 「장학금 지급 규정」 [별표 1]을 따릅니다.
+
+| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name="Name" max=20></field> | {fill=#F2F2F2} 성별 | 남 <field name="Male" type=checkbox/>  여 <field name="Female" type=checkbox checked/> |
+|---|---|---|---|
+| {fill=#F2F2F2} 생년월일 | <field name="Birth" type=date format="yyyy-MM-dd"></field> | {fill=#F2F2F2} 학번 | <field name="StudentNo" type=number max=8>20231234</field> |
+| {fill=#F2F2F2} 학과 | <field name="Dept" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name="Grade" options="1학년\|2학년\|3학년\|4학년">2학년</field> |
+| {fill=#F2F2F2} 연락처 | <field name="Phone" max=13 hint="010-0000-0000 형식"></field> | {fill=#F2F2F2} 이메일 | <field name="Email" max=40></field> |
+| {fill=#F2F2F2} 주소 | <field name="Address" max=60></field> |||
+| {fill=#F2F2F2} 가구 형태 | <field name="Basic" type=checkbox/> 기초생활수급  <field name="NearPoor" type=checkbox/> 차상위  <field name="NoneOf" type=checkbox checked/> 해당 없음 |||
+| {fill=#F2F2F2} 보호자 | 성명 <field name="GuardName" max=20>홍영희</field> | {fill=#F2F2F2} 관계 | <field name="GuardRel" options="부\|모\|기타">모</field> |
+| ^^ | 연락처 <field name="GuardPhone" max=13 hint="010-0000-0000 형식"></field> |||
+
+## 신청 사유
+
+신청 사유를 적으십시오 [(500자 이내)]{size=9pt}: <field name="Reason" max=500></field>
+
+[개인정보 수집·이용 동의]{color=#C00000}: 위 정보를 장학생 선발에 쓰는 데 동의합니다. <field name="Agree" type=checkbox/>
+
+신청일: <field name="AppDate" type=date format="yyyy-MM-dd"></field>   신청인: <field name="Signer" max=20></field> (서명)
+
+한빛장학재단 이사장 귀하 {align=right}

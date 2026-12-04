@@ -914,6 +914,7 @@ impl<'a> Placer<'a> {
         }
         self.spanning_wraps();
         self.picture_anchors();
+        self.field_anchors();
         self.comment_anchors();
         self.revision_anchors();
         self.equation_anchors();
@@ -1467,6 +1468,59 @@ impl<'a> Placer<'a> {
         }
     }
 
+    fn field_anchors(&mut self) {
+        let name_at = |blocks: &[Block], e: &Entry| match inline_at(blocks, &e.path)
+            .and_then(|i| i.units.get(e.start.unwrap_or(0)))
+            .map(|u| &u.atom)
+        {
+            Some(Atom::Field(f)) => Some(f.name.clone()),
+            _ => None,
+        };
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<&'a Entry> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap || e.meta.tag != FORM_FIELD {
+                continue;
+            }
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. })
+                    if entry.end == entry.start.map(|s| s + 1)
+                        && name_at(self.new, entry).is_some()
+                        && name_at(self.new, entry) == name_at(self.old, e) =>
+                {
+                    covered.insert((entry.path.clone(), entry.start.unwrap_or(0)));
+                }
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push(e),
+            }
+        }
+        let mut free: Vec<(Path, usize, String)> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if let Atom::Field(f) = &u.atom {
+                    if !covered.contains(&(path.clone(), c)) {
+                        free.push((path.clone(), c, f.name.clone()));
+                    }
+                }
+            }
+        }
+        for e in orphans {
+            let name = name_at(self.old, e);
+            match free.iter().position(|f| Some(&f.2) == name.as_ref()) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out.insert(
+                        e.id,
+                        Status::Removed("the form field was deleted".into()).into(),
+                    );
+                }
+            }
+        }
+    }
+
     /// A comment balloon wrap must still cover exactly one `<comment>` atom;
     /// range markers of a deleted comment go with it.
     fn comment_anchors(&mut self) {
@@ -1872,6 +1926,10 @@ impl<'a> Placer<'a> {
 /// The `meta.tag` of a wrap holding a picture's XML (§5.2): it covers one
 /// [`Atom::Picture`].
 pub const PICTURE: &str = "picture";
+
+/// The `meta.tag` of a wrap holding a form field's XML (§5.2): it covers
+/// one [`Atom::Field`].
+pub const FORM_FIELD: &str = "formfield";
 
 fn covers_picture(blocks: &[Block], e: &Entry) -> bool {
     covers_atom(blocks, e, |a| matches!(a, Atom::Picture(_)))

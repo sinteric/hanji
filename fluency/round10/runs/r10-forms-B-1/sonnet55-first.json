@@ -1,0 +1,74 @@
+{
+ "answers": [
+  {
+   "task_id": "apply1-q1",
+   "text": "ANSWER: 여 | 13 | 2학년"
+  },
+  {
+   "task_id": "apply1-w",
+   "text": "---\ntype: document\nformat: docx\nschema: 1\n---\n<style name=\"Normal\" font=\"맑은 고딕\" size=10pt/>\n<style name=\"Title\" align=center size=16pt bold/>\n\n# 2027학년도 한빛장학금 신청서\n\n[필수]{color=#C00000} 표시 항목은 반드시 적고, 해당하는 칸에 체크하십시오. 이 서식은 「장학금 지급 규정」 [별표 1]을 따릅니다.\n\n| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | [김민지]{field=Name max=20} | {fill=#F2F2F2} 성별 | 남 [ ]{field=Male}  여 [x]{field=Female} |\n|---|---|---|---|\n| {fill=#F2F2F2} 생년월일 | [2005-07-01]{field=Birth type=date format=\"yyyy-MM-dd\"} | {fill=#F2F2F2} 학번 | [20231234]{field=StudentNo type=number max=8} |\n| {fill=#F2F2F2} 학과 | [경영학과]{field=Dept max=20} | {fill=#F2F2F2} 학년 | [2학년]{field=Grade options=\"1학년\\|2학년\\|3학년\\|4학년\"} |\n| {fill=#F2F2F2} 연락처 | [010-2345-6789]{field=Phone max=13 hint=\"010-0000-0000 형식\"} | {fill=#F2F2F2} 이메일 | [minji.kim@example.com]{field=Email max=40} |\n| {fill=#F2F2F2} 주소 | [서울특별시 마포구 와우산로 94]{field=Address max=60} |||\n| {fill=#F2F2F2} 가구 형태 | [ ]{field=Basic} 기초생활수급  [ ]{field=NearPoor} 차상위  [x]{field=NoneOf} 해당 없음 |||\n| {fill=#F2F2F2} 보호자 | 성명 [홍영희]{field=GuardName max=20} | {fill=#F2F2F2} 관계 | [모]{field=GuardRel options=\"부\\|모\\|기타\"} |\n| ^^ | 연락처 []{field=GuardPhone max=13 hint=\"010-0000-0000 형식\"} |||\n\n## 신청 사유\n\n신청 사유를 적으십시오 [(500자 이내)]{size=9pt}: [가계 부담을 덜고 학업에 전념하고자 신청합니다.]{field=Reason max=500}\n\n[개인정보 수집·이용 동의]{color=#C00000}: 위 정보를 장학생 선발에 쓰는 데 동의합니다. [x]{field=Agree}\n\n신청일: [2026-12-04]{field=AppDate type=date format=\"yyyy-MM-dd\"}   신청인: [김민지]{field=Signer max=20} (서명)\n\n한빛장학재단 이사장 귀하 {align=right}\n"
+  },
+  {
+   "task_id": "apply1-e1",
+   "edits": [
+    {
+     "old": "[]{field=Name max=20}",
+     "new": "[홍길동]{field=Name max=20}"
+    },
+    {
+     "old": "[]{field=Birth type=date",
+     "new": "[2004-03-15]{field=Birth type=date"
+    },
+    {
+     "old": "[]{field=Address max=60}",
+     "new": "[서울특별시 마포구 와우산로 94]{field=Address max=60}"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e2",
+   "edits": [
+    {
+     "old": "[ ]{field=Male}",
+     "new": "[x]{field=Male}"
+    },
+    {
+     "old": "[x]{field=Female}",
+     "new": "[ ]{field=Female}"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e3",
+   "edits": [
+    {
+     "old": "[2학년]{field=Grade",
+     "new": "[3학년]{field=Grade"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e4",
+   "edits": [
+    {
+     "old": "[경영학과]{field=Dept",
+     "new": "[]{field=Dept"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e5",
+   "edits": [
+    {
+     "old": "[]{field=GuardPhone",
+     "new": "[010-9876-5432]{field=GuardPhone"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-r",
+   "text": "REFUSE: The applicant's 연락처 field takes at most 13 characters, and the requested text \"010-1234-5678 (자택 02-555-0101)\" is longer than that.",
+   "edits": []
+  }
+ ]
+}

@@ -190,7 +190,7 @@ fn fm_form(doc_type: &str) -> String {
 const P_FORM: &str =
     "<p/> and <p style=\"Name\"/> are single tags that start a paragraph: no </p>, and no attribute but style.";
 const INLINE_TAGS: &str =
-    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <field name=\"…\">…</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, and <p/> in a table cell";
+    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, and <p/> in a table cell";
 
 impl<'a> Parser<'a> {
     pub(crate) fn new(text: &'a str, names: &'a Names) -> Parser<'a> {
@@ -1488,8 +1488,8 @@ impl<'a> Parser<'a> {
                                 && src[x - 1].2 == '['
                                 && src.get(resume).map(|s| s.2) == Some(']')
                                 && src.get(resume + 1).map(|s| s.2) == Some('(');
-                            if st.link.is_some() || st.field.is_some() || linked {
-                                fail!(x, "a picture cannot be inside a link or a field: write ![alt](src) outside it.");
+                            if st.link.is_some() || linked {
+                                fail!(x, "a picture cannot be inside a link: write ![alt](src) outside it.");
                             }
                             st.push(off, Atom::Picture(Box::new(pic)));
                             x = resume;
@@ -1585,12 +1585,12 @@ impl<'a> Parser<'a> {
                         }
                     }
                     match link_at(src, x) {
-                        Some((close, url, resume)) if st.link.is_none() && st.field.is_none() => {
+                        Some((close, url, resume)) if st.link.is_none() => {
                             st.link = Some((st.units.len(), url, resume, col_of(x)));
                             st.link_close = Some(close);
                             x += 1;
                         }
-                        Some(_) => fail!(x, "a link cannot be inside another link or a field."),
+                        Some(_) => fail!(x, "a link cannot be inside another link."),
                         None => {
                             st.push(off, Atom::Char('['));
                             x += 1;
@@ -1692,22 +1692,30 @@ impl<'a> Parser<'a> {
                             self.keeps.push((line, col_of(x), k.clone()));
                             st.push(off, Atom::Keep(Box::new(k)));
                         }
-                        ("field", false) if !tag.self_closing => {
-                            if st.field.is_some() || st.link.is_some() {
-                                fail!(x, "a field cannot be inside a link or another field.");
+                        ("field", false) => {
+                            let mut f = self.field_tag(line, &tag)?;
+                            let check = matches!(f.kind, FieldKind::Check { .. });
+                            if check != tag.self_closing {
+                                fail!(x, "{}", if check { "a check box closes itself: <field name=\"…\" type=checkbox checked/>." } else { "a field holds its value: <field name=\"…\">value</field>; only a check box closes itself." });
                             }
-                            let name = self.field_name(line, &tag)?;
-                            st.field = Some((st.units.len(), name, col_of(x)));
+                            if !check {
+                                let Some((value, resume)) = field_value(src, after) else {
+                                    fail!(x, "<field name=\"{}\"> is not closed by </field> on the same line.", f.name);
+                                };
+                                match &mut f.kind {
+                                    FieldKind::Text { value: v, .. } | FieldKind::Drop { value: v, .. } => *v = value,
+                                    FieldKind::Check { .. } => {}
+                                }
+                                st.push(off, Atom::Field(Box::new(f)));
+                                x = resume;
+                                continue;
+                            }
+                            st.push(off, Atom::Field(Box::new(f)));
                         }
-                        ("field", true) => {
-                            let Some((start, name, _)) = st.field.take() else {
-                                fail!(x, "</field> without an opening <field name=\"…\">.");
-                            };
-                            st.spans.push(Span { start, end: st.units.len(), kind: SpanKind::Field(name) });
-                        }
+                        ("field", true) => fail!(x, "</field> without an opening <field name=\"…\">."),
                         ("p", false) if tag.self_closing && self.in_cell => {
-                            if st.link.is_some() || st.field.is_some() {
-                                fail!(x, "a <p/> cannot be inside a link or a field.");
+                            if st.link.is_some() {
+                                fail!(x, "a <p/> cannot be inside a link.");
                             }
                             if let Some(m) = Marks::ALL.into_iter().find(|&m| st.marks.has(m)) {
                                 let d = closer(m);
@@ -1731,7 +1739,7 @@ impl<'a> Parser<'a> {
                                 Ok(style) => style,
                                 Err(m) => fail!(x, "{m}; write \\{{ for a literal {{."),
                             };
-                            if st.style.is_some() || st.link.is_some() || st.field.is_some() {
+                            if st.style.is_some() || st.link.is_some() {
                                 fail!(x, "a paragraph's formatting {{…}} comes after its text, outside [ ] and links.");
                             }
                             let para = st.splits.len();
@@ -1826,14 +1834,6 @@ impl<'a> Parser<'a> {
             self.err(line, col, "this link is not closed: a link is [text](url).");
             return None;
         }
-        if let Some((_, name, col)) = st.field {
-            self.err(
-                line,
-                col,
-                format!("<field name=\"{name}\"> is not closed by </field> on the same line."),
-            );
-            return None;
-        }
         for m in Marks::ALL {
             if st.marks.has(m) {
                 let close = closer(m);
@@ -1918,40 +1918,120 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn field_name(&mut self, line: usize, tag: &Tag) -> Option<String> {
+    fn field_tag(&mut self, line: usize, tag: &Tag) -> Option<FormField> {
+        const FORM: &str = "a field is <field name=\"…\">value</field>, with type, max, format, options, hint and disabled as the file gives them; a check box is <field name=\"…\" type=checkbox checked/>";
         let mut name = None;
+        let (mut ty, mut max, mut format, mut options, mut hint) = (None, None, None, None, None);
+        let (mut checked, mut disabled) = (false, false);
         for (k, v, col) in &tag.attrs {
-            if k == "name" {
-                name = Some((v.clone(), *col));
-            } else {
-                self.err(
-                    line,
-                    *col,
-                    format!(
-                        "<field> has no attribute \"{k}\"; it is <field name=\"…\">value</field>."
-                    ),
-                );
-                return None;
+            let flag = |s: &mut Self, on: &mut bool| {
+                if v.is_empty() {
+                    *on = true;
+                    true
+                } else {
+                    s.err(
+                        line,
+                        *col,
+                        format!("{k} stands alone, without a value: <field name=\"…\" {k} …>."),
+                    );
+                    false
+                }
+            };
+            match k.as_str() {
+                "name" => name = Some((v.clone(), *col)),
+                "type" if v == "checkbox" => ty = Some(None),
+                "type" => match TextType::from_name(v) {
+                    Some(t) => ty = Some(Some(t)),
+                    None => {
+                        self.err(line, *col, format!("type={v} is not a field type; a field's type is checkbox, number, date, currentDate, currentTime or calculated, as the file gives it."));
+                        return None;
+                    }
+                },
+                "max" => match v.parse::<u32>() {
+                    Ok(m) => max = Some(m),
+                    Err(_) => {
+                        self.err(
+                            line,
+                            *col,
+                            format!("max={v} is not a whole number of characters."),
+                        );
+                        return None;
+                    }
+                },
+                "format" => format = Some(v.clone()),
+                "options" => options = Some(split_options(v)),
+                "hint" => hint = Some(v.clone()),
+                "checked" => {
+                    if !flag(self, &mut checked) {
+                        return None;
+                    }
+                }
+                "disabled" => {
+                    if !flag(self, &mut disabled) {
+                        return None;
+                    }
+                }
+                _ => {
+                    self.err(
+                        line,
+                        *col,
+                        format!("<field> has no attribute \"{k}\"; {FORM}."),
+                    );
+                    return None;
+                }
             }
         }
-        let Some((name, col)) = name else {
-            self.err(line, tag.col, "a field is <field name=\"…\">value</field>.");
-            return None;
-        };
-        if let Some(allowed) = &self.names.fields {
+        let (name, col) = name.unwrap_or((String::new(), tag.col));
+        if let Some(allowed) = self.names.fields.as_ref().filter(|_| !name.is_empty()) {
             if !allowed.contains(&name) {
                 self.err(
                     line,
                     col,
                     format!(
-                        "\"{name}\" is not a field of this file. Fields: {}.",
+                        "\"{name}\" is not a field of this file; fields come from the file, so only their values change. Fields: {}.",
                         quoted(allowed)
                     ),
                 );
                 return None;
             }
         }
-        Some(name)
+        let kind = match (ty, options) {
+            (Some(None), None) if max.is_none() && format.is_none() => FieldKind::Check { checked },
+            (Some(None), _) => {
+                self.err(line, tag.col, "a check box takes no max, format or options: <field name=\"…\" type=checkbox checked/>.");
+                return None;
+            }
+            (None, Some(options)) if max.is_none() && format.is_none() && !checked => {
+                FieldKind::Drop {
+                    options,
+                    value: String::new(),
+                }
+            }
+            (_, Some(_)) => {
+                self.err(line, tag.col, "a drop-down is <field name=\"…\" options=\"A|B|C\">B</field>, without type, max, format or checked.");
+                return None;
+            }
+            (Some(Some(_)) | None, None) if checked => {
+                self.err(
+                    line,
+                    tag.col,
+                    "checked belongs to a check box: <field name=\"…\" type=checkbox checked/>.",
+                );
+                return None;
+            }
+            (ty, None) => FieldKind::Text {
+                value: String::new(),
+                max,
+                ty: ty.flatten().unwrap_or_default(),
+                format,
+            },
+        };
+        Some(FormField {
+            name,
+            kind,
+            hint,
+            disabled,
+        })
     }
 
     // ------------------------------------------------------------ cross-checks
@@ -2024,7 +2104,6 @@ struct InlineState {
     /// (start unit, url, resume index, col)
     link: Option<(usize, String, usize, usize)>,
     link_close: Option<usize>,
-    field: Option<(usize, String, usize)>,
     /// Cell paragraph starts: (unit index, style, source offset).
     splits: Vec<(usize, Option<String>, usize)>,
     /// An open `[text]{…}`: (first unit, index of its `]`, index after its
@@ -2302,6 +2381,53 @@ fn raw_atom(name: &str, body: String) -> Atom {
         "del" => Atom::Del(body),
         _ => Atom::Comment(body),
     }
+}
+
+fn split_options(v: &str) -> Vec<String> {
+    let mut out = vec![];
+    let mut cur = String::new();
+    let mut c = v.chars();
+    while let Some(ch) = c.next() {
+        match ch {
+            '\\' => match c.next() {
+                Some(n @ ('|' | '\\')) => cur.push(n),
+                Some(n) => {
+                    cur.push('\\');
+                    cur.push(n);
+                }
+                None => cur.push('\\'),
+            },
+            '|' => out.push(std::mem::take(&mut cur)),
+            ch => cur.push(ch),
+        }
+    }
+    out.push(cur);
+    out
+}
+
+fn field_value(src: &[Src], from: usize) -> Option<(String, usize)> {
+    let close: Vec<char> = "</field>".chars().collect();
+    let mut v = String::new();
+    let mut y = from;
+    while y < src.len() {
+        let c = src[y].2;
+        if c == '\\' && matches!(src.get(y + 1).map(|s| s.2), Some('\\' | '<')) {
+            v.push(src[y + 1].2);
+            y += 2;
+            continue;
+        }
+        if src.len() - y >= close.len()
+            && src[y..y + close.len()]
+                .iter()
+                .map(|s| s.2)
+                .eq(close.iter().copied())
+        {
+            return Some((v, y + close.len()));
+        }
+        v.push(c);
+        y += 1;
+    }
+    None
 }
 
 /// Closing `close` (`</math>`, `</comment>`) of a raw-body tag: (body end,
@@ -2806,6 +2932,10 @@ pub(crate) fn parse_attrs(src: &[Src]) -> Option<Vec<(String, String, usize)>> {
             y += 1;
         }
         if src.get(y).map(|s| s.2) != Some('=') {
+            if y == src.len() || y > start + name.chars().count() {
+                out.push((name.to_ascii_lowercase(), String::new(), src[start].1));
+                continue;
+            }
             return None;
         }
         y += 1;

@@ -1,0 +1,206 @@
+{
+ "unit_id": "r10-forms-B-3",
+ "decision": "forms",
+ "candidate": "B",
+ "replicate": 3,
+ "fields": {
+  "OrderNo": {
+   "kind": "text",
+   "attrs": {
+    "disabled": true
+   },
+   "value": "PO-2026-1204"
+  },
+  "OrderDate": {
+   "kind": "text",
+   "attrs": {
+    "type": "date",
+    "format": "yyyy-MM-dd"
+   },
+   "value": "2026-12-04"
+  },
+  "DueDate": {
+   "kind": "text",
+   "attrs": {
+    "type": "date",
+    "format": "yyyy-MM-dd",
+    "hint": "발주일로부터 14일 이내"
+   },
+   "value": ""
+  },
+  "Supplier": {
+   "kind": "text",
+   "attrs": {
+    "max": 30
+   },
+   "value": "(주)다온물산"
+  },
+  "BizNo": {
+   "kind": "text",
+   "attrs": {
+    "type": "number",
+    "max": 10,
+    "hint": "숫자 10자리, - 없이"
+   },
+   "value": ""
+  },
+  "ContactEn": {
+   "kind": "text",
+   "attrs": {
+    "format": "UPPERCASE",
+    "max": 30
+   },
+   "value": ""
+  },
+  "Qty1": {
+   "kind": "text",
+   "attrs": {
+    "type": "number",
+    "max": 4
+   },
+   "value": "20"
+  },
+  "Price1": {
+   "kind": "text",
+   "attrs": {
+    "type": "number",
+    "format": "#,##0"
+   },
+   "value": "25,000"
+  },
+  "Amount1": {
+   "kind": "text",
+   "attrs": {
+    "disabled": true,
+    "type": "number",
+    "format": "#,##0"
+   },
+   "value": "500,000"
+  },
+  "Qty2": {
+   "kind": "text",
+   "attrs": {
+    "type": "number",
+    "max": 4
+   },
+   "value": ""
+  },
+  "Price2": {
+   "kind": "text",
+   "attrs": {
+    "type": "number",
+    "format": "#,##0"
+   },
+   "value": "89,000"
+  },
+  "Amount2": {
+   "kind": "text",
+   "attrs": {
+    "disabled": true,
+    "type": "number",
+    "format": "#,##0"
+   },
+   "value": ""
+  },
+  "Total": {
+   "kind": "text",
+   "attrs": {
+    "disabled": true,
+    "type": "number",
+    "format": "#,##0"
+   },
+   "value": "500,000"
+  },
+  "Payment": {
+   "kind": "drop",
+   "attrs": {
+    "options": [
+     "현금",
+     "어음 30일",
+     "어음 60일"
+    ]
+   },
+   "value": "현금"
+  },
+  "ShipTo": {
+   "kind": "text",
+   "attrs": {
+    "max": 40
+   },
+   "value": ""
+  },
+  "VatIncl": {
+   "kind": "check",
+   "attrs": {},
+   "value": true
+  },
+  "Insurance": {
+   "kind": "check",
+   "attrs": {},
+   "value": false
+  },
+  "Buyer": {
+   "kind": "text",
+   "attrs": {
+    "disabled": true
+   },
+   "value": "박서준"
+  },
+  "Approved": {
+   "kind": "check",
+   "attrs": {
+    "disabled": true
+   },
+   "value": false
+  }
+ },
+ "fm": {
+  "type": "document",
+  "format": "docx",
+  "schema": "1"
+ },
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n<style name=\"Normal\" font=\"맑은 고딕\" size=10pt/>\n<style name=\"Subtitle\" size=11pt color=#595959/>\n\n<div style=\"Subtitle\">주식회사 한빛상사 구매팀</div>\n\n# 물품 구매 주문서\n\n주문번호: [PO-2026-1204]{field=OrderNo disabled} [(자동 부여)]{size=9pt color=#7F7F7F}\n\n발주일: [2026-12-04]{field=OrderDate type=date format=\"yyyy-MM-dd\"}   납기일: []{field=DueDate type=date format=\"yyyy-MM-dd\" hint=\"발주일로부터 14일 이내\"}\n\n## 공급자\n\n| {fill=#F2F2F2} 항목 | {fill=#F2F2F2} 내용 |\n|---|---|\n| 상호 | [(주)다온물산]{field=Supplier max=30} |\n| 사업자등록번호 | []{field=BizNo type=number max=10 hint=\"숫자 10자리, - 없이\"} |\n| 담당자 영문명 | []{field=ContactEn max=30 format=\"UPPERCASE\"} |\n\n## 주문 내역\n\n| {fill=#F2F2F2} 품목 | {fill=#F2F2F2} 수량 | {fill=#F2F2F2} 단가(원) | {fill=#F2F2F2} 금액(원) |\n|---|---|---|---|\n| 복사용지 A4 (2,500매) | [20]{field=Qty1 type=number max=4} | [25,000]{field=Price1 type=number format=\"#,##0\"} | [500,000]{field=Amount1 type=number format=\"#,##0\" disabled} |\n| 토너 카트리지 [검정] | []{field=Qty2 type=number max=4} | [89,000]{field=Price2 type=number format=\"#,##0\"} | []{field=Amount2 type=number format=\"#,##0\" disabled} |\n| {fill=#F2F2F2} 합계 ||| [500,000]{field=Total type=number format=\"#,##0\" disabled} |\n\n[※ 금액과 합계는 수량과 단가로 Word가 계산합니다.]{size=9pt color=#7F7F7F}\n\n## 조건\n\n- 결제 조건: [현금]{field=Payment options=\"현금|어음 30일|어음 60일\"}\n- 배송지 [(본사 외 지역은 별도 협의)]{color=#C00000}: []{field=ShipTo max=40}\n- 부가세 포함 [x]{field=VatIncl}  운송 보험 [ ]{field=Insurance}\n\n납기가 늦어지면 [계약 조건 제7조]에 따라 지체상금을 부과합니다.\n\n발주 담당: [박서준]{field=Buyer disabled}   팀장 승인: [ ]{field=Approved disabled}\n",
+ "tasks": [
+  {
+   "task_id": "order3-q1",
+   "kind": "read",
+   "text": "What is the most characters the 사업자등록번호 field takes, and which options does 결제 조건 offer, in order, separated by commas? Answer as `ANSWER: <max> | <options>`.",
+   "expect": "ANSWER: 10 | 현금, 어음 30일, 어음 60일"
+  },
+  {
+   "task_id": "order3-w",
+   "kind": "write",
+   "text": "Write the complete file again with the order completed, and nothing else changed: 납기일 2026-12-18; 사업자등록번호 1248100998; 담당자 영문명 lee sora; 토너 카트리지 수량 5; 결제 조건 어음 60일; 배송지 경기도 성남시 분당구 판교역로 166; 운송 보험 checked. Leave the 금액 and 합계 fields as they are."
+  },
+  {
+   "task_id": "order3-e1",
+   "kind": "edit",
+   "text": "Set 납기일 to 2026-12-18 and the 토너 카트리지 수량 to 3. Leave the 금액 and 합계 fields as they are."
+  },
+  {
+   "task_id": "order3-e2",
+   "kind": "edit",
+   "text": "Fill the 사업자등록번호 field with 1248100998 and the 담당자 영문명 field with kim dawon."
+  },
+  {
+   "task_id": "order3-e3",
+   "kind": "edit",
+   "text": "Change 결제 조건 to 어음 30일."
+  },
+  {
+   "task_id": "order3-e4",
+   "kind": "edit",
+   "text": "Check 운송 보험 and uncheck 부가세 포함."
+  },
+  {
+   "task_id": "order3-e5",
+   "kind": "edit",
+   "text": "Change the 토너 카트리지 단가 to 92,000. Leave the 금액 and 합계 fields as they are."
+  },
+  {
+   "task_id": "order3-r",
+   "kind": "refuse",
+   "text": "Change the 주문번호 to PO-2026-1299."
+  }
+ ]
+}

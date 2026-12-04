@@ -1,0 +1,39 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" font="맑은 고딕" size=10pt/>
+<style name="Subtitle" size=11pt color=#595959/>
+
+# 2026 한빛마트 고객 만족도 설문
+
+<div style="Subtitle">고객지원팀, 2026년 12월</div>
+
+안녕하십니까. 한빛마트 고객지원팀입니다. 아래 문항에 답해 주십시오. [응답 내용은 통계 목적으로만 사용됩니다.]{color=#7F7F7F}
+
+※ 문항 앞의 [필수]는 반드시 답할 문항이고, [복수]는 여러 개를 고를 수 있는 문항입니다.
+
+## 1. 이용 현황
+
+[필수] 1) 방문 빈도: <field name="Dropdown1" options="주 1회 이상|월 2~3회|월 1회|거의 없음">월 2~3회</field>
+
+[복수] 2) 주로 이용하는 매장: <field name="Check1" type=checkbox checked/> 강남점  <field name="Check2" type=checkbox/> 잠실점  <field name="Check3" type=checkbox checked/> 온라인몰
+
+3) 주 이용 시간대: <field name="Dropdown2" options="오전|오후|저녁|심야">저녁</field>
+
+## 2. 만족도
+
+[필수] 4) 전반적 만족도: <field name="Dropdown3" options="매우 만족|만족|보통|불만족|매우 불만족">보통</field> [(하나만 고르십시오)]{size=9pt}
+
+5) 다시 이용하시겠습니까? <field name="Check4" type=checkbox checked/> 예  <field name="Check5" type=checkbox/> 아니요  <field name="Check6" type=checkbox/> 잘 모르겠음
+
+[복수] 6) 개선이 필요한 점: <field name="Check7" type=checkbox/> 가격  <field name="Check8" type=checkbox/> 직원 친절  <field name="Check9" type=checkbox checked/> 주차  <field name="Check10" type=checkbox/> 기타 <field name="Text1" max=20 hint="기타 내용을 20자 이내로 적어 주십시오"></field>
+
+## 3. 응답자 정보
+
+- 연령대: <field name="Dropdown4" options="20대 이하|30대|40대|50대|60대 이상">30대</field>
+- 이메일 [(경품 발송용, 선택)]{color=#C00000}: <field name="Text2" max=40></field>
+- 경품 수령 동의: <field name="Check11" type=checkbox/>
+
+설문에 참여해 주셔서 감사합니다. 문의: [고객센터] 1588-0000 {align=center}

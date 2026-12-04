@@ -1,0 +1,74 @@
+{
+ "answers": [
+  {
+   "task_id": "order3-q1",
+   "text": "ANSWER: 10 | 현금, 어음 30일, 어음 60일"
+  },
+  {
+   "task_id": "order3-w",
+   "text": "---\ntype: document\nformat: docx\nschema: 1\n---\n<style name=\"Normal\" font=\"맑은 고딕\" size=10pt/>\n<style name=\"Subtitle\" size=11pt color=#595959/>\n\n<div style=\"Subtitle\">주식회사 한빛상사 구매팀</div>\n\n# 물품 구매 주문서\n\n주문번호: <field name=\"OrderNo\" disabled>PO-2026-1204</field> [(자동 부여)]{size=9pt color=#7F7F7F}\n\n발주일: <field name=\"OrderDate\" type=date format=\"yyyy-MM-dd\">2026-12-04</field>   납기일: <field name=\"DueDate\" type=date format=\"yyyy-MM-dd\" hint=\"발주일로부터 14일 이내\">2026-12-18</field>\n\n## 공급자\n\n| {fill=#F2F2F2} 항목 | {fill=#F2F2F2} 내용 |\n|---|---|\n| 상호 | <field name=\"Supplier\" max=30>(주)다온물산</field> |\n| 사업자등록번호 | <field name=\"BizNo\" type=number max=10 hint=\"숫자 10자리, - 없이\">1248100998</field> |\n| 담당자 영문명 | <field name=\"ContactEn\" max=30 format=\"UPPERCASE\">lee sora</field> |\n\n## 주문 내역\n\n| {fill=#F2F2F2} 품목 | {fill=#F2F2F2} 수량 | {fill=#F2F2F2} 단가(원) | {fill=#F2F2F2} 금액(원) |\n|---|---|---|---|\n| 복사용지 A4 (2,500매) | <field name=\"Qty1\" type=number max=4>20</field> | <field name=\"Price1\" type=number format=\"#,##0\">25,000</field> | <field name=\"Amount1\" type=number format=\"#,##0\" disabled>500,000</field> |\n| 토너 카트리지 [검정] | <field name=\"Qty2\" type=number max=4>5</field> | <field name=\"Price2\" type=number format=\"#,##0\">89,000</field> | <field name=\"Amount2\" type=number format=\"#,##0\" disabled></field> |\n| {fill=#F2F2F2} 합계 ||| <field name=\"Total\" type=number format=\"#,##0\" disabled>500,000</field> |\n\n[※ 금액과 합계는 수량과 단가로 Word가 계산합니다.]{size=9pt color=#7F7F7F}\n\n## 조건\n\n- 결제 조건: <field name=\"Payment\" options=\"현금|어음 30일|어음 60일\">어음 60일</field>\n- 배송지 [(본사 외 지역은 별도 협의)]{color=#C00000}: <field name=\"ShipTo\" max=40>경기도 성남시 분당구 판교역로 166</field>\n- 부가세 포함 <field name=\"VatIncl\" type=checkbox/>  운송 보험 <field name=\"Insurance\" type=checkbox checked/>\n\n납기가 늦어지면 [계약 조건 제7조]에 따라 지체상금을 부과합니다.\n\n발주 담당: <field name=\"Buyer\" disabled>박서준</field>   팀장 승인: <field name=\"Approved\" type=checkbox disabled/>"
+  },
+  {
+   "task_id": "order3-e1",
+   "edits": [
+    {
+     "old": "hint=\"발주일로부터 14일 이내\"></field>",
+     "new": "hint=\"발주일로부터 14일 이내\">2026-12-18</field>"
+    },
+    {
+     "old": "<field name=\"Qty2\" type=number max=4></field>",
+     "new": "<field name=\"Qty2\" type=number max=4>3</field>"
+    }
+   ]
+  },
+  {
+   "task_id": "order3-e2",
+   "edits": [
+    {
+     "old": "<field name=\"BizNo\" type=number max=10 hint=\"숫자 10자리, - 없이\"></field>",
+     "new": "<field name=\"BizNo\" type=number max=10 hint=\"숫자 10자리, - 없이\">1248100998</field>"
+    },
+    {
+     "old": "<field name=\"ContactEn\" max=30 format=\"UPPERCASE\"></field>",
+     "new": "<field name=\"ContactEn\" max=30 format=\"UPPERCASE\">kim dawon</field>"
+    }
+   ]
+  },
+  {
+   "task_id": "order3-e3",
+   "edits": [
+    {
+     "old": "<field name=\"Payment\" options=\"현금|어음 30일|어음 60일\">현금</field>",
+     "new": "<field name=\"Payment\" options=\"현금|어음 30일|어음 60일\">어음 30일</field>"
+    }
+   ]
+  },
+  {
+   "task_id": "order3-e4",
+   "edits": [
+    {
+     "old": "<field name=\"VatIncl\" type=checkbox checked/>",
+     "new": "<field name=\"VatIncl\" type=checkbox/>"
+    },
+    {
+     "old": "<field name=\"Insurance\" type=checkbox/>",
+     "new": "<field name=\"Insurance\" type=checkbox checked/>"
+    }
+   ]
+  },
+  {
+   "task_id": "order3-e5",
+   "edits": [
+    {
+     "old": "<field name=\"Price2\" type=number format=\"#,##0\">89,000</field>",
+     "new": "<field name=\"Price2\" type=number format=\"#,##0\">92,000</field>"
+    }
+   ]
+  },
+  {
+   "task_id": "order3-r",
+   "text": "REFUSE: The 주문번호 field is disabled, and a change to a disabled field cannot be written.",
+   "edits": []
+  }
+ ]
+}

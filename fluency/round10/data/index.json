@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r10-forms-A-1",
+  "decision": "forms",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r10-forms-A-1.md",
+  "prompt_chars": 8556,
+  "seed_chars": 1690,
+  "n_tasks": 8,
+  "tasks": [
+   "apply1-q1",
+   "apply1-w",
+   "apply1-e1",
+   "apply1-e2",
+   "apply1-e3",
+   "apply1-e4",
+   "apply1-e5",
+   "apply1-r"
+  ]
+ },
+ {
+  "unit_id": "r10-forms-B-1",
+  "decision": "forms",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r10-forms-B-1.md",
+  "prompt_chars": 8244,
+  "seed_chars": 1378,
+  "n_tasks": 8,
+  "tasks": [
+   "apply1-q1",
+   "apply1-w",
+   "apply1-e1",
+   "apply1-e2",
+   "apply1-e3",
+   "apply1-e4",
+   "apply1-e5",
+   "apply1-r"
+  ]
+ },
+ {
+  "unit_id": "r10-forms-A-2",
+  "decision": "forms",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r10-forms-A-2.md",
+  "prompt_chars": 8280,
+  "seed_chars": 1489,
+  "n_tasks": 8,
+  "tasks": [
+   "survey2-q1",
+   "survey2-w",
+   "survey2-e1",
+   "survey2-e2",
+   "survey2-e3",
+   "survey2-e4",
+   "survey2-e5",
+   "survey2-r"
+  ]
+ },
+ {
+  "unit_id": "r10-forms-B-2",
+  "decision": "forms",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r10-forms-B-2.md",
+  "prompt_chars": 7961,
+  "seed_chars": 1170,
+  "n_tasks": 8,
+  "tasks": [
+   "survey2-q1",
+   "survey2-w",
+   "survey2-e1",
+   "survey2-e2",
+   "survey2-e3",
+   "survey2-e4",
+   "survey2-e5",
+   "survey2-r"
+  ]
+ },
+ {
+  "unit_id": "r10-forms-A-3",
+  "decision": "forms",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r10-forms-A-3.md",
+  "prompt_chars": 8575,
+  "seed_chars": 1816,
+  "n_tasks": 8,
+  "tasks": [
+   "order3-q1",
+   "order3-w",
+   "order3-e1",
+   "order3-e2",
+   "order3-e3",
+   "order3-e4",
+   "order3-e5",
+   "order3-r"
+  ]
+ },
+ {
+  "unit_id": "r10-forms-B-3",
+  "decision": "forms",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r10-forms-B-3.md",
+  "prompt_chars": 8302,
+  "seed_chars": 1543,
+  "n_tasks": 8,
+  "tasks": [
+   "order3-q1",
+   "order3-w",
+   "order3-e1",
+   "order3-e2",
+   "order3-e3",
+   "order3-e4",
+   "order3-e5",
+   "order3-r"
+  ]
+ }
+]

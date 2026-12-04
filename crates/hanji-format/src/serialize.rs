@@ -489,11 +489,6 @@ fn inline_spans_with(inl: &Inline, want: &dyn Fn(&Unit) -> Props, pres: bool) ->
                 out.s.push_str(&link_url(url));
                 out.s.push(')');
             }
-            Some(SpanKind::Field(name)) => {
-                out.s.push_str(&format!("<field name=\"{}\">", attr(name)));
-                run(&mut out, &inl.units, a, b, false, &spans);
-                out.s.push_str("</field>");
-            }
             None => run(&mut out, &inl.units, a, b, false, &spans),
         }
     }
@@ -549,10 +544,9 @@ fn dollar_escapes(inl: &Inline) -> Vec<bool> {
     let u = &inl.units;
     let span_starts: Vec<usize> = inl.spans.iter().flat_map(|s| [s.start, s.end]).collect();
     let span_dollar = |j: usize| {
-        inl.spans.iter().any(|s| {
-            s.start >= j
-                && matches!(&s.kind, SpanKind::Link(x) | SpanKind::Field(x) if x.contains('$'))
-        })
+        inl.spans
+            .iter()
+            .any(|s| s.start >= j && matches!(&s.kind, SpanKind::Link(x) if x.contains('$')))
     };
     let closer_after = |i: usize| {
         (i + 1..u.len()).any(|j| match &u[j].atom {
@@ -740,6 +734,65 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
         Atom::PageBreak => out.text("<pagebreak/>"),
         Atom::ColumnBreak => out.text("<columnbreak/>"),
         Atom::Picture(p) => out.text(&picture_text(p)),
+        Atom::Field(f) => out.text(&field_text(f)),
+    }
+}
+
+/// A form field (§5.2): `<field name="…" …>value</field>`, a check box
+/// `<field name="…" type=checkbox checked/>`; a field the file leaves
+/// unnamed has no `name`.
+pub fn field_text(f: &FormField) -> String {
+    let mut a = if f.name.is_empty() {
+        String::new()
+    } else {
+        format!(" name=\"{}\"", attr(&f.name))
+    };
+    let value = match &f.kind {
+        FieldKind::Text {
+            value,
+            max,
+            ty,
+            format,
+        } => {
+            if *ty != TextType::Regular {
+                a.push_str(&format!(" type={}", ty.name()));
+            }
+            if let Some(m) = max {
+                a.push_str(&format!(" max={m}"));
+            }
+            if let Some(x) = format {
+                a.push_str(&format!(" format=\"{}\"", attr(x)));
+            }
+            Some(value)
+        }
+        FieldKind::Check { checked } => {
+            a.push_str(" type=checkbox");
+            if *checked {
+                a.push_str(" checked");
+            }
+            None
+        }
+        FieldKind::Drop { options, value } => {
+            let joined: Vec<String> = options
+                .iter()
+                .map(|o| o.replace('\\', "\\\\").replace('|', "\\|"))
+                .collect();
+            a.push_str(&format!(" options=\"{}\"", attr(&joined.join("|"))));
+            Some(value)
+        }
+    };
+    if let Some(h) = &f.hint {
+        a.push_str(&format!(" hint=\"{}\"", attr(h)));
+    }
+    if f.disabled {
+        a.push_str(" disabled");
+    }
+    match value {
+        Some(v) => format!(
+            "<field{a}>{}</field>",
+            v.replace('\\', "\\\\").replace('<', "\\<")
+        ),
+        None => format!("<field{a}/>"),
     }
 }
 

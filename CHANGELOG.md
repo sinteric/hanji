@@ -14,6 +14,15 @@
   name; `members::body_paras` and `members::write_body` read and write any
   text body. A slide table's cell box states only what it sets (no Word
   defaults).
+- Show Word's legacy form fields in a docx Document's text (DESIGN.md §5.2,
+  §10 item 15; fluency round 10, A): `<field name="…" …>value</field>` and
+  `<field name="…" type=checkbox checked/>`, empty or filled, instead of
+  plain text or `<keep kind="field"/>`. Only the value is written, as Word
+  writes it; a value the field does not take (over `max`, not a number, an
+  option it does not offer, a disabled field's) is refused. The
+  `<field name>` span the format reserved, which no engine wrote, is now
+  this field: `SpanKind::Field` is gone and `Atom::Field` holds a
+  `FormField`.
 - Show docx and hwpx pictures in a Document's text (DESIGN.md §5.2, §10
   item 13; fluency round 8, B): `![alt](src){width=… height=…}` where the
   picture is anchored, inline or floating, instead of `<keep kind="drawing"/>`.

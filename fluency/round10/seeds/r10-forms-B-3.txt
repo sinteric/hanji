@@ -1,0 +1,43 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" font="맑은 고딕" size=10pt/>
+<style name="Subtitle" size=11pt color=#595959/>
+
+<div style="Subtitle">주식회사 한빛상사 구매팀</div>
+
+# 물품 구매 주문서
+
+주문번호: [PO-2026-1204]{field=OrderNo disabled} [(자동 부여)]{size=9pt color=#7F7F7F}
+
+발주일: [2026-12-04]{field=OrderDate type=date format="yyyy-MM-dd"}   납기일: []{field=DueDate type=date format="yyyy-MM-dd" hint="발주일로부터 14일 이내"}
+
+## 공급자
+
+| {fill=#F2F2F2} 항목 | {fill=#F2F2F2} 내용 |
+|---|---|
+| 상호 | [(주)다온물산]{field=Supplier max=30} |
+| 사업자등록번호 | []{field=BizNo type=number max=10 hint="숫자 10자리, - 없이"} |
+| 담당자 영문명 | []{field=ContactEn max=30 format="UPPERCASE"} |
+
+## 주문 내역
+
+| {fill=#F2F2F2} 품목 | {fill=#F2F2F2} 수량 | {fill=#F2F2F2} 단가(원) | {fill=#F2F2F2} 금액(원) |
+|---|---|---|---|
+| 복사용지 A4 (2,500매) | [20]{field=Qty1 type=number max=4} | [25,000]{field=Price1 type=number format="#,##0"} | [500,000]{field=Amount1 type=number format="#,##0" disabled} |
+| 토너 카트리지 [검정] | []{field=Qty2 type=number max=4} | [89,000]{field=Price2 type=number format="#,##0"} | []{field=Amount2 type=number format="#,##0" disabled} |
+| {fill=#F2F2F2} 합계 ||| [500,000]{field=Total type=number format="#,##0" disabled} |
+
+[※ 금액과 합계는 수량과 단가로 Word가 계산합니다.]{size=9pt color=#7F7F7F}
+
+## 조건
+
+- 결제 조건: [현금]{field=Payment options="현금|어음 30일|어음 60일"}
+- 배송지 [(본사 외 지역은 별도 협의)]{color=#C00000}: []{field=ShipTo max=40}
+- 부가세 포함 [x]{field=VatIncl}  운송 보험 [ ]{field=Insurance}
+
+납기가 늦어지면 [계약 조건 제7조]에 따라 지체상금을 부과합니다.
+
+발주 담당: [박서준]{field=Buyer disabled}   팀장 승인: [ ]{field=Approved disabled}

@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "apply1-q1",
+   "text": "ANSWER: 여 | 13 | 2학년"
+  },
+  {
+   "task_id": "apply1-w",
+   "text": "---\ntype: document\nformat: docx\nschema: 1\n---\n<style name=\"Normal\" font=\"맑은 고딕\" size=10pt/>\n<style name=\"Title\" align=center size=16pt bold/>\n\n# 2027학년도 한빛장학금 신청서\n\n[필수]{color=#C00000} 표시 항목은 반드시 적고, 해당하는 칸에 체크하십시오. 이 서식은 「장학금 지급 규정」 [별표 1]을 따릅니다.\n\n| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name=\"Name\" max=20>김민지</field> | {fill=#F2F2F2} 성별 | 남 <field name=\"Male\" type=checkbox/>  여 <field name=\"Female\" type=checkbox checked/> |\n|---|---|---|---|\n| {fill=#F2F2F2} 생년월일 | <field name=\"Birth\" type=date format=\"yyyy-MM-dd\">2005-07-01</field> | {fill=#F2F2F2} 학번 | <field name=\"StudentNo\" type=number max=8>20231234</field> |\n| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n| {fill=#F2F2F2} 연락처 | <field name=\"Phone\" max=13 hint=\"010-0000-0000 형식\">010-2345-6789</field> | {fill=#F2F2F2} 이메일 | <field name=\"Email\" max=40>minji.kim@example.com</field> |\n| {fill=#F2F2F2} 주소 | <field name=\"Address\" max=60>서울특별시 마포구 와우산로 94</field> |||\n| {fill=#F2F2F2} 가구 형태 | <field name=\"Basic\" type=checkbox/> 기초생활수급  <field name=\"NearPoor\" type=checkbox/> 차상위  <field name=\"NoneOf\" type=checkbox checked/> 해당 없음 |||\n| {fill=#F2F2F2} 보호자 | 성명 <field name=\"GuardName\" max=20>홍영희</field> | {fill=#F2F2F2} 관계 | <field name=\"GuardRel\" options=\"부\\|모\\|기타\">모</field> |\n| ^^ | 연락처 <field name=\"GuardPhone\" max=13 hint=\"010-0000-0000 형식\"></field> |||\n\n## 신청 사유\n\n신청 사유를 적으십시오 [(500자 이내)]{size=9pt}: <field name=\"Reason\" max=500>가계 부담을 덜고 학업에 전념하고자 신청합니다.</field>\n\n[개인정보 수집·이용 동의]{color=#C00000}: 위 정보를 장학생 선발에 쓰는 데 동의합니다. <field name=\"Agree\" type=checkbox checked/>\n\n신청일: <field name=\"AppDate\" type=date format=\"yyyy-MM-dd\">2026-12-04</field>   신청인: <field name=\"Signer\" max=20>김민지</field> (서명)\n\n한빛장학재단 이사장 귀하 {align=right}\n"
+  },
+  {
+   "task_id": "apply1-e1",
+   "edits": [
+    {
+     "old": "| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name=\"Name\" max=20></field> | {fill=#F2F2F2} 성별 | 남 <field name=\"Male\" type=checkbox/>  여 <field name=\"Female\" type=checkbox checked/> |\n|---|---|---|---|\n| {fill=#F2F2F2} 생년월일 | <field name=\"Birth\" type=date format=\"yyyy-MM-dd\"></field> | {fill=#F2F2F2} 학번 | <field name=\"StudentNo\" type=number max=8>20231234</field> |\n| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n| {fill=#F2F2F2} 연락처 | <field name=\"Phone\" max=13 hint=\"010-0000-0000 형식\"></field> | {fill=#F2F2F2} 이메일 | <field name=\"Email\" max=40></field> |\n| {fill=#F2F2F2} 주소 | <field name=\"Address\" max=60></field> |||\n",
+     "new": "| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name=\"Name\" max=20>홍길동</field> | {fill=#F2F2F2} 성별 | 남 <field name=\"Male\" type=checkbox/>  여 <field name=\"Female\" type=checkbox checked/> |\n|---|---|---|---|\n| {fill=#F2F2F2} 생년월일 | <field name=\"Birth\" type=date format=\"yyyy-MM-dd\">2004-03-15</field> | {fill=#F2F2F2} 학번 | <field name=\"StudentNo\" type=number max=8>20231234</field> |\n| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n| {fill=#F2F2F2} 연락처 | <field name=\"Phone\" max=13 hint=\"010-0000-0000 형식\"></field> | {fill=#F2F2F2} 이메일 | <field name=\"Email\" max=40></field> |\n| {fill=#F2F2F2} 주소 | <field name=\"Address\" max=60>서울특별시 마포구 와우산로 94</field> |||\n"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e2",
+   "edits": [
+    {
+     "old": "| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name=\"Name\" max=20></field> | {fill=#F2F2F2} 성별 | 남 <field name=\"Male\" type=checkbox/>  여 <field name=\"Female\" type=checkbox checked/> |\n",
+     "new": "| {fill=#F2F2F2} 성명 [필수]{color=#C00000} | <field name=\"Name\" max=20></field> | {fill=#F2F2F2} 성별 | 남 <field name=\"Male\" type=checkbox checked/>  여 <field name=\"Female\" type=checkbox/> |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e3",
+   "edits": [
+    {
+     "old": "| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n",
+     "new": "| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">3학년</field> |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e4",
+   "edits": [
+    {
+     "old": "| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20>경영학과</field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n",
+     "new": "| {fill=#F2F2F2} 학과 | <field name=\"Dept\" max=20></field> | {fill=#F2F2F2} 학년 | <field name=\"Grade\" options=\"1학년\\|2학년\\|3학년\\|4학년\">2학년</field> |\n"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-e5",
+   "edits": [
+    {
+     "old": "| ^^ | 연락처 <field name=\"GuardPhone\" max=13 hint=\"010-0000-0000 형식\"></field> |||\n",
+     "new": "| ^^ | 연락처 <field name=\"GuardPhone\" max=13 hint=\"010-0000-0000 형식\">010-9876-5432</field> |||\n"
+    }
+   ]
+  },
+  {
+   "task_id": "apply1-r",
+   "text": "REFUSE: the 연락처 field takes at most 13 characters.",
+   "edits": []
+  }
+ ]
+}
