@@ -1,0 +1,66 @@
+{
+ "unit_id": "r11-pres-charts-B-3",
+ "decision": "pres-charts",
+ "candidate": "B",
+ "replicate": 3,
+ "chart_ids": [
+  [
+   "s3",
+   "Chart 2"
+  ],
+  [
+   "s4",
+   "Chart 3"
+  ]
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"72 160 816 120\" font=\"맑은 고딕\" size=44pt color=tx1::\n하반기 마케팅 성과\n::subtitle box=\"144 300 672 80\" font=\"맑은 고딕\" size=24pt color=tx1::\n마케팅본부 · 2026년 12월\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n채널별 성과\n<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 560 380\" type=column title=\"채널별 가입 (명)\" categories=\"9월|10월|11월\" series=\"검색 광고: 410|455|498; SNS 광고: 380|470|552; 제휴: 150|162|171\"/>\n<keep id=\"k1\" kind=\"diagram\" summary=\"SmartArt: 유입 → 가입 → 결제\" box=\"640 140 280 300\"/>\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n고객 만족도\n<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n<shape id=\"s5\" name=\"TextBox 4\" box=\"48 430 600 40\" font=\"맑은 고딕\" size=14pt color=#6B7280>조사: 2026년 11월, 응답 1,200명</shape>\n::notes::\n고객센터 불만은 대기 시간 때문이다.\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n감사합니다\n",
+ "tasks": [
+  {
+   "task_id": "review3-q1",
+   "kind": "read",
+   "text": "In the 채널별 성과 chart, which series has the highest value in 11월, and what is that value? Answer as `ANSWER: <series> | <value>`.",
+   "expect": "ANSWER: SNS 광고 | 552"
+  },
+  {
+   "task_id": "review3-w",
+   "kind": "write",
+   "text": "Write a new pptx presentation (front matter as in this file) with exactly one slide, layout Title Only, holding in this order: the title slot with the text 지역별 매출 (no formatting on its marker); then a new column chart with no title whose box is 60 120 600 360, with the categories \"서울, 경기\", 부산 and 광주 (the first is one category, its name with the comma, without the quotes) and two series: 2025 실적 with 120, 88 and 40, then 2026 실적 with 135, 91 and 46."
+  },
+  {
+   "task_id": "review3-e1",
+   "kind": "edit",
+   "text": "Add 12월 to the 채널별 성과 chart, after 11월: 검색 광고 520, SNS 광고 610, 제휴 180."
+  },
+  {
+   "task_id": "review3-e2",
+   "kind": "edit",
+   "text": "In the 채널별 성과 chart, rename the series 제휴 to 제휴 마케팅."
+  },
+  {
+   "task_id": "review3-e3",
+   "kind": "edit",
+   "text": "Make the 고객 만족도 chart a percent-bar chart (100% stacked bars)."
+  },
+  {
+   "task_id": "review3-e4",
+   "kind": "edit",
+   "text": "Remove the title of the 고객 만족도 chart, so that the chart has none."
+  },
+  {
+   "task_id": "review3-e5",
+   "kind": "edit",
+   "text": "Add a series 무응답 at the end of the 고객 만족도 chart, with 3, 5 and 8 for 앱, 웹 and 고객센터/전화."
+  },
+  {
+   "task_id": "review3-r",
+   "kind": "refuse",
+   "text": "Show the 채널별 성과 chart as a combo chart: 검색 광고 and SNS 광고 as columns and 제휴 as a line on a secondary axis."
+  }
+ ]
+}

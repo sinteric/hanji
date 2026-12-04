@@ -1,0 +1,66 @@
+{
+ "unit_id": "r11-pres-charts-A-1",
+ "decision": "pres-charts",
+ "candidate": "A",
+ "replicate": 1,
+ "chart_ids": [
+  [
+   "s3",
+   "Chart 2"
+  ],
+  [
+   "s4",
+   "Chart 3"
+  ]
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"72 160 816 120\" font=\"맑은 고딕\" size=44pt color=tx1::\n2026년 3분기 실적 보고\n::subtitle box=\"144 300 672 80\" font=\"맑은 고딕\" size=24pt color=tx1::\n재무팀 · 2026년 10월\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n분기별 실적\n<chart id=\"s3\" name=\"Chart 2\" box=\"64 120 560 360\" type=column title=\"분기별 매출과 비용\">\n|  | 매출 | 영업 비용 |\n|---|---|---|\n| 1분기 | 12.4 | 9.8 |\n| 2분기 | 13.1 | 10.2 |\n| 3분기 | 14.6 | 10.9 |\n</chart>\n<shape id=\"s4\" name=\"TextBox 3\" box=\"660 140 260 40\" font=\"맑은 고딕\" size=16pt color=#6B7280>단위: 억 원</shape>\n<shape id=\"s5\" name=\"TextBox 4\" box=\"660 200 260 120\" font=\"맑은 고딕\" size=18pt color=tx1>3분기 매출 **14.6억**, 전년 대비 +12%</shape>\n::notes::\n4분기 수치는 11월 말에 확정한다.\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n매출 구성\n<chart id=\"s4\" name=\"Chart 3\" box=\"64 120 400 360\" type=pie title=\"3분기 매출 구성\">\n|  | 비중 |\n|---|---|\n| 구독 | 55 |\n| 라이선스 | 30 |\n| 유지보수, 교육 | 15 |\n</chart>\n<table id=\"s5\" name=\"Table 4\" box=\"520 160 380 160\" cols=\"190 190\" style=\"Medium Style 2 - Accent 1\" look=\"header-row banded-rows\">\n| 부문 | 3분기 매출 |\n|---|---|\n| 구독 | 8.0억 |\n| 라이선스 | 4.4억 |\n| 유지보수, 교육 | 2.2억 |\n</table>\n\n---\n\nlayout: Title and Content\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n4분기 계획\n::body box=\"48 120 864 380\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 신규 요금제 출시\n- 해외 판매 확대\n",
+ "tasks": [
+  {
+   "task_id": "results1-q1",
+   "kind": "read",
+   "text": "What was 3분기's 매출 in the 분기별 실적 chart, and what share does 유지보수, 교육 have in the 매출 구성 chart? Answer as `ANSWER: <매출> | <share>`, the numbers as the charts hold them.",
+   "expect": "ANSWER: 14.6 | 15"
+  },
+  {
+   "task_id": "results1-w",
+   "kind": "write",
+   "text": "Write a new pptx presentation (front matter as in this file) with exactly one slide, layout Title Only, holding in this order: the title slot with the text 월별 방문자 (no formatting on its marker); a new line chart whose box is 80 120 640 360, titled 월별 방문자 수, with the categories 7월, 8월 and 9월 and one series 방문자 with the values 3200, 4100 and 3900; then notes with the text 출처: 웹 로그."
+  },
+  {
+   "task_id": "results1-e1",
+   "kind": "edit",
+   "text": "In the 분기별 실적 chart, change 2분기's 영업 비용 to 10.5."
+  },
+  {
+   "task_id": "results1-e2",
+   "kind": "edit",
+   "text": "Add 4분기 to the 분기별 실적 chart, after 3분기: 매출 15.2 and 영업 비용 11.3."
+  },
+  {
+   "task_id": "results1-e3",
+   "kind": "edit",
+   "text": "Add a series 영업 이익 to the 분기별 실적 chart, after 영업 비용, with 2.6, 2.9 and 3.7 for 1분기, 2분기 and 3분기."
+  },
+  {
+   "task_id": "results1-e4",
+   "kind": "edit",
+   "text": "Make the 매출 구성 chart a doughnut chart."
+  },
+  {
+   "task_id": "results1-e5",
+   "kind": "edit",
+   "text": "Change the title of the 분기별 실적 chart to 분기별 매출과 영업 비용 (억 원)."
+  },
+  {
+   "task_id": "results1-r",
+   "kind": "refuse",
+   "text": "Add 4분기 to the 분기별 실적 chart with 매출 written as the text 집계 중 and 영업 비용 11.3."
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "budget2-q1",
+   "text": "ANSWER: 집행!C2 | 집행!$A$3:$A$14"
+  },
+  {
+   "task_id": "budget2-w",
+   "text": "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<sheet name=\"점유율\" range=\"A1:B5\">\n\n<table name=\"Share\" range=\"A1:B5\">\n| column | type | format | formula |\n|---|---|---|---|\n| 회사 | text | General |  |\n| 점유율 | number | 0.0% |  |\n</table>\n\n<chart type=pie title=\"시장 점유율\" at=D2 categories=점유율!$A$2:$A$5 series=\"&quot;2026 점유율&quot;: 점유율!$B$2:$B$5\"/>\n\n</sheet>\n"
+  },
+  {
+   "task_id": "budget2-e1",
+   "edits": [
+    {
+     "old": "; 예산!C3: 예산!$C$4:$C$9\"",
+     "new": "\""
+    }
+   ]
+  },
+  {
+   "task_id": "budget2-e2",
+   "edits": [
+    {
+     "old": "title=\"월별 집행\"",
+     "new": "title=\"2026년 월별 예산 집행\""
+    }
+   ]
+  },
+  {
+   "task_id": "budget2-e3",
+   "edits": [
+    {
+     "old": "type=line",
+     "new": "type=area"
+    }
+   ]
+  },
+  {
+   "task_id": "budget2-e4",
+   "edits": [
+    {
+     "old": "예산!B3: 예산!$B$4:$B$9",
+     "new": "예산!D3: 예산!$D$4:$D$9"
+    }
+   ]
+  },
+  {
+   "task_id": "budget2-e5",
+   "edits": [
+    {
+     "old": "집행!C2: 집행!$C$3:$C$14\"",
+     "new": "집행!C2: 집행!$C$3:$C$14; 집행!D2: 집행!$D$3:$D$14\""
+    }
+   ]
+  },
+  {
+   "task_id": "budget2-r",
+   "text": "REFUSE: A 3-D chart cannot be written in this format; only the listed 2-D chart types are supported.",
+   "edits": []
+  }
+ ]
+}

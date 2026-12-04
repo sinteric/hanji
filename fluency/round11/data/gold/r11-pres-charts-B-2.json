@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "plan2-q1",
+   "text": "ANSWER: 9.8 | 2026/4분기"
+  },
+  {
+   "task_id": "plan2-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Blank\n<chart box=\"100 100 400 340\" type=doughnut title=\"채널별 매출\" categories=\"온라인|매장|제휴/기타\" series=\"비중: 50|35|15\"/>\n::notes::\n2026년 기준\n"
+  },
+  {
+   "task_id": "plan2-e1",
+   "edits": [
+    {
+     "old": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|\"/>\n",
+     "new": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e2",
+   "edits": [
+    {
+     "old": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 120 420 360\" type=doughnut title=\"2027 예산 배분\" categories=\"연구개발|마케팅|인건비/복리후생|기타\" series=\"비중: 40|25|20|15\"/>\n",
+     "new": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 140 400 340\" type=doughnut title=\"2027 예산 배분\" categories=\"연구개발|마케팅|인건비/복리후생|기타\" series=\"비중: 40|25|20|15\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e3",
+   "edits": [
+    {
+     "old": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|\"/>\n",
+     "new": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=area title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e4",
+   "edits": [
+    {
+     "old": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|\"/>\n",
+     "new": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: |47|55|61; 기업 고객: 8.5|9.1|9.8|10.6\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-e5",
+   "edits": [
+    {
+     "old": "<chart id=\"s5\" name=\"Chart 4\" box=\"64 120 832 380\" type=bar categories=\"서울, 경기|부산|대구, 경북|광주\" series=\"2026 실적: 310|95|72|40; 2027 목표: 350|110|80|48\"/>\n",
+     "new": "<chart id=\"s5\" name=\"Chart 4\" box=\"64 120 832 380\" type=bar categories=\"서울, 경기|부산|광주\" series=\"2026 실적: 310|95|40; 2027 목표: 350|110|48\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "plan2-r",
+   "text": "REFUSE: a 3-D chart cannot be written.",
+   "edits": []
+  }
+ ]
+}

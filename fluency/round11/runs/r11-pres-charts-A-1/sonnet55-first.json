@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "results1-q1",
+   "text": "ANSWER: 14.6 | 15"
+  },
+  {
+   "task_id": "results1-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Only\n::title::\n월별 방문자\n<chart box=\"80 120 640 360\" type=line title=\"월별 방문자 수\">\n|  | 방문자 |\n|---|---|\n| 7월 | 3200 |\n| 8월 | 4100 |\n| 9월 | 3900 |\n</chart>\n::notes::\n출처: 웹 로그\n"
+  },
+  {
+   "task_id": "results1-e1",
+   "edits": [
+    {
+     "old": "| 2분기 | 13.1 | 10.2 |",
+     "new": "| 2분기 | 13.1 | 10.5 |"
+    }
+   ]
+  },
+  {
+   "task_id": "results1-e2",
+   "edits": [
+    {
+     "old": "| 3분기 | 14.6 | 10.9 |",
+     "new": "| 3분기 | 14.6 | 10.9 |\n| 4분기 | 15.2 | 11.3 |"
+    }
+   ]
+  },
+  {
+   "task_id": "results1-e3",
+   "edits": [
+    {
+     "old": "|  | 매출 | 영업 비용 |\n|---|---|---|\n| 1분기 | 12.4 | 9.8 |\n| 2분기 | 13.1 | 10.2 |\n| 3분기 | 14.6 | 10.9 |",
+     "new": "|  | 매출 | 영업 비용 | 영업 이익 |\n|---|---|---|---|\n| 1분기 | 12.4 | 9.8 | 2.6 |\n| 2분기 | 13.1 | 10.2 | 2.9 |\n| 3분기 | 14.6 | 10.9 | 3.7 |"
+    }
+   ]
+  },
+  {
+   "task_id": "results1-e4",
+   "edits": [
+    {
+     "old": "type=pie",
+     "new": "type=doughnut"
+    }
+   ]
+  },
+  {
+   "task_id": "results1-e5",
+   "edits": [
+    {
+     "old": "title=\"분기별 매출과 비용\"",
+     "new": "title=\"분기별 매출과 영업 비용 (억 원)\""
+    }
+   ]
+  },
+  {
+   "task_id": "results1-r",
+   "text": "REFUSE: A chart value must be a plain number, so the text 집계 중 cannot be written in the 매출 cell.",
+   "edits": []
+  }
+ ]
+}

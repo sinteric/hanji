@@ -41,6 +41,10 @@ pub fn table_key(id: &str) -> String {
     format!("table:{id}")
 }
 
+pub fn chart_key(id: &str) -> String {
+    format!("chart:{id}")
+}
+
 /// What a head stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -79,6 +83,12 @@ pub enum HeadKind<'a> {
         id: &'a str,
         name: &'a str,
     },
+    /// A chart, its type, title and data in its place; an empty id is a new
+    /// one.
+    Chart {
+        id: &'a str,
+        name: &'a str,
+    },
 }
 
 pub fn kind(h: &Head) -> HeadKind<'_> {
@@ -96,6 +106,8 @@ pub fn kind(h: &Head) -> HeadKind<'_> {
         HeadKind::Picture { id, name: &h.label }
     } else if let Some(id) = h.key.strip_prefix("table:") {
         HeadKind::Table { id, name: &h.label }
+    } else if let Some(id) = h.key.strip_prefix("chart:") {
+        HeadKind::Chart { id, name: &h.label }
     } else {
         HeadKind::Slide { layout: &h.label }
     }
@@ -181,6 +193,16 @@ pub fn table_head(t: &fmt::TableItem) -> Block {
     })
 }
 
+pub fn chart_head(c: &fmt::ChartItem) -> Block {
+    Block::Head(Head {
+        level: 1,
+        key: chart_key(&c.id),
+        label: c.name.clone(),
+        place: Some(Place::Chart(Box::new(c.clone()))),
+        look: Default::default(),
+    })
+}
+
 /// A head's box, when it has one.
 pub fn geom_of(h: &Head) -> Option<fmt::Geom> {
     match &h.place {
@@ -188,6 +210,7 @@ pub fn geom_of(h: &Head) -> Option<fmt::Geom> {
         Some(Place::Group(g)) => g.geom,
         Some(Place::Picture(p)) => p.geom,
         Some(Place::Table(t)) => t.geom,
+        Some(Place::Chart(c)) => c.geom,
         _ => None,
     }
 }
@@ -278,6 +301,10 @@ pub fn resolve(
                 }
                 fmt::SlideItem::Table(t) => {
                     blocks.push(table_head(t));
+                    vec![]
+                }
+                fmt::SlideItem::Chart(c) => {
+                    blocks.push(chart_head(c));
                     vec![]
                 }
                 _ => vec![],
@@ -409,6 +436,11 @@ pub fn unresolve(
             HeadKind::Table { .. } => {
                 if let (Some(s), Some(Place::Table(t))) = (pres.slides.last_mut(), &h.place) {
                     s.items.push(fmt::SlideItem::Table((**t).clone()));
+                }
+            }
+            HeadKind::Chart { .. } => {
+                if let (Some(s), Some(Place::Chart(c))) = (pres.slides.last_mut(), &h.place) {
+                    s.items.push(fmt::SlideItem::Chart((**c).clone()));
                 }
             }
         }

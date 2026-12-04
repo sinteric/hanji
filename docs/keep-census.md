@@ -41,9 +41,9 @@ date.
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          8 |    39 |
 | hwpx   |    16 |      0 |          6 |    15 |
-| pptx   |    27 |      0 |         11 |    26 |
+| pptx   |    27 |      0 |          9 |    22 |
 | xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         36 |    98 |
+| all    |   102 |      0 |         34 |    94 |
 
 ## By kind, most first
 
@@ -59,7 +59,6 @@ date.
 | docx   | content-control |     5 |     2 |
 | hwpx   | form-control    |     5 |     1 |
 | hwpx   | table           |     5 |     3 |
-| pptx   | chart           |     5 |     5 |
 | docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
 | hwpx   | text            |     3 |     1 |
@@ -69,6 +68,7 @@ date.
 | xlsx   | pivot-table     |     2 |     1 |
 | docx   | endnote         |     1 |     1 |
 | docx   | footnote        |     1 |     1 |
+| pptx   | chart           |     1 |     1 |
 | pptx   | table           |     1 |     1 |
 | xlsx   | merged-cells    |     1 |     1 |
 
@@ -112,10 +112,10 @@ date.
 | `crates/hanji-pptx/corpus/SimpleMacro.pptm`                          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/act-props.pptm`                            | pptx   |     1 | picture 1 |
 | `crates/hanji-pptx/corpus/audit/o09_Performance_typical.pptx`        | pptx   |     1 | picture 1 |
-| `crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx`              | pptx   |     8 | chart 1, field 7 |
+| `crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx`              | pptx   |     7 | field 7 |
 | `crates/hanji-pptx/corpus/audit/slide-section-test.pptx`             | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/audit/synth-korean-report.pptx`            | pptx   |     1 | chart 1 |
-| `crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx`             | pptx   |     1 | chart 1 |
+| `crates/hanji-pptx/corpus/audit/synth-korean-report.pptx`            | pptx   |     0 | |
+| `crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx`             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/ext-rels.pptx`                             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/korean-deck.pptx`                          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/layouts.pptx`                              | pptx   |     1 | picture 1 |
@@ -125,7 +125,7 @@ date.
 | `crates/hanji-pptx/corpus/shapes.pptx`                               | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-access-ole-object.pptx`                | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-groupshape.pptx`                       | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     2 | chart 1, diagram 1 |
+| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     1 | diagram 1 |
 | `crates/hanji-pptx/corpus/sld-notes.pptx`                            | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/tbl-cell.pptx`                             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/turns-deck.pptx`                           | pptx   |     1 | picture 1 |

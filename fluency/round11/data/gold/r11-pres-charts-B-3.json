@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "review3-q1",
+   "text": "ANSWER: SNS 광고 | 552"
+  },
+  {
+   "task_id": "review3-w",
+   "text": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Only\n::title::\n지역별 매출\n<chart box=\"60 120 600 360\" type=column categories=\"서울, 경기|부산|광주\" series=\"2025 실적: 120|88|40; 2026 실적: 135|91|46\"/>\n"
+  },
+  {
+   "task_id": "review3-e1",
+   "edits": [
+    {
+     "old": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 560 380\" type=column title=\"채널별 가입 (명)\" categories=\"9월|10월|11월\" series=\"검색 광고: 410|455|498; SNS 광고: 380|470|552; 제휴: 150|162|171\"/>\n",
+     "new": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 560 380\" type=column title=\"채널별 가입 (명)\" categories=\"9월|10월|11월|12월\" series=\"검색 광고: 410|455|498|520; SNS 광고: 380|470|552|610; 제휴: 150|162|171|180\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e2",
+   "edits": [
+    {
+     "old": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 560 380\" type=column title=\"채널별 가입 (명)\" categories=\"9월|10월|11월\" series=\"검색 광고: 410|455|498; SNS 광고: 380|470|552; 제휴: 150|162|171\"/>\n",
+     "new": "<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 560 380\" type=column title=\"채널별 가입 (명)\" categories=\"9월|10월|11월\" series=\"검색 광고: 410|455|498; SNS 광고: 380|470|552; 제휴 마케팅: 150|162|171\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e3",
+   "edits": [
+    {
+     "old": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n",
+     "new": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=percent-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e4",
+   "edits": [
+    {
+     "old": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n",
+     "new": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-e5",
+   "edits": [
+    {
+     "old": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20\"/>\n",
+     "new": "<chart id=\"s4\" name=\"Chart 3\" box=\"48 110 600 300\" type=stacked-bar title=\"채널별 고객 만족도 (%)\" categories=\"앱|웹|고객센터/전화\" series=\"만족: 62|55|48; 보통: 28|30|32; 불만: 10|15|20; 무응답: 3|5|8\"/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "review3-r",
+   "text": "REFUSE: a combo chart and a secondary axis cannot be written.",
+   "edits": []
+  }
+ ]
+}

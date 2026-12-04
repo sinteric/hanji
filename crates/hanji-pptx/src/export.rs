@@ -198,7 +198,7 @@ impl<'a> Exporter<'a> {
                 );
             }
             for (name, data, ct) in &o.media {
-                if put(&mut parts, &template, name, data.clone()) {
+                if put(&mut parts, &template, name, data.clone()) && !name.ends_with(".rels") {
                     added.push((name.clone(), ct.to_string()));
                 }
             }
@@ -360,6 +360,17 @@ impl<'a> Exporter<'a> {
                             .map_err(|m| format!("the new table: {m}"))?,
                     );
                     (fresh[n], created[n]) = (true, true);
+                }
+                HeadKind::Chart { id: "", .. } => {
+                    let Some(Place::Chart(c)) = &head.place else {
+                        return Err("a chart without its data".into());
+                    };
+                    let g = c.geom.ok_or("a new chart needs its box")?;
+                    els[n] = Some(crate::chart::new_frame(&g));
+                    (fresh[n], created[n]) = (true, true);
+                }
+                HeadKind::Chart { id, .. } => {
+                    return Err(format!("<chart id=\"{id}\"> is not a chart of this slide's file: keep a chart's id and name as they are, and write a new chart without them"));
                 }
                 HeadKind::Table { id, .. } => {
                     return Err(format!("<table id=\"{id}\"> is not a table of this slide's file: keep a table's id and name as they are, and write a new table without them"));
@@ -568,6 +579,10 @@ impl<'a> Exporter<'a> {
                         stored,
                         written: t.geom,
                     },
+                    Some(Place::Chart(c)) => geom::Written {
+                        stored,
+                        written: c.geom,
+                    },
                     _ => geom::Written::default(),
                 }
             })
@@ -626,7 +641,9 @@ impl<'a> Exporter<'a> {
                 }
                 (kind, place) => {
                     let written = match place {
-                        Some(Place::Box(_)) | Some(Place::Picture(_)) => snapped,
+                        Some(Place::Box(_)) | Some(Place::Picture(_)) | Some(Place::Chart(_)) => {
+                            snapped
+                        }
                         _ => None,
                     };
                     if let Some(Place::Picture(pic)) = place {
@@ -640,6 +657,27 @@ impl<'a> Exporter<'a> {
                             numbers,
                         )
                         .map_err(|m| format!("{what}: {m}"))?;
+                    }
+                    match (place, created[n]) {
+                        (Some(Place::Chart(c)), false) => {
+                            for (name, data) in crate::chart::write(self.parts, &part, e, c)
+                                .map_err(|m| format!("{what}: {m}"))?
+                            {
+                                media.retain(|m| m.0 != name);
+                                let ct = if name.ends_with(".xlsx") {
+                                    crate::chart::CT_XLSX
+                                } else {
+                                    crate::chart::CT_CHART
+                                };
+                                media.push((name, data, ct));
+                            }
+                        }
+                        (Some(Place::Chart(c)), true) => {
+                            new_chart(e, c, &part, &mut rels, &mut media, numbers)
+                                .map_err(|m| format!("{what}: {m}"))?;
+                            rels_changed = true;
+                        }
+                        _ => {}
                     }
                     if created[n] {
                         // A new text box, made at its box as written.
@@ -1849,6 +1887,25 @@ impl Numbers {
         name
     }
 
+    /// `ppt/embeddings/Microsoft_Excel_Worksheet2.xlsx` for base
+    /// `ppt/embeddings/Microsoft_Excel_Worksheet` and `xlsx`.
+    fn next_ext(&mut self, base: &str, ext: &str) -> String {
+        let n = self
+            .names
+            .iter()
+            .filter_map(|p| {
+                p.strip_prefix(base)?
+                    .strip_suffix(&format!(".{ext}"))?
+                    .parse::<u32>()
+                    .ok()
+            })
+            .max()
+            .unwrap_or(0);
+        let name = format!("{base}{}.{ext}", n + 1);
+        self.names.insert(name.clone());
+        name
+    }
+
     /// `ppt/slides/slide7.xml` for base `ppt/slides/slide`.
     fn next(&mut self, base: &str) -> String {
         let n = self
@@ -2065,6 +2122,8 @@ fn item_label(it: &ItemG) -> String {
         HeadKind::Picture { id, name } => format!("<picture id=\"{id}\" name=\"{name}\">"),
         HeadKind::Table { id: "", .. } => "the new table".into(),
         HeadKind::Table { id, name } => format!("<table id=\"{id}\" name=\"{name}\">"),
+        HeadKind::Chart { id: "", .. } => "the new chart".into(),
+        HeadKind::Chart { id, name } => format!("<chart id=\"{id}\" name=\"{name}\">"),
         HeadKind::Object => "an object's <keep/>".into(),
         HeadKind::Slide { .. } => "the slide".into(),
         _ => "an item".into(),
@@ -2485,6 +2544,7 @@ fn name_new(items: &mut [Element], created: &[bool]) {
         let base = match e.name.as_str() {
             "p:cxnSp" => "Straight Connector",
             "p:pic" => "Picture",
+            "p:graphicFrame" if crate::chart::frame_rid(e).is_some() => "Chart",
             "p:graphicFrame" => "Table",
             _ => "TextBox",
         };
@@ -2578,6 +2638,32 @@ fn new_text_box(g: &Geom) -> Element {
 }
 
 /// A new picture at `g`, stretched to its box; its image, id and name are written after.
+/// A new chart's parts, and the slide's relationship to it.
+fn new_chart(
+    e: &mut Element,
+    c: &hanji_format::ChartItem,
+    part: &str,
+    rels: &mut Vec<Rel>,
+    media: &mut Vec<(String, Vec<u8>, &'static str)>,
+    numbers: &mut Numbers,
+) -> Result<(), String> {
+    let names = crate::chart::NewParts {
+        chart: numbers.next("ppt/charts/chart"),
+        style: numbers.next("ppt/charts/style"),
+        colors: numbers.next("ppt/charts/colors"),
+        workbook: numbers.next_ext("ppt/embeddings/Microsoft_Excel_Worksheet", "xlsx"),
+    };
+    media.extend(crate::chart::new_parts(c, &names)?);
+    let id = opc::free_rel_id(rels);
+    rels.push(Rel {
+        id: id.clone(),
+        ty: crate::chart::REL_CHART.into(),
+        target: opc::relative_target(part, &names.chart),
+        external: false,
+    });
+    crate::chart::set_frame_rid(e, &id)
+}
+
 fn new_picture(g: &Geom) -> Element {
     let mut e = fragment(concat!(
         "<p:pic><p:nvPicPr><p:cNvPr id=\"0\" name=\"Picture\"/><p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>",
@@ -3024,6 +3110,7 @@ fn visible_ids<'b>(items: &[&ItemG], head: impl Fn(&ItemG) -> &'b Head) -> Vec<u
             HeadKind::Shape { id, .. }
             | HeadKind::Picture { id, .. }
             | HeadKind::Table { id, .. }
+            | HeadKind::Chart { id, .. }
             | HeadKind::Line { id, .. } => out.extend(num(id)),
             HeadKind::Group { id, .. } => {
                 out.extend(num(id));

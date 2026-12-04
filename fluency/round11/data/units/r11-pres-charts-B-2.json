@@ -1,0 +1,70 @@
+{
+ "unit_id": "r11-pres-charts-B-2",
+ "decision": "pres-charts",
+ "candidate": "B",
+ "replicate": 2,
+ "chart_ids": [
+  [
+   "s3",
+   "Chart 2"
+  ],
+  [
+   "s4",
+   "Chart 3"
+  ],
+  [
+   "s5",
+   "Chart 4"
+  ]
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Blank\n<shape id=\"s2\" name=\"Rectangle 1\" box=\"0 0 320 540\" fill=#1E40AF/>\n<shape id=\"s3\" name=\"TextBox 2\" box=\"360 180 560 80\" font=\"맑은 고딕\" size=40pt color=#111827>**2027 사업계획**</shape>\n<shape id=\"s4\" name=\"TextBox 3\" box=\"360 270 560 40\" font=\"맑은 고딕\" size=20pt color=#6B7280>경영기획팀 · 2026년 12월</shape>\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n가입자 추이\n<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 600 380\" type=line title=\"분기별 가입자 (천 명)\" categories=\"2026/1분기|2026/2분기|2026/3분기|2026/4분기\" series=\"개인 고객: 42|47|55|61; 기업 고객: 8.5|9.1|9.8|\"/>\n<picture id=\"s4\" name=\"Picture 3\" box=\"680 120 240 160\" src=\"media/image2.png\" alt=\"앱 화면\"/>\n<shape id=\"s5\" name=\"TextBox 4\" box=\"680 300 240 60\" font=\"맑은 고딕\" size=16pt color=#111827>2027년 말 목표: 100천 명</shape>\n\n---\n\nlayout: Blank\n<shape id=\"s2\" name=\"TextBox 1\" box=\"48 30 600 50\" font=\"맑은 고딕\" size=32pt color=#111827>**2027 예산 배분**</shape>\n<chart id=\"s4\" name=\"Chart 3\" box=\"48 120 420 360\" type=doughnut title=\"2027 예산 배분\" categories=\"연구개발|마케팅|인건비/복리후생|기타\" series=\"비중: 40|25|20|15\"/>\n<table id=\"s5\" name=\"Table 4\" box=\"520 150 380 200\" cols=\"220 160\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\">\n| 항목 | 금액 (억 원) |\n|---|---|\n| 연구개발 | 48 |\n| 마케팅 | 30 |\n| 인건비/복리후생 | 24 |\n| 기타 | 18 |\n</table>\n::notes::\n예산은 이사회 승인 전이다.\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n지역별 목표 (억 원)\n<chart id=\"s5\" name=\"Chart 4\" box=\"64 120 832 380\" type=bar categories=\"서울, 경기|부산|대구, 경북|광주\" series=\"2026 실적: 310|95|72|40; 2027 목표: 350|110|80|48\"/>\n",
+ "tasks": [
+  {
+   "task_id": "plan2-q1",
+   "kind": "read",
+   "text": "In the 가입자 추이 chart, how many 기업 고객 were there in 2026/3분기, and which category has no 기업 고객 value? Answer as `ANSWER: <number> | <category>`.",
+   "expect": "ANSWER: 9.8 | 2026/4분기"
+  },
+  {
+   "task_id": "plan2-w",
+   "kind": "write",
+   "text": "Write a new pptx presentation (front matter as in this file) with exactly one slide, layout Blank, holding in this order: a new doughnut chart whose box is 100 100 400 340, titled 채널별 매출, with the categories 온라인, 매장 and 제휴/기타 and one series 비중 with the values 50, 35 and 15; then notes with the text 2026년 기준."
+  },
+  {
+   "task_id": "plan2-e1",
+   "kind": "edit",
+   "text": "Delete the 기업 고객 series from the 가입자 추이 chart."
+  },
+  {
+   "task_id": "plan2-e2",
+   "kind": "edit",
+   "text": "Move and resize the 2027 예산 배분 chart to the box 48 140 400 340."
+  },
+  {
+   "task_id": "plan2-e3",
+   "kind": "edit",
+   "text": "Make the 가입자 추이 chart an area chart (not stacked)."
+  },
+  {
+   "task_id": "plan2-e4",
+   "kind": "edit",
+   "text": "In the 가입자 추이 chart, enter 10.6 as 기업 고객 for 2026/4분기, and clear 개인 고객 for 2026/1분기 so that it is a gap."
+  },
+  {
+   "task_id": "plan2-e5",
+   "kind": "edit",
+   "text": "Delete the category 대구, 경북 from the chart on the 지역별 목표 slide."
+  },
+  {
+   "task_id": "plan2-r",
+   "kind": "refuse",
+   "text": "Make the 2027 예산 배분 chart a 3-D pie chart tilted by 30 degrees."
+  }
+ ]
+}

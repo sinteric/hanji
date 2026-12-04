@@ -33,8 +33,8 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 36,
-    "keeps": 98
+    "with_keeps": 34,
+    "keeps": 94
   },
   "formats": [
     {
@@ -55,8 +55,8 @@
       "format": "pptx",
       "files": 27,
       "failed": 0,
-      "with_keeps": 11,
-      "keeps": 26
+      "with_keeps": 9,
+      "keeps": 22
     },
     {
       "format": "xlsx",
@@ -128,12 +128,6 @@
       "files": 3
     },
     {
-      "format": "pptx",
-      "kind": "chart",
-      "keeps": 5,
-      "files": 5
-    },
-    {
       "format": "docx",
       "kind": "field",
       "keeps": 4,
@@ -184,6 +178,12 @@
     {
       "format": "docx",
       "kind": "footnote",
+      "keeps": 1,
+      "files": 1
+    },
+    {
+      "format": "pptx",
+      "kind": "chart",
       "keeps": 1,
       "files": 1
     },
@@ -468,9 +468,8 @@
     {
       "path": "crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx",
       "format": "pptx",
-      "keeps": 8,
+      "keeps": 7,
       "kinds": {
-        "chart": 1,
         "field": 7
       }
     },
@@ -483,18 +482,14 @@
     {
       "path": "crates/hanji-pptx/corpus/audit/synth-korean-report.pptx",
       "format": "pptx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/audit/synth-modern-pitch.pptx",
       "format": "pptx",
-      "keeps": 1,
-      "kinds": {
-        "chart": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/ext-rels.pptx",
@@ -560,9 +555,8 @@
     {
       "path": "crates/hanji-pptx/corpus/shp-shapes.pptx",
       "format": "pptx",
-      "keeps": 2,
+      "keeps": 1,
       "kinds": {
-        "chart": 1,
         "diagram": 1
       }
     },

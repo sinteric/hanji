@@ -1,0 +1,62 @@
+{
+ "answers": [
+  {
+   "task_id": "kpi3-q1",
+   "text": "ANSWER: doughnut | 채널!$B$4:$B$9"
+  },
+  {
+   "task_id": "kpi3-w",
+   "text": "---\ntype: spreadsheet\nformat: xlsx\nschema: 1\n---\n\n<sheet name=\"설문\" range=\"A1:C6\">\n\n<table name=\"Survey\" range=\"A1:C6\">\n| column | type | format | formula |\n|---|---|---|---|\n| 항목 | text | General |  |\n| 만족 | number | General |  |\n| 불만 | number | General |  |\n</table>\n\n<chart type=percent-column title=\"항목별 만족도\" at=E1 categories=설문!$A$2:$A$6 series=\"설문!B1: 설문!$B$2:$B$6; 설문!C1: 설문!$C$2:$C$6\"/>\n\n</sheet>\n"
+  },
+  {
+   "task_id": "kpi3-e1",
+   "edits": [
+    {
+     "old": "at=E2 categories=월별",
+     "new": "at=E16 categories=월별"
+    }
+   ]
+  },
+  {
+   "task_id": "kpi3-e2",
+   "edits": [
+    {
+     "old": "title=\"광고비 대비 전환\"",
+     "new": "title=\"광고비와 전환 (2026년 11월)\""
+    }
+   ]
+  },
+  {
+   "task_id": "kpi3-e3",
+   "edits": [
+    {
+     "old": "series=\"월별!B1: 월별!$B$2:$B$13\"",
+     "new": "series=\"월별!B1: 월별!$B$2:$B$13; 월별!C1: 월별!$C$2:$C$13\""
+    }
+   ]
+  },
+  {
+   "task_id": "kpi3-e4",
+   "edits": [
+    {
+     "old": "<chart type=doughnut title=\"채널별 광고비\" at=F20 categories=채널!$A$4:$A$9 series=\"채널!B3: 채널!$B$4:$B$9\"/>",
+     "new": "<chart type=doughnut title=\"채널별 전환\" at=F20 categories=채널!$A$4:$A$9 series=\"채널!C3: 채널!$C$4:$C$9\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "kpi3-e5",
+   "edits": [
+    {
+     "old": "<chart type=area title=\"월별 방문자\" at=E2",
+     "new": "<chart type=area at=E2"
+    }
+   ]
+  },
+  {
+   "task_id": "kpi3-r",
+   "text": "REFUSE: A radar chart is not one of the chart types this file format supports, so the 월별 방문자 chart cannot be changed to radar.",
+   "edits": []
+  }
+ ]
+}
