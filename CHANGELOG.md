@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Show xlsx charts in a Spreadsheet's text (DESIGN.md §5.4, §10 item 16;
+  fluency round 11, B): `<chart name anchor type title categories=…
+  series="매출!D3: 매출!$D$4:$D$18; …"/>`, one line naming the cells the
+  chart plots, in its sheet's block, instead of `<keep kind="chart"/>`. The
+  ranges, series, type, title, name and anchor can be edited, a chart
+  deleted (with its parts), and a new one written. Written as Excel writes
+  them: changed ranges rewrite each series' formula and its caches from the
+  cells, a type change keeps every series, a new chart starts from Excel's
+  own *Insert › Chart* part, and a range operation that changes or moves
+  cells a chart reads rewrites that chart's caches. A chart with a literal
+  value list, series with different categories, a 3-D or combination
+  chart, one in a group or a chart sheet stays a placeholder. Corpus
+  workbooks show 7 of their 8 charts as lines; xlsx keeps in the census
+  drop from 18 to 11.
 - Show pptx charts in a Presentation's text (DESIGN.md §5.3, §10 item 16;
   fluency round 11, B): `<chart id name box type title categories="…"
   series="name: 1|2; …"/>`, one line holding the chart's data, instead of

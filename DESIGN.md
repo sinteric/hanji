@@ -1286,10 +1286,11 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   shape line or a nested group, and members share the group's two-cell or
   one-cell anchor. The model may keep, add, remove or change them.
   Geometry, fills, outlines, WordArt and other styling the syntax does not
-  name stay as the original XML. A connector, chart, picture, cell-linked
-  text (`textlink`), an absolute-anchor object, or a group that holds those
-  stays a placeholder. A sheet with more than 1,024 modelled shapes keeps
-  them as placeholders. Pictures and pivot tables are `<keep/>`
+  name stay as the original XML. A connector, picture, cell-linked
+  text (`textlink`), an absolute-anchor object, or a group that holds
+  those or a chart stays a placeholder (charts are lines of their own,
+  below). A sheet with more than 1,024 modelled shapes keeps them as
+  placeholders. Pictures and pivot tables are `<keep/>`
   placeholders (rule 8). A value that breaks a validation is refused when
   the rule can be checked.
 
@@ -1334,6 +1335,54 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   the formula dialect models already know.
 - Formula results are computed by an engine before export (§7), so viewers
   that do not recalculate do not show 0.
+
+- **Charts** (built 2026-12-04, §10 item 16) are one line in their sheet's
+  block, in drawing order, naming the cells they plot:
+
+  ```
+  <chart name="차트 1" anchor="H5:M20" type=column title="지점별 매출" categories=매출!$B$4:$B$18 series="매출!D3: 매출!$D$4:$D$18; &quot;목표&quot;: 매출!$G$4:$G$18"/>
+  ```
+
+  - The tag holds, in this order, `name` and `anchor` as a `<shape>` has
+    them (Excel's two-cell anchor; a one-cell anchor shows its cell),
+    `type` (the 13 gallery names of §5.3), `title` (none when the chart
+    shows no title of its own), `categories` (a range; none when the chart
+    has none) and `series` (each its name, a cell reference or a `"text"`,
+    then `: ` and its values range; series separated by `;`). Every range
+    names its sheet, as the chart's formula does (`'매출'!$B$4:$B$18`
+    stays quoted), and is one row or one column.
+  - A chart is shown when it is a chart frame on a worksheet, not in a
+    group, whose chart part no other frame shows, of a type the list names,
+    whose every series reads ranges of this workbook's sheets (a literal
+    name is fine, a literal list of values is not) and shares one
+    categories range. Its values are not shown: they are the cells, edited
+    with range operations.
+  - Written as Excel writes them (probes E1–E4 of 2026-12-04, Excel for
+    Mac 16): a line is matched to a chart by the same line, then its name,
+    then its anchor, then its ranges; a changed name or anchor rewrites the
+    frame's name and anchor (a single cell on a two-cell anchor moves the
+    chart and keeps its size in cells); a changed type rewrites the plot
+    element as *Change Chart Type* does, keeping every series; a removed
+    title deletes it (`autoTitleDeleted`); changed ranges rewrite each
+    series' `c:f` and its caches from the cells: numbers as the cells store
+    them (the values cache keeps its `formatCode`), names and categories as
+    the cells show them, an empty cell a gap. An operation that changes
+    cells a chart reads (or moves its rows) rewrites that chart's caches
+    the same way, as Excel does when it saves. A deleted line removes its
+    anchor, its chart part, the relationship and content type, and the
+    chart's own parts nothing else reaches (and the drawing when it is left
+    empty). A new chart is a two-cell anchor named as written (a single
+    cell: a one-cell anchor of Excel's new-chart size, 5 × 3 inches) with
+    a chart part from what Excel's *Insert › Chart* writes, taking the
+    type, title and ranges as written; a sheet without a drawing gets one.
+    Refused: a range on a sheet the workbook does not have, a range that is
+    not one row or one column (each naming its series), a type the list
+    does not name, and a chart line in a chart sheet's block.
+  - Left as shown, a chart's anchor and parts are not touched (GetPut).
+    Still `<keep kind="chart"/>`: a chart whose values are a literal list,
+    whose series do not share one categories range, a combination, 3-D,
+    stock, radar or other chart, a chart in a group, a chart part two
+    frames show, and a chart sheet's chart.
 
 ### 5.5 No Document in its other format
 
@@ -2159,7 +2208,8 @@ side.
     [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
     results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and
     the kit in [fluency/round10/](fluency/round10/).
-16. **Charts (decided 2026-12-04; Presentations built 2026-12-04, §5.3)** —
+16. **Charts (decided 2026-12-04; Presentations built 2026-12-04, §5.3;
+    Spreadsheets built 2026-12-04, §5.4)** —
     by §6 round 11, B: a chart, until then a `<keep kind="chart"/>`, is one
     line whose `categories` and `series` attributes hold its data
     (Presentations, and Documents after them) or its ranges (Spreadsheets,

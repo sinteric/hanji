@@ -42,8 +42,8 @@ date.
 | docx   |    13 |      0 |          8 |    39 |
 | hwpx   |    16 |      0 |          6 |    15 |
 | pptx   |    27 |      0 |          9 |    22 |
-| xlsx   |    46 |      0 |         11 |    18 |
-| all    |   102 |      0 |         34 |    94 |
+| xlsx   |    46 |      0 |          6 |    11 |
+| all    |   102 |      0 |         29 |    87 |
 
 ## By kind, most first
 
@@ -51,7 +51,6 @@ date.
 | ------ | --------------- | ----: | ----: |
 | docx   | drawing         |    13 |     6 |
 | docx   | object          |     8 |     2 |
-| xlsx   | chart           |     8 |     6 |
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
 | xlsx   | picture         |     7 |     3 |
@@ -70,6 +69,7 @@ date.
 | docx   | footnote        |     1 |     1 |
 | pptx   | chart           |     1 |     1 |
 | pptx   | table           |     1 |     1 |
+| xlsx   | chart           |     1 |     1 |
 | xlsx   | merged-cells    |     1 |     1 |
 
 ## By file
@@ -147,18 +147,18 @@ date.
 | `crates/hanji-xlsx/corpus/SimpleWithComments.xlsx`                   | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/StructuredReferences.xlsx`                 | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/Tables.xlsx`                               | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/WithChart.xlsx`                            | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/WithChart.xlsx`                            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithConditionalFormatting.xlsx`            | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithDrawing.xlsx`                          | xlsx   |     5 | picture 5 |
 | `crates/hanji-xlsx/corpus/WithTable.xlsx`                            | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/WithThreeCharts.xlsx`                      | xlsx   |     3 | chart 3 |
+| `crates/hanji-xlsx/corpus/WithThreeCharts.xlsx`                      | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/WithVariousData.xlsx`                      | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/korean-sales-lo.xlsx`                      | xlsx   |     1 | chart 1 |
-| `crates/hanji-xlsx/corpus/korean-sales.xlsx`                         | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/korean-sales-lo.xlsx`                      | xlsx   |     0 | |
+| `crates/hanji-xlsx/corpus/korean-sales.xlsx`                         | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/link-external-workbook-b.xlsx`             | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_array_formula01.xlsx`                   | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_autofilter01.xlsx`                      | xlsx   |     0 | |
-| `crates/hanji-xlsx/corpus/rx_chart_bar01.xlsx`                       | xlsx   |     1 | chart 1 |
+| `crates/hanji-xlsx/corpus/rx_chart_bar01.xlsx`                       | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_comment01.xlsx`                         | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_cond_format01.xlsx`                     | xlsx   |     0 | |
 | `crates/hanji-xlsx/corpus/rx_data_validation01.xlsx`                 | xlsx   |     0 | |

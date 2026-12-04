@@ -3,7 +3,8 @@
 //! formats and formulas, merged ranges as `<merge range/>` lines, hyperlinks
 //! as `<hyperlink/>` lines, notes as `<note/>` lines, data validations as
 //! `<validation/>` lines, conditional formats as `<conditional-format/>`
-//! lines, drawing shapes as `<shape/>` / `<group>` lines, and placeholders
+//! lines, drawing shapes as `<shape/>` / `<group>` lines, charts as
+//! `<chart/>` lines naming the cells they plot, and placeholders
 //! for what the text does not model),
 //! and its cells are read through row windows and written by range
 //! operations. The cell grid stays in the remainder, in its home encoding
@@ -21,6 +22,7 @@
 
 pub mod book;
 pub mod calc;
+pub mod chart;
 pub mod diff;
 pub mod drawing;
 pub mod format;

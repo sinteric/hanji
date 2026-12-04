@@ -1,17 +1,17 @@
 //! Edits to the structure text (§5.4: the structure is text the model may
 //! edit): a column's type, format or formula, a new column at the end of a
 //! table, a new table, a new sheet at the end, merged ranges, hyperlinks,
-//! notes, data validations, conditional formats, drawing shapes, a deleted
-//! placeholder. Table, sheet and column edits become range operations, so
+//! notes, data validations, conditional formats, drawing shapes, charts, a
+//! deleted placeholder. Table, sheet and column edits become range operations, so
 //! the text and the operations share one validator and one implementation.
-//! Merged ranges, hyperlinks, notes, validations, conditional formats and
-//! drawing shapes are applied from their structure lines. Any other change
+//! Merged ranges, hyperlinks, notes, validations, conditional formats,
+//! drawing shapes and charts are applied from their structure lines. Any other change
 //! is refused with the form it should take.
 
 use hanji_format::ops::{ColumnSpec, RangeOp};
 use hanji_format::sheet::{
-    CondFormatDecl, DrawingItem, HyperlinkDecl, MergeDecl, NoteDecl, SheetItem, Spreadsheet,
-    TableDecl, ValidationDecl,
+    ChartDecl, CondFormatDecl, DrawingItem, HyperlinkDecl, MergeDecl, NoteDecl, SheetItem,
+    Spreadsheet, TableDecl, ValidationDecl,
 };
 
 /// Whether two structures are the same (front matter aside).
@@ -114,6 +114,17 @@ pub fn drawing_items(items: &[SheetItem]) -> Vec<DrawingItem> {
         .collect()
 }
 
+/// The `<chart/>` lines of a sheet, in the order written.
+pub fn charts(items: &[SheetItem]) -> Vec<ChartDecl> {
+    items
+        .iter()
+        .filter_map(|i| match i {
+            SheetItem::Chart(c) => Some(c.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The operations `new` asks for against `old`, and the placeholders it deleted.
 pub fn reconcile(
     new: &Spreadsheet,
@@ -151,9 +162,6 @@ pub fn reconcile(
             });
             for t in tables(&ns.items) {
                 ops.push(new_table(&ns.name, t)?);
-            }
-            if ns.items.iter().any(|i| matches!(i, SheetItem::Chart(_))) {
-                return Err(chart_refusal());
             }
             continue;
         };
@@ -258,19 +266,11 @@ pub fn reconcile(
                 }
             }
         }
-        if ns.items.iter().any(|i| matches!(i, SheetItem::Chart(_))) {
-            return Err(chart_refusal());
-        }
         if ns.range != os.range && ns.range.is_some() {
             return Err(format!("sheet {}: range=\"{}\" is its used range, which is read-only; write it as the file has it (\"{}\") or leave it out", ns.name, ns.range.clone().unwrap_or_default(), os.range.clone().unwrap_or_default()));
         }
     }
     Ok((ops, drops))
-}
-
-fn chart_refusal() -> String {
-    "adding a chart with <chart …/> is not supported yet; the workbook's charts are placeholders"
-        .into()
 }
 
 fn new_table(sheet: &str, t: &TableDecl) -> Result<RangeOp, String> {

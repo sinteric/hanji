@@ -111,18 +111,21 @@ fn chart_state(bytes: &[u8], part: &str) -> (Vec<String>, usize) {
 #[test]
 fn charts_on_other_sheets_follow_insertions_and_deletions() {
     for (name, source) in [("Data", "Data"), ("Data's values", "'Data''s values'")] {
-        for (ops, range) in [
+        for (ops, range, values) in [
             (
                 r#"[{"op":"insert_rows","table":"T","before":2,"rows":[{"Value":9}]}]"#,
                 "$B$3:$B$4",
+                &["1", "2"][..],
             ),
             (
                 r#"[{"op":"insert_rows","table":"T","before":3,"rows":[{"Value":9}]}]"#,
                 "$B$2:$B$4",
+                &["1", "9", "2"][..],
             ),
             (
                 r#"[{"op":"delete_rows","table":"T","rows":"2"}]"#,
                 "$B$2:$B$2",
+                &["2"][..],
             ),
         ] {
             let input = workbook(name, source);
@@ -138,7 +141,20 @@ fn charts_on_other_sheets_follow_insertions_and_deletions() {
                     vec![format!("{source}!{range}"); 2],
                     "{part}: {ops}"
                 );
-                assert_eq!(caches, 0, "moved sources must not retain stale caches");
+                if part == "xl/charts/chart1.xml" {
+                    assert_eq!(caches, 0, "moved sources must not retain stale caches");
+                    continue;
+                }
+                let parts = package::read(&out).unwrap();
+                let d = xml::parse(package::get(&parts, part).unwrap()).unwrap();
+                let shown = hanji_package::chart::read(&d.root).unwrap();
+                let points: Vec<Option<String>> =
+                    values.iter().map(|v| Some(v.to_string())).collect();
+                assert_eq!(
+                    shown.series[0].values.points, points,
+                    "{part}, a chart the text shows, caches the moved cells: {ops}"
+                );
+                assert_eq!(caches, 2, "{part}: {ops}");
             }
             let old = package::read(&input).unwrap();
             let new = package::read(&out).unwrap();

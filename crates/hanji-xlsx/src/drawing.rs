@@ -1,7 +1,8 @@
 //! What a sheet shows that the text does not model (§2 rule 8): the objects
 //! of its drawing (charts, pictures, unmodelled shapes), its notes, its
 //! pivot tables and its 2010 extensions, summarised for their placeholders.
-//! Modelled drawing shapes are `<shape>` / `<group>` lines (`shapes.rs`).
+//! Modelled drawing shapes are `<shape>` / `<group>` lines (`shapes.rs`),
+//! and the charts the text shows `<chart/>` lines (`chart.rs`).
 
 use hanji_package::xml::{self, Element};
 use hanji_package::{clip, opc, package};
