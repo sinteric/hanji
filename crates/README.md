@@ -247,8 +247,8 @@ xlsx, in addition:
   a new one written from Excel's own chart part; caches are read from the
   cells, again whenever an operation changes or moves cells a chart reads.
   Other charts, pictures, unmodelled shapes and pivot tables are `<keep/>`
-  lines: they can be deleted, and their anchors and data ranges follow row
-  shifts. Pivot tables whose source changed refresh
+  lines: deleting one is refused (it stays in the file), and their anchors
+  and data ranges follow row shifts. Pivot tables whose source changed refresh
   when the file is opened. Notes are `<note/>` lines and hyperlinks
   `<hyperlink/>` lines, except overlapping ranges, more than 1024 of either
   kind on a sheet, a hyperlink whose relationship is not a unique external

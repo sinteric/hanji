@@ -47,5 +47,6 @@ Settled with the owner on the same day, outside the test: a Spreadsheet chart is
 options>` (round 10), a `|`, `;` or `:` in a Presentation chart's name is written `\|`, `\;`, `\:`.
 
 The owner settled the Document form on 2026-12-04: a chart alone in its paragraph is a block line there, sized as
-a picture is, `<chart width=15cm height=7.5cm type=pie title="Sales" categories="…" series="…"/>`; any other
-Document chart stays a `<keep/>`.
+a picture is, `<chart width=432pt height=252pt type=pie title="Sales" categories="…" series="…"/>`; any other
+Document chart stays a `<keep/>`. A picture's size is in points, so the line's is too (`15cm` above was
+written `432pt`); a new chart without a size takes Word's *Insert › Chart* 432pt × 252pt.
