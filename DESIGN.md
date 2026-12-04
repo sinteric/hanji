@@ -218,7 +218,7 @@ HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
 deletion), `<field name=…>value</field>` (a form field: Word's legacy form
-fields today, §10 item 15), inline `<keep/>`.
+fields and HWP form objects today, §10 item 15), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -303,6 +303,36 @@ fields today, §10 item 15), inline `<keep/>`.
   combo box takes free text too, a drop-down only its options. Emptying a
   date or a bound control would show Word's placeholder again; that is
   refused, as is a value change in a tracked export.
+- **Form fields (hwpx):** HWP form objects (양식 개체) that hold a value
+  are the same `<field …>`: an edit box (`hp:edit`) is
+  `<field name="Edit" max=10>홍길동</field>`, its value the `hp:text`; a
+  check box (`hp:checkBtn`) is `<field name="CheckBox" type=checkbox
+  checked/>`, its value `value="CHECKED|UNCHECKED"`; a combo box
+  (`hp:comboBox`) is `<field name="ComboBox" options="봄|여름">봄</field>`,
+  its options the `hp:listItem`s (`displayText`, or `value` where that is
+  empty), its value the item whose `value` is `selectedValue` (empty when
+  that is). What the object takes is shown and never changes: `max` for a
+  `maxLength` below Hancom's no-limit 2147483647, `type=number` for
+  `numOnly="1"` (digits only), `disabled` for `enabled="0"`,
+  `editable="0"` or an edit box's `readOnly="1"`. Only the value is
+  written, into the object's own attribute or `hp:text`; a combo box
+  stores the chosen item's `value`. The object stays in a length-1 wrap
+  with everything else (caption, look, size, `hp:pos`); left as shown it
+  is written back byte for byte. A value the object does not take, an
+  option not offered, a disabled object's value, a changed attribute and
+  a field the file does not have are refused; deleting a field removes
+  its object, and a moved one takes it along. Stay `<keep
+  kind="form-control"/>`: a push button (`hp:btn`, no value), a radio
+  button (`hp:radioBtn`), a list box and a scroll bar; a check box whose
+  `value` is `INDETERMINATE`; a combo box whose `selectedValue` is free
+  text no item holds; an edit box of more than one line. The radio
+  button, an editable combo box's free text and the check box's caption
+  need the shared model to grow (`type=radio` with its group, `editable`,
+  `label`), which waits on the docx form field code (§10 item 15) taking them. The
+  value attributes follow the OWPML model (`hancom-io/hwpx-owpml-model`,
+  checked 2026-12-05); Hancom Office HWP for Mac 12.30 opened a filled-in
+  export without a repair prompt, but what it shows in each object is not
+  yet checked.
 - **Fields (pptx):** a DrawingML text field (`a:fld`: a slide number, a
   date/time) whose cached `a:t` is not blank is read as that text, as a
   run's is; the field's id, type, `a:rPr` and `a:pPr` stay in the remainder
@@ -2332,7 +2362,10 @@ side.
     with no invalid answer and no syntax flag (A's miss was a check box the
     brief asked for, left unticked); B's answers were 22% shorter. The owner
     chose A: one tag for every kind of form field (content controls and HWP
-    누름틀 can follow), never sharing syntax with formatting spans. The
+    누름틀 can follow), never sharing syntax with formatting spans. HWP form
+    objects followed (built 2026-12-05): an edit box, a check box and a
+    combo box are the same tag; a radio button waits on the shared model
+    (§5.2, **Form fields (hwpx)**). The
     candidates are in
     [fluency/round10/CANDIDATES.md](fluency/round10/CANDIDATES.md), the
     results in [fluency/round10/RESULTS.md](fluency/round10/RESULTS.md) and

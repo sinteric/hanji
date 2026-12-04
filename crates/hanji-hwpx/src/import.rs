@@ -9,7 +9,7 @@ use hanji_core::{
 };
 use hanji_format::styled::{self, StyleTable};
 use hanji_format::{
-    Atom, Cell, CellPara, Inline, Keep, Key, Marks, Note, NoteKind, Picture, Props, Unit,
+    Atom, Cell, CellPara, FormField, Inline, Keep, Key, Marks, Note, NoteKind, Picture, Props, Unit,
 };
 use hanji_package::clip;
 use hanji_package::xml::{canon, fp, is_blank, unescape, Element, Node, Scope};
@@ -50,8 +50,10 @@ pub struct Stats {
 ///   paragraph style's). Its `hp:t` text is the paragraph's text.
 /// - `hp:ctrl` for columns, header, footer, page numbers, bookmarks and
 ///   field begin/end: a durable `Marker` in its run.
-/// - Objects in a run (tables in text, pictures, shapes, form controls,
-///   footnotes whose body is not ordinary text): inline `Keep`. An
+/// - Objects in a run (tables in text, pictures, shapes, form controls the
+///   text cannot show, footnotes whose body is not ordinary text): inline
+///   `Keep`. An edit box, a check box or a combo box the text can show
+///   ([`crate::form::read`]) is `<field …>` with a `Wrap`. An
 ///   `hp:equation` whose script the math grammar can hold is `$…$` /
 ///   `<math>…</math>` with a `Wrap`. A drawing whose `hp:drawText` is
 ///   ordinary text (one or more paragraphs, shown notes as `[^n]`) is
@@ -965,6 +967,8 @@ impl<'a> Importer<'a> {
                 self.picture(c, sh, src, path, run_id, marks);
             } else if let Some(bits) = draw_bits(c) {
                 self.draw_text(c, bits, path, run_id, marks);
+            } else if let Some(f) = crate::form::read(c) {
+                self.form_field(c, f, path, run_id, marks);
             } else {
                 let kind = match c.name.as_str() {
                     "hp:ctrl" => ctrl_kind(c).map_or("control".into(), |k| keep_kind(&k.name)),
@@ -1155,6 +1159,30 @@ impl<'a> Importer<'a> {
             })),
             marks,
         );
+        let end = self.buf.len();
+        let close = self.seq();
+        let w = &mut self.entries[idx];
+        w.end = Some(end);
+        w.meta.seq_close = close;
+    }
+
+    fn form_field(&mut self, e: &Element, f: FormField, path: &[usize], run_id: u64, marks: Marks) {
+        let fp = self.fp(&[Some(&crate::form::fingerprint(e))]);
+        let at = self.buf.len();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![e.to_xml()],
+            fp,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run_id),
+                tag: hanji_core::place::FORM_FIELD.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Field(Box::new(f)), marks);
         let end = self.buf.len();
         let close = self.seq();
         let w = &mut self.entries[idx];

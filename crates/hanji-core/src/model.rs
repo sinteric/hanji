@@ -275,11 +275,13 @@ impl Capabilities {
         charts: false,
     };
 
-    /// Direct formatting, Hancom equations and footnotes (HWPX).
+    /// Direct formatting, Hancom equations, footnotes and form objects
+    /// (HWPX).
     pub const FORMATTING: Capabilities = Capabilities {
         formatting: true,
         math: true,
         footnotes: true,
+        fields: true,
         ..Capabilities::NONE
     };
 

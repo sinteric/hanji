@@ -34,7 +34,7 @@
     "files": 102,
     "failed": 0,
     "with_keeps": 26,
-    "keeps": 75
+    "keeps": 72
   },
   "formats": [
     {
@@ -49,7 +49,7 @@
       "files": 16,
       "failed": 0,
       "with_keeps": 6,
-      "keeps": 15
+      "keeps": 12
     },
     {
       "format": "pptx",
@@ -99,12 +99,6 @@
     },
     {
       "format": "hwpx",
-      "kind": "form-control",
-      "keeps": 5,
-      "files": 1
-    },
-    {
-      "format": "hwpx",
       "kind": "table",
       "keeps": 5,
       "files": 3
@@ -150,6 +144,12 @@
       "kind": "drawing",
       "keeps": 2,
       "files": 2
+    },
+    {
+      "format": "hwpx",
+      "kind": "form-control",
+      "keeps": 2,
+      "files": 1
     },
     {
       "format": "xlsx",
@@ -339,9 +339,9 @@
     {
       "path": "crates/hanji-hwpx/corpus/form-01.hwpx",
       "format": "hwpx",
-      "keeps": 5,
+      "keeps": 2,
       "kinds": {
-        "form-control": 5
+        "form-control": 2
       }
     },
     {

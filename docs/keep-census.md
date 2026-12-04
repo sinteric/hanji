@@ -40,10 +40,10 @@ date.
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          8 |    34 |
-| hwpx   |    16 |      0 |          6 |    15 |
+| hwpx   |    16 |      0 |          6 |    12 |
 | pptx   |    27 |      0 |          9 |    22 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         26 |    75 |
+| all    |   102 |      0 |         26 |    72 |
 
 ## By kind, most first
 
@@ -54,7 +54,6 @@ date.
 | pptx   | field           |     7 |     1 |
 | pptx   | picture         |     7 |     6 |
 | pptx   | diagram         |     6 |     3 |
-| hwpx   | form-control    |     5 |     1 |
 | hwpx   | table           |     5 |     3 |
 | docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
@@ -63,6 +62,7 @@ date.
 | docx   | math            |     2 |     2 |
 | docx   | tracked-move    |     2 |     1 |
 | hwpx   | drawing         |     2 |     2 |
+| hwpx   | form-control    |     2 |     1 |
 | xlsx   | pivot-table     |     2 |     1 |
 | docx   | endnote         |     1 |     1 |
 | docx   | footnote        |     1 |     1 |
@@ -94,7 +94,7 @@ date.
 | `crates/hanji-hwpx/corpus/field-multipara-clickhere.hwpx`            | hwpx   |     1 | table 1 |
 | `crates/hanji-hwpx/corpus/footnote-01.hwpx`                          | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/footnote-tbox-01.hwpx`                     | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/form-01.hwpx`                              | hwpx   |     5 | form-control 5 |
+| `crates/hanji-hwpx/corpus/form-01.hwpx`                              | hwpx   |     2 | form-control 2 |
 | `crates/hanji-hwpx/corpus/hcar-001.hwpx`                             | hwpx   |     3 | table 3 |
 | `crates/hanji-hwpx/corpus/hy-002.hwpx`                               | hwpx   |     1 | drawing 1 |
 | `crates/hanji-hwpx/corpus/issue1535_coanchored_float_exclusion.hwpx` | hwpx   |     0 | |

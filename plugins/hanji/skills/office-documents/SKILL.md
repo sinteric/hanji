@@ -165,6 +165,10 @@ its format, an empty `<field options="…"></field>` one of its options, and
 `<field name="Author">…</field>` the document property it shows (every field
 of that property takes the same value).
 
+In an `.hwpx`, an edit box, check box or combo box (양식 개체) is the same
+`<field …>`, filled in the same way; push buttons and radio buttons stay
+placeholders.
+
 ## If the launcher fails
 
 The launcher says on stderr, in one line, what failed and how to fix it.
