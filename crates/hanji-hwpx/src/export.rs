@@ -1283,7 +1283,8 @@ impl<'a> Exporter<'a> {
             let mut pel =
                 self.para(&p.content, style, Some(&p.props), &[ti], Some((ti, blocks)))?;
             let lead = tables_lead(&anchor);
-            splice_tables(&mut pel, tables, lead);
+            let tail = empty_t_after_tables(&anchor);
+            splice_tables(&mut pel, tables, lead, tail);
             Ok((pel, members.len()))
         } else {
             if mixed {
@@ -1583,8 +1584,9 @@ fn fill_tbl_slots(anchor: &mut Element, tables: Vec<Element>) {
 }
 
 /// Put `tables` at the start of the first run (`lead`) or at the end of the
-/// last run, so a table that shared its paragraph with text keeps that order.
-fn splice_tables(p: &mut Element, tables: Vec<Element>, lead: bool) {
+/// last run, so a table that shared its paragraph with text keeps that order;
+/// at the end, before up to `tail` empty `hp:t` that followed them.
+fn splice_tables(p: &mut Element, tables: Vec<Element>, lead: bool, tail: usize) {
     if tables.is_empty() {
         return;
     }
@@ -1613,7 +1615,17 @@ fn splice_tables(p: &mut Element, tables: Vec<Element>, lead: bool) {
         .rposition(|n| matches!(n, Node::El(e) if e.is("hp:run")))
     {
         if let Node::El(r) = &mut p.children[i] {
-            r.children.extend(nodes);
+            let mut at = r.children.len();
+            let mut left = tail;
+            while left > 0 && at > 0 {
+                match &r.children[at - 1] {
+                    Node::El(t) if t.is("hp:t") && t.children.is_empty() => left -= 1,
+                    n if is_blank(n) => {}
+                    _ => break,
+                }
+                at -= 1;
+            }
+            r.children.splice(at..at, nodes);
             return;
         }
     }
@@ -1646,6 +1658,34 @@ fn tables_lead(p: &Element) -> bool {
         }
     }
     true
+}
+
+/// How many empty `hp:t` follow the last table in its run, with nothing else
+/// after it there.
+fn empty_t_after_tables(p: &Element) -> usize {
+    let Some(r) = p
+        .elements()
+        .filter(|r| r.is("hp:run") && r.child("hp:tbl").is_some())
+        .last()
+    else {
+        return 0;
+    };
+    let Some(i) = r
+        .children
+        .iter()
+        .rposition(|n| matches!(n, Node::El(t) if t.is("hp:tbl")))
+    else {
+        return 0;
+    };
+    let mut n = 0;
+    for c in &r.children[i + 1..] {
+        match c {
+            Node::El(t) if t.is("hp:t") && t.children.is_empty() => n += 1,
+            c if is_blank(c) => {}
+            _ => return 0,
+        }
+    }
+    n
 }
 
 /// Drop the modelled text of a mixed paragraph whose text block went.

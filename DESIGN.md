@@ -2257,7 +2257,16 @@ side.
    [prototype/tables-survey/SURVEY.md](prototype/tables-survey/SURVEY.md):
    across 261 real documents (1,335 tables), nested tables are 2.6%,
    `gridBefore`/`gridAfter` 1.0% and row-level content controls 0%, so they
-   stay an uneditable block placeholder for now. Import fixes it found: a
+   stay an uneditable block placeholder for now. An hwpx table holding a
+   table is the exception (2026-12-05): the inner table sits inline in a
+   cell paragraph, so the outer one is a pipe table whose cell shows the
+   inner one as an inline `<keep/>`; Korean forms often nest a sign-off box
+   (결재란) this way, and the whole form was a placeholder before. An outer
+   table with no text of its own (a box around tables) stays a placeholder.
+   In the corpus this shows 70% more of `hcar-001.hwpx` (13.1k characters
+   against 7.7k) for two more placeholders (its 3 outer tables become 5
+   inner ones). A docx nested table is a block inside its cell and stays as
+   it was. Import fixes it found: a
    bookmark or marker before the first row goes to the remainder instead of
    forcing a placeholder (15.6% of docx tables); side-by-side hwpx tables
    import as separate blocks. Limit: the Korean side is press releases only,

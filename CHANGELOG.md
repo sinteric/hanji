@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Show an hwpx table that holds another table as a pipe table (DESIGN.md
+  §10 item 8): the inner table, inline in its cell's paragraph, is an
+  inline `<keep kind="table"/>` there, and the rest of the outer table's
+  cells are text to edit. Korean forms often nest a sign-off box (결재란)
+  this way. An outer table with no text of its own stays a placeholder.
+  hwpx `table` keeps in the census go from 5 to 7 (three outer tables
+  become five inner ones) while `hcar-001.hwpx` shows 70% more text. A
+  table placed after text in its paragraph also keeps the empty `hp:t`
+  that followed it on export (it moved before the table).
 - Show docx content controls whose state is not their text as `<field>`
   tags (DESIGN.md §5.2, §10 item 15): a date picker
   `<field type=date format="M/d/yyyy">4/16/2013</field>`, a combo box or

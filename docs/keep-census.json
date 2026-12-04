@@ -34,7 +34,7 @@
     "files": 102,
     "failed": 0,
     "with_keeps": 26,
-    "keeps": 72
+    "keeps": 74
   },
   "formats": [
     {
@@ -49,7 +49,7 @@
       "files": 16,
       "failed": 0,
       "with_keeps": 6,
-      "keeps": 12
+      "keeps": 14
     },
     {
       "format": "pptx",
@@ -80,6 +80,12 @@
       "files": 2
     },
     {
+      "format": "hwpx",
+      "kind": "table",
+      "keeps": 7,
+      "files": 3
+    },
+    {
       "format": "pptx",
       "kind": "field",
       "keeps": 7,
@@ -95,12 +101,6 @@
       "format": "pptx",
       "kind": "diagram",
       "keeps": 6,
-      "files": 3
-    },
-    {
-      "format": "hwpx",
-      "kind": "table",
-      "keeps": 5,
       "files": 3
     },
     {
@@ -347,9 +347,9 @@
     {
       "path": "crates/hanji-hwpx/corpus/hcar-001.hwpx",
       "format": "hwpx",
-      "keeps": 3,
+      "keeps": 5,
       "kinds": {
-        "table": 3
+        "table": 5
       }
     },
     {
