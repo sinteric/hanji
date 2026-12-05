@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use hanji_core::edit::edit_in;
 use hanji_core::{Capabilities, Engine, ImportOptions, Imported, Part, Remainder};
 use hanji_package::{opc, package, xml};
@@ -63,6 +65,61 @@ fn root(parts: &[Part], name: &str) -> xml::Element {
     xml::parse(package::get(parts, name).unwrap()).unwrap().root
 }
 
+/// Checks a data model is whole: every node under one parent, siblings
+/// numbered from 0 without gaps, every connection between points that
+/// exist, every transition named by its connection; and the cache gone.
+fn whole(parts: &[Part], data: &str) -> xml::Element {
+    let r = root(parts, data);
+    let pts: Vec<&xml::Element> = r.child("dgm:ptLst").unwrap().elements().collect();
+    let ids: BTreeSet<String> = pts.iter().filter_map(|p| p.get("modelId")).collect();
+    assert_eq!(ids.len(), pts.len(), "point ids are unique");
+    let nodes: BTreeSet<String> = pts
+        .iter()
+        .filter(|p| p.get("type").is_none_or(|t| t == "node"))
+        .filter_map(|p| p.get("modelId"))
+        .collect();
+    let mut parents: BTreeMap<String, usize> = BTreeMap::new();
+    let mut ords: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    let mut cxn_ids = BTreeSet::new();
+    for c in r.child("dgm:cxnLst").unwrap().elements() {
+        let (src, dest) = (c.get("srcId").unwrap(), c.get("destId").unwrap());
+        assert!(ids.contains(&src) && ids.contains(&dest), "{}", c.to_xml());
+        cxn_ids.insert(c.get("modelId").unwrap());
+        if c.get("type").is_none_or(|t| t == "parOf") {
+            *parents.entry(dest).or_default() += 1;
+            ords.entry(src)
+                .or_default()
+                .push(c.get("srcOrd").unwrap().parse().unwrap());
+            for k in ["parTransId", "sibTransId"] {
+                if let Some(t) = c.get(k) {
+                    assert!(ids.contains(&t), "{k} {t}");
+                }
+            }
+        }
+    }
+    for n in &nodes {
+        assert_eq!(parents.get(n), Some(&1), "node {n} has one parent");
+    }
+    for (src, mut o) in ords {
+        o.sort();
+        assert_eq!(
+            o,
+            (0..o.len() as i64).collect::<Vec<_>>(),
+            "srcOrd under {src}"
+        );
+    }
+    for p in &pts {
+        if let Some(c) = p.get("cxnId") {
+            assert!(
+                cxn_ids.contains(&c),
+                "transition of a missing connection {c}"
+            );
+        }
+    }
+    assert!(!r.to_xml().contains("dataModelExt"));
+    r
+}
+
 /// The node texts of a data model, by point.
 fn node_texts(r: &xml::Element) -> Vec<String> {
     r.child("dgm:ptLst")
@@ -71,6 +128,18 @@ fn node_texts(r: &xml::Element) -> Vec<String> {
         .filter(|p| p.get("type").is_none_or(|t| t == "node"))
         .map(|p| p.text_of(&["a:t"]))
         .collect()
+}
+
+fn cache_gone(parts: &[Part], slide: &str, drawing: &str) {
+    assert!(package::get(parts, drawing).is_none(), "{drawing} goes");
+    assert!(
+        opc::rels_of(parts, slide)
+            .iter()
+            .all(|r| !r.ty.ends_with("/diagramDrawing")),
+        "its relationship goes"
+    );
+    let ct = text_of(parts, "[Content_Types].xml");
+    assert!(!ct.contains(&format!("/{drawing}")), "its override goes");
 }
 
 #[test]
@@ -175,6 +244,91 @@ fn a_reorder_of_the_same_shape_moves_the_text_and_keeps_the_cache() {
 }
 
 #[test]
+fn an_added_sibling_and_child_rewrite_the_data_and_drop_the_cache() {
+    let imp = import(&deck("shp-shapes.pptx"));
+    let text = replaced(
+        &imp.text,
+        "- shapes[5]\n-\n",
+        "- shapes[5]\n  - 하위 항목\n- 새 단계\n-\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    let r = whole(&parts, DATA);
+    let texts = node_texts(&r);
+    assert!(texts.contains(&"새 단계".to_string()) && texts.contains(&"하위 항목".to_string()));
+    let xml = r.to_xml();
+    assert_eq!(xml.matches("type=\"parTrans\"").count(), 5);
+    assert_eq!(xml.matches("type=\"sibTrans\"").count(), 5);
+    assert!(
+        xml.contains("<a:rPr lang=\"en-US\" dirty=\"0\"/><a:t>새 단계</a:t>"),
+        "the run takes its sibling's paragraph end"
+    );
+    cache_gone(&parts, SLIDE, DRAWING);
+}
+
+#[test]
+fn a_deleted_node_takes_its_children_and_their_points() {
+    let bytes = deck("60810.pptx");
+    let imp = import(&bytes);
+    let gone = "- This approach allows us to:\n  - Work out whether we will have the talent we need for specific types of roles in the future\n  - Better plan all the career steps an employee needs to take to fulfill their potential\n  - Target our hiring to fill future gaps as well as current gaps\n";
+    let (text, rem) = edit(&imp, gone, "");
+    let (parts, back) = export(&text, &rem);
+    assert_eq!(back, text);
+    let data = "ppt/diagrams/data2.xml";
+    let r = whole(&parts, data);
+    let before = root(&package::read(&bytes).unwrap(), data);
+    let count = |r: &xml::Element, ty: &str| {
+        r.child("dgm:ptLst")
+            .unwrap()
+            .elements()
+            .filter(|p| p.get("type").unwrap_or_else(|| "node".into()) == ty)
+            .count()
+    };
+    assert_eq!(count(&before, "node") - count(&r, "node"), 4);
+    assert_eq!(count(&before, "parTrans") - count(&r, "parTrans"), 4);
+    assert!(count(&r, "pres") < count(&before, "pres"));
+    assert!(!node_texts(&r).iter().any(|t| t.contains("This approach")));
+    let slide = opc::rels_of(&parts, "ppt/slides/slide13.xml");
+    assert!(slide.iter().all(|r| !r.ty.ends_with("/diagramDrawing")));
+    assert!(package::get(&parts, "ppt/diagrams/drawing2.xml").is_none());
+}
+
+#[test]
+fn a_reorder_across_children_renumbers_the_connections() {
+    let imp = import(&deck("60810.pptx"));
+    let first = "- We express potential by matching people into succession pools \n  - Putting an  individual into a succession pool means we can see them doing that kind of role at some point in the future\n  - We apply a readiness rating - RN– 1, R2, R3-4 or R5+ \n  - It includes people who need this kind of experience to grow and strengthen our talent pipeline\n";
+    let last = "- Succession pools provide the start point for succession planning\n  - We start succession planning for a specific role by reviewing the full list of people that we believe have the potential to do that type of role in the future\n  - Starting with a pool means we avoid the usual suspects syndrome – it is more inclusive \n";
+    let text = replaced(&imp.text, first, "");
+    let text = replaced(&text, last, &format!("{last}{first}"));
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    whole(&parts, "ppt/diagrams/data2.xml");
+}
+
+#[test]
+fn a_group_member_diagram_is_edited_in_place() {
+    let imp = import(&deck("60810.pptx"));
+    let text = replaced(
+        &imp.text,
+        "- R2<p/>Ready in the short term\n",
+        "- R2<p/>Ready soon\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    assert!(text_of(&parts, "ppt/diagrams/data3.xml").contains("Ready soon"));
+    assert!(text_of(&parts, "ppt/diagrams/drawing3.xml").contains("Ready soon"));
+    assert!(!text_of(&parts, "ppt/diagrams/drawing3.xml").contains("Ready in the short term"));
+    let text = replaced(
+        &imp.text,
+        "- R2<p/>Ready in the short term\n",
+        "- R2<p/>Ready soon\n  - 새 항목\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    whole(&parts, "ppt/diagrams/data3.xml");
+}
+
+#[test]
 fn a_moved_diagram_writes_its_frame_only() {
     let imp = import(&deck("shp-shapes.pptx"));
     let text = replaced(
@@ -230,4 +384,23 @@ fn a_graphic_beyond_two_levels_of_plain_text_stays_kept() {
     );
     let (_, back) = export(&imp.text, &imp.remainder);
     assert_eq!(back, imp.text);
+}
+
+#[test]
+fn a_slot_diagram_is_edited_as_a_free_one() {
+    let imp = import(&deck("60810.pptx"));
+    let text = replaced(
+        &imp.text,
+        "- Check data and gather insights\n",
+        "- Check the data\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    assert!(text_of(&parts, "ppt/diagrams/data1.xml").contains("<a:t>Check the data</a:t>"));
+    assert!(text_of(&parts, "ppt/diagrams/drawing1.xml").contains("<a:t>Check the data</a:t>"));
+    let text = replaced(&imp.text, "- Check data and gather insights\n", "");
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    whole(&parts, "ppt/diagrams/data1.xml");
+    cache_gone(&parts, "ppt/slides/slide8.xml", "ppt/diagrams/drawing1.xml");
 }

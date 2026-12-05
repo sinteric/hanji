@@ -6,7 +6,7 @@
 //! adds, deletes or reorders nodes drops the cache, which PowerPoint writes
 //! again (probes P4, P5).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use hanji_core::Part;
 use hanji_format::{Atom, DiagramItem, DiagramNode, Inline, Marks, Unit};
@@ -556,7 +556,13 @@ pub fn write(
         }
         return Ok(out);
     }
-    Err(format!("{seed}: a diagram's nodes may change their text here; adding, deleting or moving one is not written yet"))
+    restructure(&mut doc.root, &m, &w.nodes, &format!("{seed} {data_part}"))?;
+    if let Some(d) = drawing_rid(&doc.root) {
+        out.drop_drawing = Some(d);
+    }
+    drop_ext(&mut doc.root);
+    out.parts.push((data_part, xml::write_doc(&doc)));
+    Ok(out)
 }
 
 /// The drawing cache `name` with each changed node's shapes showing its new
@@ -601,4 +607,239 @@ fn cached(
         }
     }
     Some(xml::write_doc(&d))
+}
+
+/// A new point id, as PowerPoint writes them (`{…}`), not yet in `taken`.
+fn fresh_id(seed: &str, taken: &mut BTreeSet<String>) -> String {
+    let mut k = 0;
+    loop {
+        let id = crate::field::new_id(&format!("{seed} {k}"));
+        if taken.insert(id.clone()) {
+            return id;
+        }
+        k += 1;
+    }
+}
+
+/// The data model rewritten to hold `nodes`: old and new nodes paired by
+/// their level and text (a longest common subsequence, then in order within
+/// each stretch between pairs); a paired node keeps its point, a new one gets
+/// a point, its `parOf` connection and transitions, and an old one left over
+/// goes with its transitions, presentation points and connections.
+fn restructure(
+    root: &mut Element,
+    m: &Model,
+    nodes: &[DiagramNode],
+    seed: &str,
+) -> Result<(), String> {
+    let mut olds = vec![];
+    flatten(&m.nodes, 0, &mut olds);
+    let mut news: Vec<(usize, &DiagramNode, Option<usize>)> = vec![];
+    for n in nodes {
+        news.push((0, n, None));
+        let parent = news.len() - 1;
+        news.extend(n.children.iter().map(|c| (1, c, Some(parent))));
+    }
+    let ok: Vec<(usize, Vec<String>)> = olds
+        .iter()
+        .map(|(d, p)| (*d, shown_paras(&p.paras)))
+        .collect();
+    let nk: Vec<(usize, Vec<String>)> =
+        news.iter().map(|(d, n, _)| (*d, n.paras.clone())).collect();
+    let anchors = lcs(&ok, &nk);
+    let mut pair: Vec<Option<usize>> = vec![None; news.len()];
+    let mut used = vec![false; olds.len()];
+    for &(a, b) in &anchors {
+        pair[b] = Some(a);
+        used[a] = true;
+    }
+    let bounds: Vec<(usize, usize)> = std::iter::once((0, 0))
+        .chain(anchors.iter().map(|&(a, b)| (a + 1, b + 1)))
+        .collect();
+    for (w, &(oa, nb)) in bounds.iter().enumerate() {
+        let (oe, ne) = anchors.get(w).copied().unwrap_or((olds.len(), news.len()));
+        let mut next = oa;
+        for b in nb..ne {
+            if let Some(a) = (next..oe).find(|&a| !used[a] && olds[a].0 == news[b].0) {
+                pair[b] = Some(a);
+                used[a] = true;
+                next = a + 1;
+            }
+        }
+    }
+    let mut taken: BTreeSet<String> = BTreeSet::new();
+    root.walk(&mut |e| {
+        if let Some(id) = e.get("modelId") {
+            taken.insert(id);
+        }
+    });
+    let ids: Vec<String> = news
+        .iter()
+        .enumerate()
+        .map(|(b, _)| match pair[b] {
+            Some(a) => olds[a].1.id.clone(),
+            None => fresh_id(&format!("{seed} node {b}"), &mut taken),
+        })
+        .collect();
+    let gone: BTreeSet<String> = olds
+        .iter()
+        .enumerate()
+        .filter(|(a, _)| !used[*a])
+        .map(|(_, (_, p))| p.id.clone())
+        .collect();
+    let mut place: BTreeMap<String, (String, usize)> = BTreeMap::new();
+    let mut count: BTreeMap<String, usize> = BTreeMap::new();
+    for (b, (_, _, parent)) in news.iter().enumerate() {
+        let p = parent.map_or(m.doc.clone(), |k| ids[k].clone());
+        let ord = count.entry(p.clone()).or_default();
+        place.insert(ids[b].clone(), (p, *ord));
+        *ord += 1;
+    }
+    let cxns = root
+        .child("dgm:cxnLst")
+        .map(|l| l.elements().cloned().collect::<Vec<_>>())
+        .unwrap_or_default();
+    let mut removed: BTreeSet<String> = gone.clone();
+    for c in &cxns {
+        if cxn_type(c) == "parOf" && c.get("destId").is_some_and(|d| gone.contains(&d)) {
+            removed.extend(c.get("parTransId"));
+            removed.extend(c.get("sibTransId"));
+            removed.extend(c.get("modelId"));
+        }
+    }
+    let pts: Vec<Element> = root
+        .child("dgm:ptLst")
+        .map(|l| l.elements().cloned().collect())
+        .unwrap_or_default();
+    loop {
+        let before = removed.len();
+        for p in &pts {
+            let assoc = p.child("dgm:prSet").and_then(|s| s.get("presAssocID"));
+            if pt_type(p) == "pres" && assoc.is_some_and(|a| removed.contains(&a)) {
+                removed.extend(p.get("modelId"));
+            }
+        }
+        for c in &cxns {
+            if cxn_type(c) == "presParOf" && c.get("srcId").is_some_and(|s| removed.contains(&s)) {
+                removed.extend(c.get("destId"));
+            }
+        }
+        if removed.len() == before {
+            break;
+        }
+    }
+    let template = |depth: usize| -> Option<Element> {
+        let of = |d: Option<usize>| {
+            olds.iter()
+                .filter(|(x, p)| d.is_none_or(|d| *x == d) && !gone.contains(&p.id))
+                .find_map(|(_, p)| {
+                    pts.iter()
+                        .find(|e| e.get("modelId").as_deref() == Some(&p.id))
+                })
+                .and_then(|e| e.child("dgm:t").cloned())
+        };
+        of(Some(depth)).or_else(|| of(None))
+    };
+    let mut new_pts: Vec<Element> = vec![];
+    let mut new_cxns: Vec<Element> = vec![];
+    for (b, (depth, n, _)) in news.iter().enumerate() {
+        if pair[b].is_some() {
+            continue;
+        }
+        let id = &ids[b];
+        let (src, ord) = place[id].clone();
+        let cxn = fresh_id(&format!("{seed} cxn {b}"), &mut taken);
+        let par = fresh_id(&format!("{seed} parTrans {b}"), &mut taken);
+        let sib = fresh_id(&format!("{seed} sibTrans {b}"), &mut taken);
+        let mut pt = fragment(&format!(
+            "<dgm:pt modelId=\"{id}\"><dgm:prSet phldrT=\"[Text]\"/><dgm:spPr/></dgm:pt>"
+        ));
+        let mut t = template(*depth).unwrap_or_else(|| {
+            fragment(
+                "<dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></dgm:t>",
+            )
+        });
+        let first = t.elements().find(|p| p.is("a:p")).cloned();
+        t.children
+            .retain(|c| !matches!(c, Node::El(e) if e.is("a:p")));
+        let mut p = first.unwrap_or_else(|| fragment("<a:p><a:endParaRPr lang=\"en-US\"/></a:p>"));
+        if p.child("a:endParaRPr").is_none() {
+            let rpr = p
+                .elements()
+                .find(|c| c.is("a:r"))
+                .and_then(|r| r.child("a:rPr"))
+                .cloned();
+            if let Some(mut r) = rpr {
+                r.name = "a:endParaRPr".into();
+                p.children.push(Node::El(r));
+            }
+        }
+        p.children
+            .retain(|c| matches!(c, Node::El(e) if e.is("a:pPr") || e.is("a:endParaRPr")));
+        t.children.push(Node::El(p));
+        pt.children.push(Node::El(t));
+        write_node(&mut pt, &[], &n.paras)?;
+        new_pts.push(pt);
+        for (ty, tid) in [("parTrans", &par), ("sibTrans", &sib)] {
+            new_pts.push(fragment(&format!(
+                "<dgm:pt modelId=\"{tid}\" type=\"{ty}\" cxnId=\"{cxn}\"><dgm:prSet/><dgm:spPr/><dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></dgm:t></dgm:pt>"
+            )));
+        }
+        new_cxns.push(fragment(&format!(
+            "<dgm:cxn modelId=\"{cxn}\" srcId=\"{src}\" destId=\"{id}\" srcOrd=\"{ord}\" destOrd=\"0\" parTransId=\"{par}\" sibTransId=\"{sib}\"/>"
+        )));
+    }
+    for (b, n) in news.iter().enumerate() {
+        let Some(a) = pair[b] else { continue };
+        let o = olds[a].1;
+        if shown_paras(&o.paras) != n.1.paras {
+            let pt = point_mut(root, &o.id).ok_or("a node without its point")?;
+            write_node(pt, &o.paras, &n.1.paras)?;
+        }
+    }
+    let list = root
+        .child_mut("dgm:ptLst")
+        .ok_or("a data model without points")?;
+    list.children.retain(
+        |n| !matches!(n, Node::El(e) if e.get("modelId").is_some_and(|id| removed.contains(&id))),
+    );
+    let at = list
+        .children
+        .iter()
+        .position(|n| matches!(n, Node::El(e) if pt_type(e) == "pres"))
+        .unwrap_or(list.children.len());
+    for (k, p) in new_pts.into_iter().enumerate() {
+        list.children.insert(at + k, Node::El(p));
+    }
+    if root.child("dgm:cxnLst").is_none() {
+        let at = root
+            .children
+            .iter()
+            .position(|n| matches!(n, Node::El(e) if e.is("dgm:ptLst")))
+            .map_or(0, |k| k + 1);
+        root.children
+            .insert(at, Node::El(Element::new("dgm:cxnLst")));
+    }
+    let list = root.child_mut("dgm:cxnLst").unwrap();
+    list.children.retain(|n| {
+        let Node::El(e) = n else { return true };
+        let hit = |k: &str| e.get(k).is_some_and(|v| removed.contains(&v));
+        !(hit("modelId") || hit("srcId") || hit("destId"))
+    });
+    for c in list.elements_mut() {
+        if cxn_type(c) != "parOf" {
+            continue;
+        }
+        let Some((src, ord)) = c.get("destId").and_then(|d| place.get(&d).cloned()) else {
+            continue;
+        };
+        if c.get("srcId").as_deref() != Some(&src) {
+            c.set("srcId", &src);
+        }
+        if c.get("srcOrd").as_deref() != Some(&ord.to_string()) {
+            c.set("srcOrd", &ord.to_string());
+        }
+    }
+    list.children.extend(new_cxns.into_iter().map(Node::El));
+    Ok(())
 }
