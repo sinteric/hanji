@@ -642,7 +642,8 @@ fn fresh_id(seed: &str, taken: &mut BTreeSet<String>) -> String {
 /// The data model rewritten to hold `nodes`: old and new nodes paired by
 /// their level and text (a longest common subsequence, then a node moved
 /// elsewhere, then in order within each stretch between pairs); a paired node keeps its point, a new one gets
-/// a point, its `parOf` connection and transitions, and an old one left over
+/// a point styled like a sibling (one under the same parent, else at the
+/// same level), its `parOf` connection and transitions, and an old one left over
 /// goes with its transitions, presentation points and connections.
 fn restructure(
     root: &mut Element,
@@ -754,21 +755,28 @@ fn restructure(
             break;
         }
     }
-    let template = |depth: usize| -> Option<Element> {
-        let of = |d: Option<usize>| {
-            olds.iter()
-                .filter(|(x, p)| d.is_none_or(|d| *x == d) && !gone.contains(&p.id))
-                .find_map(|(_, p)| {
-                    pts.iter()
-                        .find(|e| e.get("modelId").as_deref() == Some(&p.id))
-                })
-                .and_then(|e| e.child("dgm:t").cloned())
+    let element = |p: &Point| {
+        pts.iter()
+            .find(|e| e.get("modelId").as_deref() == Some(&p.id))
+    };
+    let live = |p: &&Point| !gone.contains(&p.id);
+    let sibling = |b: usize| -> Option<&Element> {
+        let (depth, _, parent) = news[b];
+        let under = match parent {
+            None => Some(&m.nodes),
+            Some(k) => pair[k].map(|a| &olds[a].1.children),
         };
-        of(Some(depth)).or_else(|| of(None))
+        under
+            .and_then(|s| s.iter().filter(live).find_map(element))
+            .or_else(|| {
+                olds.iter()
+                    .filter(|(d, p)| *d == depth && live(p))
+                    .find_map(|(_, p)| element(p))
+            })
     };
     let mut new_pts: Vec<Element> = vec![];
     let mut new_cxns: Vec<Element> = vec![];
-    for (b, (depth, n, _)) in news.iter().enumerate() {
+    for (b, (_, n, _)) in news.iter().enumerate() {
         if pair[b].is_some() {
             continue;
         }
@@ -780,31 +788,74 @@ fn restructure(
         let mut pt = fragment(&format!(
             "<dgm:pt modelId=\"{id}\"><dgm:prSet phldrT=\"[Text]\"/><dgm:spPr/></dgm:pt>"
         ));
-        let mut t = template(*depth).unwrap_or_else(|| {
-            fragment(
-                "<dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></dgm:t>",
-            )
-        });
+        let like = sibling(b);
+        if let Some(like) = like {
+            if let Some(pr) = like.child("dgm:prSet") {
+                let set = pt.child_mut("dgm:prSet").unwrap();
+                for (k, v) in &pr.attrs {
+                    if !(k.starts_with("phldr") || k.starts_with("pres") || k.ends_with("Id")) {
+                        set.attrs.push((k.clone(), v.clone()));
+                    }
+                }
+            }
+            if let Some(sp) = like.child("dgm:spPr") {
+                *pt.child_mut("dgm:spPr").unwrap() = sp.clone();
+            }
+        }
+        let mut t = like
+            .or_else(|| olds.iter().filter(|(_, p)| live(p)).find_map(|(_, p)| element(p)))
+            .and_then(|e| e.child("dgm:t").cloned())
+            .unwrap_or_else(|| {
+                fragment(
+                    "<dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></dgm:t>",
+                )
+            });
         let first = t.elements().find(|p| p.is("a:p")).cloned();
         t.children
             .retain(|c| !matches!(c, Node::El(e) if e.is("a:p")));
         let mut p = first.unwrap_or_else(|| fragment("<a:p><a:endParaRPr lang=\"en-US\"/></a:p>"));
+        let rpr = p
+            .elements()
+            .find(|c| c.is("a:r"))
+            .and_then(|r| r.child("a:rPr"))
+            .or_else(|| p.child("a:endParaRPr"))
+            .map(|r| Element {
+                name: "a:rPr".into(),
+                ..r.clone()
+            });
         if p.child("a:endParaRPr").is_none() {
-            let rpr = p
-                .elements()
-                .find(|c| c.is("a:r"))
-                .and_then(|r| r.child("a:rPr"))
-                .cloned();
-            if let Some(mut r) = rpr {
-                r.name = "a:endParaRPr".into();
-                p.children.push(Node::El(r));
+            if let Some(r) = &rpr {
+                p.children.push(Node::El(Element {
+                    name: "a:endParaRPr".into(),
+                    ..r.clone()
+                }));
             }
         }
         p.children
             .retain(|c| matches!(c, Node::El(e) if e.is("a:pPr") || e.is("a:endParaRPr")));
-        t.children.push(Node::El(p));
+        let paras = if n.paras.is_empty() {
+            vec![String::new()]
+        } else {
+            n.paras.clone()
+        };
+        for text in &paras {
+            let mut q = p.clone();
+            if !text.is_empty() {
+                let mut r = Element::new("a:r");
+                r.children.extend(rpr.clone().map(Node::El));
+                let mut at = Element::new("a:t");
+                at.children.push(Node::Text(xml::escape_text(text)));
+                r.children.push(Node::El(at));
+                let end = q
+                    .children
+                    .iter()
+                    .position(|c| matches!(c, Node::El(e) if e.is("a:endParaRPr")))
+                    .unwrap_or(q.children.len());
+                q.children.insert(end, Node::El(r));
+            }
+            t.children.push(Node::El(q));
+        }
         pt.children.push(Node::El(t));
-        write_node(&mut pt, &[], &n.paras)?;
         new_pts.push(pt);
         for (ty, tid) in [("parTrans", &par), ("sibTrans", &sib)] {
             new_pts.push(fragment(&format!(

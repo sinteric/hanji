@@ -1526,7 +1526,8 @@ layout: Two Content
     (`dsp:sp`); if the old text cannot be found there, the cache goes. An
     added, deleted or moved node rewrites the points and connections: a new
     node is a `node` point with fresh `parTrans`/`sibTrans` points and a
-    `parOf` connection, a deleted node takes its children, connections and
+    `parOf` connection, taking a sibling's `custT`, `dgm:spPr` and first
+    run properties (one run per paragraph), a deleted node takes its children, connections and
     presentation points, `srcOrd` is renumbered, the presentation points
     under each `presParOf` parent are put in their nodes' new order (the
     last node still without its spacer), since PowerPoint lays the graphic
