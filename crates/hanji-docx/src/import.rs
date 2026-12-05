@@ -72,6 +72,7 @@ pub struct Importer<'a> {
     /// The document part's images: relationship id → `src` (§5.2).
     images: HashMap<String, String>,
     charts: BTreeMap<String, Source>,
+    chart_labels: BTreeMap<String, String>,
     chart_para: bool,
     lone_math: bool,
     core: Core,
@@ -118,6 +119,7 @@ impl<'a> Importer<'a> {
             open_span: None,
             images: HashMap::new(),
             charts: BTreeMap::new(),
+            chart_labels: BTreeMap::new(),
             chart_para: false,
             lone_math: false,
             core: Core::new(),
@@ -145,6 +147,13 @@ impl<'a> Importer<'a> {
     /// is shown as a chart (§5.2).
     pub fn with_charts(mut self, charts: BTreeMap<String, Source>) -> Self {
         self.charts = charts;
+        self
+    }
+
+    /// The document part's charts' labels by relationship id, for the
+    /// summary of a chart that stays a placeholder.
+    pub fn with_chart_labels(mut self, labels: BTreeMap<String, String>) -> Self {
+        self.chart_labels = labels;
         self
     }
 
@@ -322,24 +331,7 @@ impl<'a> Importer<'a> {
         let text =
             |e: &Element, n: usize| clip(&e.text_of(&["w:t", "w:delText", "w:instrText"]), n);
         let s = match el.local() {
-            "drawing" | "pict" | "AlternateContent" | "object" => {
-                let mut found = None;
-                el.walk(&mut |e| {
-                    if found.is_none() && e.local() == "docPr" {
-                        found = e
-                            .get("descr")
-                            .filter(|d| !d.is_empty())
-                            .or_else(|| e.get("name"));
-                    }
-                });
-                found.unwrap_or_else(|| {
-                    if el.local() == "pict" {
-                        "vml shape".into()
-                    } else {
-                        el.local().into()
-                    }
-                })
-            }
+            "drawing" | "pict" | "AlternateContent" | "object" => self.drawing_summary(el),
             "footnoteReference" => format!("footnote: {}", self.note("footnote", el.get("w:id"))),
             "endnoteReference" => format!("endnote: {}", self.note("endnote", el.get("w:id"))),
             "commentReference" => format!("comment: {}", self.note("comment", el.get("w:id"))),
@@ -352,31 +344,51 @@ impl<'a> Importer<'a> {
                 )
             }
             "sdt" => {
-                let alias = el
-                    .descendants("w:alias")
-                    .first()
-                    .and_then(|a| a.get("w:val"));
-                format!(
-                    "{}{}",
-                    alias.map(|a| a + ": ").unwrap_or_default(),
-                    text(el, 40)
-                )
+                let pr = el.child("w:sdtPr");
+                let own = |q: &str| {
+                    pr.and_then(|p| p.child(q))
+                        .and_then(|a| a.get("w:val"))
+                        .filter(|v| !v.trim().is_empty())
+                };
+                let label = own("w:alias")
+                    .or_else(|| {
+                        pr.and_then(|p| p.child("w:docPartObj"))
+                            .and_then(|d| d.child("w:docPartGallery"))
+                            .and_then(|g| g.get("w:val"))
+                            .filter(|v| !v.trim().is_empty())
+                    })
+                    .or_else(|| {
+                        pr.and_then(|p| p.child("w15:repeatingSection"))
+                            .map(|_| "repeating section".to_string())
+                    });
+                let t = clip(&shown_text(el), 40);
+                match (label, t.is_empty()) {
+                    (Some(l), true) => l,
+                    (Some(l), false) => format!("{l}: {t}"),
+                    (None, _) => t,
+                }
             }
-            "fldSimple" => {
-                format!(
-                    "field {} → {}",
-                    clip(&el.get("w:instr").unwrap_or_default(), 30),
-                    text(el, 25)
-                )
-            }
+            "fldSimple" => field_summary(
+                &el.get("w:instr").unwrap_or_default(),
+                &el.text_of(&["w:t"]),
+            ),
             "r" if els.len() > 1 || !el.descendants("w:fldChar").is_empty() => {
-                let instr: String = els.iter().map(|e| e.text_of(&["w:instrText"])).collect();
-                let result = field_result(els);
-                format!("field {} → {}", clip(&instr, 30), clip(&result, 25))
-                    .trim()
-                    .to_string()
+                let (instr, result) = field_parts(els);
+                field_summary(&instr, &result)
             }
-            "tbl" => format!("table: {}", text(el, 40)),
+            "tbl" => {
+                let rows = el.elements().filter(|e| e.is("w:tr")).count();
+                let cols = el
+                    .child("w:tblGrid")
+                    .map_or(0, |g| g.elements().filter(|e| e.is("w:gridCol")).count());
+                let t = clip(&shown_text(el), 40);
+                if t.is_empty() {
+                    let why = self.table_reason(el).unwrap_or_default();
+                    format!("table {rows}×{cols}, empty ({why})")
+                } else {
+                    format!("table {rows}×{cols}: {t}")
+                }
+            }
             _ => {
                 let t = text(el, 40);
                 if t.is_empty() {
@@ -387,6 +399,76 @@ impl<'a> Importer<'a> {
             }
         };
         clip(&s, 80)
+    }
+
+    fn drawing_summary(&self, el: &Element) -> String {
+        let main = shown_choice(el);
+        let mut pr = None;
+        main.walk(&mut |e| {
+            if pr.is_none() && e.local() == "docPr" {
+                pr = Some(e);
+            }
+        });
+        let attr = |k: &str| pr.and_then(|p| p.get(k)).filter(|v| !v.trim().is_empty());
+        if let Some(d) = attr("descr") {
+            return d;
+        }
+        let mut chart = None;
+        let mut group = None;
+        let mut boxed = false;
+        main.walk(&mut |e| match e.local() {
+            "chart" if chart.is_none() && e.name.starts_with("c:") => {
+                chart = Some(e.get("r:id").unwrap_or_default());
+            }
+            "wgp" | "group" if group.is_none() => group = Some(e),
+            "txbxContent" => boxed = true,
+            _ => {}
+        });
+        let t = clip(&shown_text(main), 40);
+        let with_text = |what: String| {
+            if t.is_empty() {
+                what
+            } else {
+                format!("{what}: {t}")
+            }
+        };
+        if let Some(rid) = chart {
+            return match self.chart_labels.get(&rid) {
+                Some(l) => format!("chart: {l}"),
+                None => "chart".into(),
+            };
+        }
+        if let Some(g) = group {
+            let (n, boxes) = group_members(g);
+            let what = if n > 0 && n == boxes {
+                format!("group of {n} text box{}", if n == 1 { "" } else { "es" })
+            } else {
+                format!("group of {n} shape{}", if n == 1 { "" } else { "s" })
+            };
+            return with_text(what);
+        }
+        if boxed {
+            return with_text("text box".into());
+        }
+        if let Some(n) = attr("name") {
+            return n;
+        }
+        let mut what = None;
+        main.walk(&mut |e| {
+            what = what.or(match e.local() {
+                "pic" => Some("picture"),
+                "wsp" => Some("shape"),
+                _ => None,
+            });
+        });
+        if let Some(w) = what {
+            return w.into();
+        }
+        if el.local() == "pict" {
+            "vml shape".into()
+        } else {
+            el.local().into()
+        }
     }
 
     // ------------------------------------------------------------ document
@@ -1053,6 +1135,8 @@ impl<'a> Importer<'a> {
                 self.run(k, path)?;
             } else if crate::drawing::shown(k).is_some() {
                 self.txbx(k, path, None, Marks::NONE)?;
+            } else if crate::drawing::shown_paras(k).is_some() {
+                self.textbox(k, path, None, Marks::NONE)?;
             } else if name == "w:sdt" && sdt_shown(k) && !sdt_content_is_block(k) {
                 let shell = sdt_inline_shell(k);
                 let pr = k.child("w:sdtPr");
@@ -1231,6 +1315,40 @@ impl<'a> Importer<'a> {
         Ok(())
     }
 
+    fn textbox(
+        &mut self,
+        el: &Element,
+        path: &[usize],
+        run: Option<u64>,
+        marks: Marks,
+    ) -> Result<(), String> {
+        let paras = crate::drawing::shown_paras(el)
+            .ok_or_else(|| "a text box has no shown paragraphs".to_string())?;
+        let fp_el = crate::drawing::fingerprint_el(el);
+        let f = self.fp(&[Some(&fp_el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run,
+                tag: el.name.clone(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::TextBox(paras), marks);
+        let end = self.pos();
+        let close = self.seq();
+        let w = &mut self.entries[idx];
+        w.end = Some(end);
+        w.meta.seq_close = close;
+        Ok(())
+    }
+
     /// A drawing the text shows as a picture, and its `src`.
     fn shown_picture(&self, el: &Element) -> Option<(crate::picture::Shown, String)> {
         let sh = crate::picture::shown(el)?;
@@ -1324,6 +1442,30 @@ impl<'a> Importer<'a> {
         e.end = Some(end);
         e.meta.seq_close = close;
         Ok(())
+    }
+
+    fn line(&mut self, el: &Element, path: &[usize], run: u64, marks: Marks) {
+        let f = self.fp(&[Some(el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run),
+                tag: hanji_core::place::LINE.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Line, marks);
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
     }
 
     /// An inline `w:ins` / `w:del` whose text the model shows: a length-1
@@ -1646,6 +1788,10 @@ impl<'a> Importer<'a> {
                 _ if crate::drawing::shown(c).is_some() => {
                     self.txbx(c, path, Some(run_id), marks)?;
                 }
+                _ if crate::drawing::shown_paras(c).is_some() => {
+                    self.textbox(c, path, Some(run_id), marks)?;
+                }
+                _ if crate::drawing::is_line(c) => self.line(c, path, run_id, marks),
                 _ if crate::symbol::shown(c).is_some() => {
                     self.sym(c, path, Some(run_id), marks)?;
                 }
@@ -2120,7 +2266,98 @@ fn shown_simple_field(f: &Element) -> bool {
     }) && f.text_of(&["w:t"]).chars().any(|c| !c.is_whitespace())
 }
 
-/// The shown result of a complex field: text between `separate` and `end`.
+fn shown_choice(el: &Element) -> &Element {
+    if el.local() == "AlternateContent" {
+        if let Some(c) = el.elements().find(|e| e.local() == "Choice") {
+            return c;
+        }
+    }
+    el
+}
+
+fn group_members(g: &Element) -> (usize, usize) {
+    let (mut n, mut boxes) = (0, 0);
+    for c in g.elements() {
+        match c.local() {
+            "grpSp" | "group" => {
+                let (m, b) = group_members(c);
+                n += m;
+                boxes += b;
+            }
+            "wsp" | "pic" | "shape" | "rect" | "oval" | "roundrect" | "line" | "graphicFrame"
+            | "cxnSp" => {
+                n += 1;
+                if !c.descendants("w:txbxContent").is_empty() {
+                    boxes += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    (n, boxes)
+}
+
+fn shown_text(el: &Element) -> String {
+    fn go(e: &Element, s: &mut String) {
+        for c in e.elements() {
+            match c.name.as_str() {
+                n if c.local() == "Fallback" && n.starts_with("mc:") => {}
+                "w:t" | "w:delText" => s.push_str(&c.text_of(&[&c.name])),
+                "w:p" => {
+                    s.push('\0');
+                    go(c, s);
+                    s.push('\0');
+                }
+                _ => go(c, s),
+            }
+        }
+    }
+    let mut s = String::new();
+    if el.is("w:t") || el.is("w:delText") {
+        s = el.text_of(&[&el.name]);
+    } else {
+        go(el, &mut s);
+    }
+    s.split('\0')
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn field_parts(els: &[&Element]) -> (String, String) {
+    let (mut instr, mut result) = (String::new(), String::new());
+    let mut depth = 0usize;
+    let mut separated = false;
+    for e in els {
+        e.walk(&mut |x| {
+            if x.is("w:fldChar") {
+                match x.get("w:fldCharType").as_deref() {
+                    Some("begin") => depth += 1,
+                    Some("separate") if depth == 1 => separated = true,
+                    Some("end") => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+            } else if x.is("w:instrText") && depth == 1 && !separated {
+                instr.push_str(&x.text_of(&["w:instrText"]));
+            } else if x.is("w:t") && separated && depth > 0 {
+                result.push_str(&x.text_of(&["w:t"]));
+            }
+        });
+    }
+    (instr, result)
+}
+
+fn field_summary(instr: &str, result: &str) -> String {
+    let (instr, result) = (clip(instr, 30), clip(result, 25));
+    match (instr.is_empty(), result.is_empty()) {
+        (true, true) => "empty field".into(),
+        (false, true) => format!("field {instr} (empty)"),
+        (true, false) => format!("field → {result}"),
+        (false, false) => format!("field {instr} → {result}"),
+    }
+}
+
 pub fn field_result(els: &[&Element]) -> String {
     let mut out = String::new();
     let mut depth = 0;

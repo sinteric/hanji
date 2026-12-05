@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use hanji_core::edit::{edit_in, rewrite_in};
 use hanji_core::{
     Capabilities, Engine, EngineError, ImportOptions, Imported, Part, Remainder, TextModel,
@@ -454,6 +456,108 @@ fn an_object_written_into_an_empty_slot_reads_back_with_its_box_before_export() 
             .contains("<a:off x=\"3857625\" y=\"2409825\"/><a:ext cx=\"1428750\" cy=\"2038350\"/>"),
         "centred exactly"
     );
+}
+
+/// A 4 × 1 PNG.
+const WIDE_PNG: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0xf9, 0x3c, 0x0f,
+    0xcd, 0x00, 0x00, 0x00, 0x0f, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0,
+    0x1f, 0x19, 0x03, 0x00, 0x43, 0xcd, 0x07, 0xf9, 0x5f, 0x10, 0xfc, 0x5c, 0x00, 0x00, 0x00, 0x00,
+    0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+#[test]
+fn a_picture_from_a_host_file_in_an_empty_slot_reads_back_with_its_box_and_crop_before_export() {
+    let files = BTreeMap::from([("logo.png".to_string(), WIDE_PNG.to_vec())]);
+    let model = PptxModel::with_files(&files);
+    let cases = [
+        (
+            import(&deck("korean-deck.pptx")),
+            None,
+            "::body box=\"359 304 3 1\"::\n<picture src=\"logo.png\" alt=\"로고\"/>",
+            "<a:off x=\"4552950\" y=\"3858419\"/><a:ext cx=\"38100\" cy=\"9525\"/>",
+            "media/image2.png",
+        ),
+        (
+            import(&deck(POPULATED)),
+            Some("layout: 7_Custom Layout\n::picture::\n<picture src=\"logo.png\" alt=\"로고\"/>\n"),
+            "::picture box=\"216 162 288 216\"::\n<picture src=\"logo.png\" crop=\"33.3 0 33.3 0\" alt=\"로고\"/>",
+            "<a:srcRect l=\"33333\" r=\"33333\"/>",
+            "media/image3.png",
+        ),
+    ];
+    for (imp, slide, shown, exact, media) in cases {
+        let text = match slide {
+            Some(s) => appended(&imp, s),
+            None => imp.text.replacen(
+                "감사합니다",
+                "감사합니다\n::body::\n<picture src=\"logo.png\" alt=\"로고\"/>",
+                1,
+            ),
+        };
+        let r = rewrite_in(&model, &imp.remainder, &imp.text, &text, CAPS).unwrap();
+        let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+        let out = PptxEngine
+            .export_with_files(&r.text, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let back = import(&out)
+            .text
+            .replacen(&format!("src=\"{media}\""), "src=\"logo.png\"", 1);
+        assert!(
+            back.contains(shown),
+            "{shown:?} not in the export's text\n{back}"
+        );
+        assert!(
+            package::read(&out)
+                .unwrap()
+                .iter()
+                .any(|p| String::from_utf8_lossy(&p.data).contains(exact)),
+            "{exact:?} not written"
+        );
+        assert!(
+            stored.contains(shown),
+            "{shown:?} not in the stored text\n{stored}"
+        );
+        assert_eq!(back, stored, "PutGet on the stored text");
+        let again = PptxEngine
+            .export_with_files(&stored, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(
+            again, out,
+            "the stored text keeps the write's exact box and crop"
+        );
+    }
+
+    let imp = import(&deck("korean-deck.pptx"));
+    let text = imp.text.replacen(
+        "감사합니다",
+        "감사합니다\n::body::\n<picture src=\"logo.png\"/>",
+        1,
+    );
+    let not_an_image = BTreeMap::from([("logo.png".to_string(), b"<svg/>".to_vec())]);
+    for (files, refusal) in [
+        (
+            &not_an_image,
+            "logo.png is not a PNG, JPEG, GIF or BMP image",
+        ),
+        (
+            &BTreeMap::new(),
+            "src=\"logo.png\" is neither an image of this file",
+        ),
+    ] {
+        let model = PptxModel::with_files(files);
+        let r = rewrite_in(&model, &imp.remainder, &imp.text, &text, CAPS).unwrap();
+        let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+        assert!(
+            stored.contains("::body::\n<picture src=\"logo.png\"/>"),
+            "no image, no box: {stored}"
+        );
+        match PptxEngine.export_with_files(&stored, &r.remainder, files) {
+            Err(EngineError::Refused(m)) => assert!(m.contains(refusal), "{m}"),
+            other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
+        }
+    }
 }
 
 #[test]

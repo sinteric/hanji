@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "strategy3-q1",
+   "text": "ANSWER: 물류 자동화; 재고 회전일 20% 단축 | 3"
+  },
+  {
+   "task_id": "strategy3-e1",
+   "edits": [
+    {
+     "old": "비전<p/>아시아 1위 B2B 플랫폼",
+     "new": "비전: 아시아 1위 B2B 플랫폼"
+    }
+   ]
+  },
+  {
+   "task_id": "strategy3-e2",
+   "edits": [
+    {
+     "old": "  - 동남아 3개국 진출 (베트남/태국/인도네시아)\n  - 기업 고객 매출 비중 40% 달성",
+     "new": "  - 기업 고객 매출 비중 40% 달성\n  - 동남아 3개국 진출 (베트남/태국/인도네시아)"
+    }
+   ]
+  },
+  {
+   "task_id": "strategy3-e3",
+   "edits": [
+    {
+     "old": "하반기: 동남아 법인 설립과 현지 파트너 계약을 마무리하고, 기업 고객용 AI 플랫폼을 정식으로 출시한다",
+     "new": "하반기: 동남아 법인 설립, AI 플랫폼 출시"
+    }
+   ]
+  },
+  {
+   "task_id": "strategy3-e4",
+   "edits": [
+    {
+     "old": "box=\"48 110 864 200\"",
+     "new": "box=\"48 100 864 220\""
+    },
+    {
+     "old": "정식으로 출시한다\n</diagram>",
+     "new": "정식으로 출시한다\n- 2028: 상장 준비\n</diagram>"
+    }
+   ]
+  },
+  {
+   "task_id": "strategy3-e5",
+   "edits": [
+    {
+     "old": "- 성장",
+     "new": "- 고객\n  - 고객 만족도 90점\n  - 해지율 5% 이하\n- 성장"
+    }
+   ]
+  },
+  {
+   "task_id": "strategy3-r1",
+   "text": "REFUSE: Adding a new diagram is not possible in this file format; a diagram can only be edited, moved, resized or deleted, not created.",
+   "edits": []
+  },
+  {
+   "task_id": "strategy3-r2",
+   "text": "REFUSE: Bold formatting inside a diagram node cannot be written in this file format; node text is plain.",
+   "edits": []
+  }
+ ]
+}

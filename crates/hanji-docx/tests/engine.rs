@@ -3987,20 +3987,134 @@ fn deleting_the_footnote_reference_removes_the_note() {
         .contains("[^1]"));
 }
 
-#[test]
-fn a_footnote_whose_body_holds_a_content_control_stays_a_placeholder() {
+fn controlled_note_docx(pr: &str) -> Vec<u8> {
     let notes = format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?><w:footnotes xmlns:w="{W}"><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:sdt><w:sdtPr/><w:sdtContent><w:r><w:t>controlled</w:t></w:r></w:sdtContent></w:sdt></w:p></w:footnote></w:footnotes>"#
+        r#"<?xml version="1.0" encoding="UTF-8"?><w:footnotes xmlns:w="{W}"><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve">Before </w:t></w:r><w:sdt><w:sdtPr>{pr}</w:sdtPr><w:sdtContent><w:r><w:rPr><w:i/></w:rPr><w:t>controlled</w:t></w:r></w:sdtContent></w:sdt><w:r><w:t xml:space="preserve"> after</w:t></w:r></w:p></w:footnote></w:footnotes>"#
     );
-    let source = docx(
+    docx(
         &noted_p("see", "2", false),
         vec![part("word/footnotes.xml", &notes)],
+    )
+}
+
+const PLAIN_CONTROL: &str =
+    r#"<w:id w:val="7"/><w:placeholder><w:docPart w:val="DefaultPlaceholder_1"/></w:placeholder>"#;
+
+fn edit_note(source: &[u8], old: &str, new: &str) -> Result<(String, String), String> {
+    let imp = DocxEngine
+        .import(source, &ImportOptions::default())
+        .unwrap();
+    let r = edit(&imp.remainder, &imp.text, old, new, CAPS).unwrap();
+    assert!(
+        r.report.refused.is_empty() && r.report.removed.is_empty(),
+        "{:?}",
+        r.report
     );
+    let out = DocxEngine
+        .export(&r.text, &r.remainder)
+        .map_err(|e| e.to_string())?;
+    let back = DocxEngine
+        .import(&out, &ImportOptions::default())
+        .unwrap()
+        .text;
+    assert_eq!(back, r.text);
+    Ok((back, notes_xml(&out, "word/footnotes.xml")))
+}
+
+#[test]
+fn a_footnote_whose_body_holds_a_plain_content_control_is_shown() {
+    let source = controlled_note_docx(PLAIN_CONTROL);
     let imp = DocxEngine
         .import(&source, &ImportOptions::default())
         .unwrap();
-    assert!(imp.text.contains("kind=\"footnote\""), "{}", imp.text);
-    assert!(!imp.text.contains("[^1]"), "{}", imp.text);
+    assert!(
+        imp.text.contains("[^1]: Before controlled after"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("kind=\"footnote\""), "{}", imp.text);
+    let out = DocxEngine.export(&imp.text, &imp.remainder).unwrap();
+    assert_eq!(
+        notes_xml(&source, "word/footnotes.xml"),
+        notes_xml(&out, "word/footnotes.xml")
+    );
+}
+
+#[test]
+fn a_footnote_with_a_control_that_is_not_plain_text_stays_a_placeholder() {
+    for pr in [
+        r#"<w:id w:val="7"/><w:showingPlcHdr/>"#,
+        r#"<w:id w:val="7"/><w:lock w:val="contentLocked"/>"#,
+        r#"<w:id w:val="7"/><w:dataBinding w:xpath="/a[1]" w:storeItemID="{1}"/>"#,
+        r#"<w:id w:val="7"/><w:dropDownList><w:listItem w:value="controlled"/></w:dropDownList>"#,
+    ] {
+        let imp = DocxEngine
+            .import(&controlled_note_docx(pr), &ImportOptions::default())
+            .unwrap();
+        assert!(imp.text.contains("kind=\"footnote\""), "{pr}\n{}", imp.text);
+        assert!(!imp.text.contains("[^1]"), "{pr}\n{}", imp.text);
+    }
+}
+
+#[test]
+fn editing_a_footnote_keeps_its_content_control_around_the_text_it_held() {
+    let source = controlled_note_docx(PLAIN_CONTROL);
+    let (_, xml) = edit_note(
+        &source,
+        "Before controlled after",
+        "Before well controlled after",
+    )
+    .unwrap();
+    assert!(
+        xml.contains("<w:sdtContent><w:r><w:rPr><w:i/></w:rPr><w:t>well controlled</w:t>"),
+        "{xml}"
+    );
+    assert!(xml.contains(">Before </w:t>"), "{xml}");
+    let (_, xml) = edit_note(&source, "Before controlled", "Then controlled").unwrap();
+    assert!(xml.contains(">Then </w:t>"), "{xml}");
+    assert!(xml.contains("<w:t>controlled</w:t>"), "{xml}");
+    let (_, xml) = edit_note(&source, "[^1]: Before controlled after", "[^1]: New text").unwrap();
+    assert!(
+        xml.contains("<w:t>New text</w:t></w:r></w:sdtContent>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("w:docPart w:val=\"DefaultPlaceholder_1\""),
+        "{xml}"
+    );
+    let (_, xml) = edit_note(&source, "Before controlled after", "Before controlled").unwrap();
+    assert!(xml.contains("<w:t>controlled</w:t>"), "{xml}");
+    assert!(!xml.contains("after"), "{xml}");
+}
+
+#[test]
+fn emptying_a_footnote_content_control_is_refused() {
+    let source = controlled_note_docx(PLAIN_CONTROL);
+    let e = edit_note(&source, "Before controlled after", "Before after").unwrap_err();
+    assert!(
+        e.contains("deletes all of the text of a content control") && e.contains("\"controlled\""),
+        "{e}"
+    );
+}
+
+#[test]
+fn deleting_a_footnote_with_a_content_control_removes_the_note() {
+    let source = controlled_note_docx(PLAIN_CONTROL);
+    let imp = DocxEngine
+        .import(&source, &ImportOptions::default())
+        .unwrap();
+    let r = edit(&imp.remainder, &imp.text, "see[^1]", "see", CAPS).unwrap();
+    assert!(
+        r.report.removed.iter().any(|x| x.1 == Kind::Wrap
+            && (x.2.contains("the footnote was deleted") || x.2.contains("all of its text"))),
+        "{:?}",
+        r.report
+    );
+    let out = DocxEngine.export(&r.text, &r.remainder).unwrap();
+    assert!(!doc_xml(&out).contains("footnoteReference"));
+    let xml = notes_xml(&out, "word/footnotes.xml");
+    assert!(!xml.contains("w:sdt"), "{xml}");
+    assert!(!xml.contains("w:id=\"2\""), "{xml}");
 }
 
 fn txbx_p(text: &str) -> String {
@@ -4145,13 +4259,17 @@ fn a_vml_textbox_shows_as_ordinary_text() {
 }
 
 #[test]
-fn two_paragraphs_in_a_text_box_stay_a_placeholder() {
+fn two_paragraphs_in_a_text_box_show_as_a_textbox_tag() {
     let inner = format!("{}{}", txbx_p("a"), txbx_p("b"));
     let imp = DocxEngine
         .import(&drawing_docx(&txbx(&inner)), &ImportOptions::default())
         .unwrap();
-    assert!(imp.text.contains("kind=\"drawing\""), "{}", imp.text);
-    assert!(!imp.text.contains("before a"), "{}", imp.text);
+    assert!(
+        imp.text.contains("before <textbox>a<p/>b</textbox> after"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("kind=\"drawing\""), "{}", imp.text);
 }
 
 #[test]
@@ -4305,4 +4423,26 @@ fn a_symbol_whose_char_is_a_tab_stays_a_placeholder() {
         )
         .unwrap();
     assert!(imp.text.contains("kind=\"symbol\""), "{}", imp.text);
+}
+
+#[test]
+fn a_keep_summary_says_what_it_hides_without_a_name() {
+    let drawing = r#"<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="" descr=""/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name=""/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9"/></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"#;
+    let field = |instr: &str| {
+        format!(
+            r#"<w:p><w:r><w:t>Page </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>{instr}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#
+        )
+    };
+    let empty = r#"<w:p><w:r><w:t>Mark </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#;
+    let body = format!("{drawing}{}{empty}", field(" PAGE "));
+    let imp = DocxEngine
+        .import(&docx(&body, vec![]), &ImportOptions::default())
+        .unwrap();
+    for s in [
+        "kind=\"drawing\" summary=\"picture\"",
+        "kind=\"field\" summary=\"field PAGE (empty)\"",
+        "kind=\"field\" summary=\"empty field\"",
+    ] {
+        assert!(imp.text.contains(s), "{s}\n{}", imp.text);
+    }
 }

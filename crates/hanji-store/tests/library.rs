@@ -935,6 +935,37 @@ fn a_field_replaced_by_text_is_reported_by_its_name() {
 }
 
 #[test]
+fn overlaid_characters_replaced_by_text_are_reported() {
+    let mut ws = ws();
+    let o = open(&mut ws, "crates/hanji-hwpx/corpus/mel-001.hwpx");
+    let c = ws
+        .edit(
+            &o.doc_id,
+            1,
+            &one(
+                "\u{F02BA}\u{F02C3} 일한만큼",
+                "열번째 항목입니다만 일한만큼",
+            ),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(c.removed.is_empty(), "{c:?}");
+    assert_eq!(c.replaced.len(), 1, "{c:?}");
+    assert_eq!(c.replaced[0].kind, "compose");
+    assert!(c.replaced[0].reason.contains("plain text"), "{c:?}");
+    let (_, bytes) = ws
+        .export_bytes(&o.doc_id, None, &ACK)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let back = hanji_core::Engine::import(
+        &hanji_hwpx::HwpxEngine,
+        &bytes,
+        &hanji_core::ImportOptions::default(),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(back.text.contains("열번째 항목입니다만 일한만큼"));
+    assert!(back.text.contains("\u{F02BA}\u{F02C4} "));
+}
+
+#[test]
 fn a_spreadsheet_read_written_back_with_its_data_blocks_is_refused_with_the_reason() {
     let mut ws = ws();
     let o = open(&mut ws, "crates/hanji-xlsx/corpus/korean-sales.xlsx");
@@ -998,4 +1029,24 @@ fn an_edited_tracked_move_is_reported_as_an_insertion_and_a_deletion() {
     )
     .unwrap();
     assert!(!doc.contains("w:move"), "{doc}");
+}
+
+#[test]
+fn a_docx_text_box_edited_to_one_paragraph_is_canonicalized() {
+    let mut ws = ws();
+    let o = open(
+        &mut ws,
+        "prototype/remainder/corpus/WordWithAttachments.docx",
+    );
+    let (rev, before) = text(&ws, &o.doc_id);
+    let body = "<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>";
+    assert!(before.contains(body), "{before}");
+    let c = ws
+        .edit(&o.doc_id, rev, &one(body, "<textbox>Словарь</textbox>"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(c.canonicalized);
+    let (_, after) = text(&ws, &o.doc_id);
+    assert!(after.contains("\n**Словарь[Hyperlink"), "{after}");
+    assert!(!after.contains("<textbox>"), "{after}");
+    putget(&mut ws, &o.doc_id, "WordWithAttachments.docx");
 }

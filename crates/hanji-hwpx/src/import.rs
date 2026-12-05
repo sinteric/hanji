@@ -60,7 +60,8 @@ pub struct Stats {
 ///   that text with a `Wrap`; `<br/>` joins paragraphs. A
 ///   footnote or endnote whose body is ordinary text in one paragraph is
 ///   `[^label]` / `[^label]: body` with a `Wrap`. An `hp:autoNum` whose
-///   format is `DIGIT` is `prefix + num + suffix` with a `Wrap`.
+///   format is `DIGIT` is `prefix + num + suffix` with a `Wrap`. An
+///   `hp:compose` (글자 겹치기) is its `composeText` with a `Wrap`.
 /// - A paragraph holding pipe tables, alone or with one run of other
 ///   content (text before the tables, or after): one table block per
 ///   table, and a paragraph block for the other content when it is there;
@@ -287,14 +288,9 @@ impl<'a> Importer<'a> {
     fn summary(&self, el: &Element) -> String {
         let text = |e: &Element, n: usize| clip(&e.text_of(&["hp:t"]), n);
         let described = |e: &Element| {
-            let mut found = None;
-            e.walk(&mut |x| {
-                if found.is_none() && x.is("hp:shapeComment") {
-                    found =
-                        Some(clip(&x.text_of(&["hp:shapeComment"]), 40)).filter(|s| !s.is_empty());
-                }
-            });
-            found
+            e.child("hp:shapeComment")
+                .map(|c| clip(&c.text_of(&["hp:shapeComment"]), 40))
+                .filter(|s| !s.is_empty())
         };
         let s = match el.local() {
             "tbl" => {
@@ -304,7 +300,33 @@ impl<'a> Importer<'a> {
                 );
                 format!("table {r}×{c}: {}", text(el, 40))
             }
-            "pic" => described(el).unwrap_or_else(|| "picture".into()),
+            "pic" => {
+                let image = el
+                    .child("hc:img")
+                    .and_then(|i| i.get("binaryItemIDRef"))
+                    .is_some_and(|r| !r.trim().is_empty());
+                match (described(el), image) {
+                    (Some(d), true) => d,
+                    (None, true) => "picture".into(),
+                    (d, false) => {
+                        let pt = |k: &str| {
+                            let v = el.child("hp:sz").and_then(|z| z.get(k)).unwrap_or_default();
+                            let v = v.trim().parse::<f64>().unwrap_or(0.0) / 100.0;
+                            format!("{:.1}", v).trim_end_matches(".0").to_string()
+                        };
+                        let what =
+                            format!("picture with no image, {}×{}pt", pt("width"), pt("height"));
+                        match d {
+                            Some(d) => format!("{what}: {d}"),
+                            None => what,
+                        }
+                    }
+                }
+            }
+            "btn" | "radioBtn" => match el.get("caption").filter(|c| !c.trim().is_empty()) {
+                Some(c) => format!("{}: {}", el.local(), clip(&c, 40)),
+                None => el.local().into(),
+            },
             "equation" => format!("equation: {}", clip(&el.text_of(&["hp:script"]), 40)),
             "ctrl" => match ctrl_kind(el) {
                 Some(k) if k.is("hp:footNote") => format!("footnote: {}", text(k, 40)),
@@ -329,10 +351,17 @@ impl<'a> Importer<'a> {
             }
             local => {
                 let t = described(el).unwrap_or_else(|| text(el, 40));
-                if t.is_empty() {
-                    local.to_string()
+                let mut pictures = false;
+                el.walk(&mut |x| pictures |= x.is("hp:pic") && !std::ptr::eq(x, el));
+                let what = if pictures {
+                    format!("{local} with a picture")
                 } else {
-                    format!("{local}: {t}")
+                    local.to_string()
+                };
+                if t.is_empty() {
+                    what
+                } else {
+                    format!("{what}: {t}")
                 }
             }
         };
@@ -961,6 +990,9 @@ impl<'a> Importer<'a> {
                 self.note(c, path, run_id, marks);
             } else if shown_auto_num(c).is_some() {
                 self.auto_num(c, path, run_id, marks);
+            } else if let Some(body) = crate::compose::shown(c) {
+                let fp_el = crate::compose::fingerprint(c);
+                self.char_wrap(c, &fp_el, crate::compose::TAG, &body, path, run_id, marks);
             } else if c.is("hp:equation") {
                 self.equation(c, path, run_id, marks);
             } else if let Some((sh, src)) = self.shown_picture(c) {
@@ -1010,7 +1042,23 @@ impl<'a> Importer<'a> {
             return;
         };
         let fp_el = fingerprint_auto_num(e);
-        let f = self.fp(&[Some(&fp_el)]);
+        self.char_wrap(e, &fp_el, "hp:autoNum", &body, path, run_id, marks);
+    }
+
+    /// A control shown as the characters `body`: a wrap over them, holding
+    /// the original element, fingerprinted as `fp_el` (DESIGN.md §5.1).
+    #[allow(clippy::too_many_arguments)]
+    fn char_wrap(
+        &mut self,
+        e: &Element,
+        fp_el: &Element,
+        tag: &str,
+        body: &str,
+        path: &[usize],
+        run_id: u64,
+        marks: Marks,
+    ) {
+        let f = self.fp(&[Some(fp_el)]);
         let at = self.buf.len();
         let idx = self.entry(
             Kind::Wrap,
@@ -1021,7 +1069,7 @@ impl<'a> Importer<'a> {
             None,
             Meta {
                 run: Some(run_id),
-                tag: "hp:autoNum".into(),
+                tag: tag.into(),
                 ..Default::default()
             },
         );

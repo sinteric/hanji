@@ -116,6 +116,19 @@ pub(crate) fn sources(parts: &[Part]) -> BTreeMap<String, Source> {
     chart_parts::sources(parts, DOC_PART)
 }
 
+pub(crate) fn labels(parts: &[Part]) -> BTreeMap<String, String> {
+    opc::rels_of(parts, DOC_PART)
+        .into_iter()
+        .filter(|r| !r.external && r.short_type() == "chart")
+        .filter_map(|r| {
+            let part = opc::resolve_target(DOC_PART, &r.target);
+            let data = &parts.iter().find(|p| p.name == part)?.data;
+            let doc = xml::parse(data).ok()?;
+            Some((r.id, hanji_package::chart::label(&doc.root)))
+        })
+        .collect()
+}
+
 pub(crate) fn atom_of(src: &Source, sh: &Shown) -> DocChart {
     DocChart {
         size: Some((tenths(sh.cx), tenths(sh.cy))),

@@ -9,7 +9,9 @@ mod review;
 use std::collections::BTreeMap;
 
 use hanji_core::edit::{edit_in, rewrite_in};
-use hanji_core::{Capabilities, DocumentModel, Engine, ImportOptions, Part, Remainder};
+use hanji_core::{
+    Capabilities, DocumentModel, Engine, EngineError, ImportOptions, Part, Remainder,
+};
 use hanji_docx::{DocxEngine, ExportOptions, History, Reviewer};
 use hanji_package::package;
 use hanji_testkit::png;
@@ -644,5 +646,61 @@ fn an_object_that_is_not_only_a_picture_stays_a_placeholder() {
         assert!(!text.contains("image4.emf"), "{what}");
         let out = DocxEngine.export(&text, &rem).unwrap();
         assert_eq!(open(&out).0, text, "{what}");
+    }
+}
+
+#[test]
+fn a_new_picture_from_a_host_file_shows_its_size_before_export() {
+    let (text, rem) = open(&corpus("korean-report.docx"));
+    for (image, size) in [
+        (png(400, 100), "{width=300pt height=75pt}"),
+        (png(2000, 1000), "{width=481.9pt height=241pt}"),
+    ] {
+        let files = BTreeMap::from([("로고.png".to_string(), image)]);
+        let new = text.replacen("4분기에는", "![로고](로고.png) 4분기에는", 1);
+        let mut r = rewrite_in(&DocumentModel, &rem, &text, &new, CAPS).unwrap();
+        DocxEngine::complete_with_files(&mut r.new, &mut r.remainder, &files);
+        let stored = DocxEngine::text_of(r.new.clone(), &r.remainder, None);
+        let shown = format!("![로고](로고.png){size} 4분기에는");
+        let out = DocxEngine
+            .export_with_files(&new, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let (back, _) = open(&out);
+        let back = back.replacen("](media/image2.png)", "](로고.png)", 1);
+        assert!(
+            back.contains(&shown),
+            "{shown} not in the export's text\n{back}"
+        );
+        assert!(
+            stored.contains(&shown),
+            "{shown} not in the stored text\n{stored}"
+        );
+        assert_eq!(back, stored, "PutGet on the stored text");
+        let again = DocxEngine
+            .export_with_files(&stored, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(again, out, "the stored size is the size the write gave");
+    }
+
+    let new = text.replacen("4분기에는", "![로고](로고.png) 4분기에는", 1);
+    let not_an_image = BTreeMap::from([("로고.png".to_string(), b"<svg/>".to_vec())]);
+    for (files, refusal) in [
+        (
+            &not_an_image,
+            "로고.png is not a PNG, JPEG, GIF or BMP image",
+        ),
+        (&BTreeMap::new(), "neither one of this file's"),
+    ] {
+        let mut r = rewrite_in(&DocumentModel, &rem, &text, &new, CAPS).unwrap();
+        DocxEngine::complete_with_files(&mut r.new, &mut r.remainder, files);
+        let stored = DocxEngine::text_of(r.new.clone(), &r.remainder, None);
+        assert!(
+            stored.contains("![로고](로고.png) 4분기에는"),
+            "no image, no size: {stored}"
+        );
+        match DocxEngine.export_with_files(&stored, &r.remainder, files) {
+            Err(EngineError::Refused(m)) => assert!(m.contains(refusal), "{m}"),
+            other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
+        }
     }
 }
