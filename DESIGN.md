@@ -580,6 +580,29 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   file); no image is renamed. Stays a placeholder: a linked image, a
   picture with no image or not a PNG, JPEG, GIF or BMP part, and one inside
   a text box or group.
+
+  An embedded object's preview picture is a picture too (the owner,
+  2026-12-05; no new syntax, no fluency round). §8 removes a docx
+  `w:object`'s `o:OLEObject` on import and leaves its preview: an optional
+  `v:shapetype` and a `v:shape` whose only child is a `v:imagedata r:id`
+  of an image in the package. That is
+  `![](media/image3.emf){width=355.5pt height=124.5pt}`, its size the
+  shape style's width and height as Word displays them, its alt text
+  `v:shape alt` (Word reads it there and writes it there on save;
+  `o:title` is the image's title and stays). It is edited as any picture,
+  into its own XML only: a new size rewrites the style's width and height
+  and keeps every other declaration and `w:dxaOrig` / `w:dyaOrig`, the
+  object's original size, as Word does when it resizes an object; a new
+  image points `v:imagedata r:id` at it; the ratio is locked by an
+  `o:lock aspectratio` in the object, else by Word's picture frame type
+  `#_x0000_t75`, as Word locks an object's ratio. A new picture is still a
+  DrawingML one: hanji never writes a `w:object`. An object with anything
+  else (the OLE object itself, in a raw import; extra VML, a fill, a linked
+  image, no image, a size not in the style) stays `<keep kind="object"/>`.
+  Word for Mac 16 checked it on 2026-12-05: an export with a resized
+  object picture and new alt text opened with no repair prompt at the new
+  size with that alt text, and Word, resizing an object itself, rewrote
+  the style and kept `w:dxaOrig` / `w:dyaOrig`.
 - **Comment:** `<comment>…</comment>` is a DOCX comment body's text, raw up
   to `</comment>` on the same line (an empty one is `<comment/>`). The
   highlighted range is ordinary text; the tag sits at the balloon. hwpx and

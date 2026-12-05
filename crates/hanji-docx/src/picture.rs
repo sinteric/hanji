@@ -3,8 +3,11 @@
 //! `![alt](src){width=… height=…}` where it is anchored. Its XML stays in
 //! a wrap; a changed image, size or alternative text is written into its
 //! own XML only (`a:blip r:embed`; `wp:extent` and `a:ext`; `wp:docPr
-//! descr`), as Word does. A new picture is inline, as Word inserts one at
-//! the cursor.
+//! descr`), as Word does. An embedded object's preview picture (a
+//! `w:object` left with one VML picture once §8 removed the object) is the
+//! same form, written into `v:imagedata r:id`, the `v:shape` style's width
+//! and height, and `v:shape alt`. A new picture is inline, as Word inserts
+//! one at the cursor.
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -30,6 +33,8 @@ const R_NS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relati
 const SVG_EXT: &str = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}";
 /// EMU per tenth of a point.
 const EMU_PER_TENTH: i64 = 1270;
+const EMU_PER_PT: f64 = 12700.0;
+const PICTURE_FRAME: &str = "#_x0000_t75";
 /// Word's default left and right cell margins, in twips.
 const CELL_MARGIN: i64 = 108;
 
@@ -102,9 +107,14 @@ fn pic_of(frame: &Element) -> Option<&Element> {
 /// A `w:drawing` the text shows as a picture: one picture of the package
 /// (`a:blip r:embed`, not a linked image), with its size.
 pub(crate) fn shown(drawing: &Element) -> Option<Shown> {
-    if drawing.local() != "drawing" {
-        return None;
+    match drawing.local() {
+        "drawing" => drawing_shown(drawing),
+        "object" => object_shown(drawing),
+        _ => None,
     }
+}
+
+fn drawing_shown(drawing: &Element) -> Option<Shown> {
     let f = frame(drawing)?;
     let pic = pic_of(f)?;
     let blip = by_local(by_local(pic, "blipFill")?, "blip")?;
@@ -134,9 +144,134 @@ pub(crate) fn shown(drawing: &Element) -> Option<Shown> {
     })
 }
 
+fn object_shape(object: &Element) -> Option<&Element> {
+    let mut shape = None;
+    let mut shapetype = false;
+    for n in &object.children {
+        match n {
+            Node::El(e) if e.local() == "shapetype" && !shapetype && shape.is_none() => {
+                shapetype = true
+            }
+            Node::El(e) if e.local() == "shape" && shape.is_none() => shape = Some(e),
+            n if xml::is_blank(n) => {}
+            _ => return None,
+        }
+    }
+    let shape = shape?;
+    let mut kids = shape.children.iter().filter(|n| !xml::is_blank(n));
+    match (kids.next(), kids.next()) {
+        (Some(Node::El(d)), None) if d.local() == "imagedata" => Some(shape),
+        _ => None,
+    }
+}
+
+fn css_points(v: &str) -> Option<f64> {
+    let v = v.trim();
+    let split = v
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(v.len());
+    let n = v[..split].parse::<f64>().ok()?;
+    let per = match v[split..].trim() {
+        "pt" => 1.0,
+        "in" => 72.0,
+        "cm" => 72.0 / 2.54,
+        "mm" => 72.0 / 25.4,
+        "pc" => 12.0,
+        "px" | "" => 0.75,
+        _ => return None,
+    };
+    Some(n * per).filter(|p| *p > 0.0)
+}
+
+fn style_decls(style: &str) -> impl Iterator<Item = (&str, &str)> {
+    style.split(';').filter_map(|d| {
+        let (k, v) = d.split_once(':')?;
+        Some((k.trim(), v.trim()))
+    })
+}
+
+fn style_size(style: &str) -> Option<(i64, i64)> {
+    let get = |name: &str| {
+        style_decls(style)
+            .filter(|(k, _)| k.eq_ignore_ascii_case(name))
+            .last()
+            .and_then(|(_, v)| css_points(v))
+            .map(|p| (p * EMU_PER_PT).round() as i64)
+            .filter(|e| *e > 0)
+    };
+    Some((get("width")?, get("height")?))
+}
+
+fn with_style_size(style: &str, size: Option<(&str, &str)>) -> String {
+    let mut out: Vec<String> = vec![];
+    let mut placed = (false, false);
+    for d in style.split(';') {
+        let key = d
+            .split_once(':')
+            .map(|(k, _)| k.trim().to_ascii_lowercase());
+        match (key.as_deref(), size) {
+            (Some("width"), Some((w, _))) if !placed.0 => {
+                placed.0 = true;
+                out.push(format!("width:{w}"));
+            }
+            (Some("height"), Some((_, h))) if !placed.1 => {
+                placed.1 = true;
+                out.push(format!("height:{h}"));
+            }
+            (Some("width" | "height"), _) => {}
+            _ if d.trim().is_empty() => {}
+            _ => out.push(d.to_string()),
+        }
+    }
+    if let Some((w, h)) = size {
+        if !placed.0 {
+            out.push(format!("width:{w}"));
+        }
+        if !placed.1 {
+            out.push(format!("height:{h}"));
+        }
+    }
+    out.join(";")
+}
+
+fn object_shown(object: &Element) -> Option<Shown> {
+    let shape = object_shape(object)?;
+    let data = by_local(shape, "imagedata")?;
+    let rid = attr_local(data, "id").filter(|r| !r.is_empty())?;
+    if attr_local(data, "href").is_some() || data.get("src").is_some() {
+        return None;
+    }
+    let (cx, cy) = style_size(&shape.get("style")?)?;
+    Some(Shown {
+        rid,
+        cx,
+        cy,
+        alt: shape.get("alt").unwrap_or_default(),
+    })
+}
+
+fn object_locked(object: &Element) -> bool {
+    let mut lock = None;
+    object.walk(&mut |e| {
+        if e.local() == "lock" {
+            if let Some(v) = e.get("aspectratio") {
+                lock = Some(matches!(v.as_str(), "t" | "true"));
+            }
+        }
+    });
+    if let Some(on) = lock {
+        return on;
+    }
+    let has_type = object.elements().any(|e| e.local() == "shapetype");
+    !has_type && object_shape(object).and_then(|s| s.get("type")).as_deref() == Some(PICTURE_FRAME)
+}
+
 /// Whether Word keeps the picture's aspect ratio (`noChangeAspect`, on its
 /// frame or the picture itself).
 fn locked(drawing: &Element) -> bool {
+    if drawing.local() == "object" {
+        return object_locked(drawing);
+    }
     let mut on = false;
     drawing.walk(&mut |e| {
         if matches!(e.local(), "graphicFrameLocks" | "picLocks")
@@ -152,6 +287,22 @@ fn locked(drawing: &Element) -> bool {
 /// picture's placement and look, not its image, size or alt text.
 pub(crate) fn fingerprint_el(drawing: &Element) -> Element {
     let mut x = drawing.clone();
+    if x.local() == "object" {
+        x.walk_mut(&mut |e| match e.local() {
+            "shape" => {
+                e.remove_attr("alt");
+                if let Some(style) = e.get("style") {
+                    e.set("style", &with_style_size(&style, None));
+                }
+            }
+            "imagedata" => {
+                e.attrs
+                    .retain(|(k, _)| !(k.contains(':') && xml::local_name(k) == "id"));
+            }
+            _ => {}
+        });
+        return x;
+    }
     x.walk_mut(&mut |e| match e.local() {
         "extent" | "ext" if e.attr("cx").is_some() => {
             e.remove_attr("cx");
@@ -510,6 +661,20 @@ impl<'a> Plan<'a> {
                 ));
             }
         }
+        if el.local() == "object" {
+            let rid = if new_src {
+                Some(self.rid_of(&pic.src)?.to_string())
+            } else {
+                None
+            };
+            write_object(
+                &mut el,
+                resize.then_some(want),
+                realt.then_some(pic.alt.as_str()),
+                rid.as_deref(),
+            )?;
+            return Ok(el.to_xml());
+        }
         let f = frame_mut(&mut el).ok_or_else(|| "a picture's drawing has no frame".to_string())?;
         if resize {
             let (cx, cy) = (want.0 * EMU_PER_TENTH, want.1 * EMU_PER_TENTH);
@@ -782,18 +947,54 @@ fn is_override(ct: &str) -> bool {
 /// `descr`, a line break written `&#10;` so it survives attribute
 /// normalisation.
 fn set_alt(e: &mut Element, alt: &str) {
-    if alt.is_empty() {
-        e.remove_attr("descr");
+    set_text_attr(e, "descr", alt);
+}
+
+fn set_text_attr(e: &mut Element, name: &str, text: &str) {
+    if text.is_empty() {
+        e.remove_attr(name);
         return;
     }
-    let raw = xml::escape_attr(alt)
+    let raw = xml::escape_attr(text)
         .replace('\n', "&#10;")
         .replace('\r', "&#13;")
         .replace('\t', "&#9;");
-    match e.attrs.iter_mut().find(|a| a.0 == "descr") {
+    match e.attrs.iter_mut().find(|a| a.0 == name) {
         Some(a) => a.1 = raw,
-        None => e.attrs.push(("descr".into(), raw)),
+        None => e.attrs.push((name.into(), raw)),
     }
+}
+
+fn write_object(
+    object: &mut Element,
+    size: Option<(i64, i64)>,
+    alt: Option<&str>,
+    rid: Option<&str>,
+) -> Result<(), String> {
+    let shape = object
+        .elements_mut()
+        .find(|e| e.local() == "shape")
+        .ok_or_else(|| "an object's preview no longer holds a picture".to_string())?;
+    if let Some((w, h)) = size {
+        let style = shape.get("style").unwrap_or_default();
+        let (w, h) = (Picture::length_text(w), Picture::length_text(h));
+        shape.set("style", &with_style_size(&style, Some((&w, &h))));
+    }
+    if let Some(alt) = alt {
+        set_text_attr(shape, "alt", alt);
+    }
+    if let Some(rid) = rid {
+        let data = by_local_mut(shape, "imagedata")
+            .ok_or_else(|| "an object's preview has no image".to_string())?;
+        if let Some(k) = data
+            .attrs
+            .iter()
+            .position(|(k, _)| k.contains(':') && xml::local_name(k) == "id")
+        {
+            data.attrs[k].1 = xml::escape_attr(rid);
+        }
+    }
+    Ok(())
 }
 
 /// An SVG image whose fallback was replaced is dropped with it.

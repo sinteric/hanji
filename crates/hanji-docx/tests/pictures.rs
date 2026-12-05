@@ -4,11 +4,13 @@
 //! lock kept, a new picture inline at its image's own size, and an image
 //! no picture uses dropped, as Word does.
 
+mod review;
+
 use std::collections::BTreeMap;
 
 use hanji_core::edit::{edit_in, rewrite_in};
 use hanji_core::{Capabilities, DocumentModel, Engine, ImportOptions, Part, Remainder};
-use hanji_docx::DocxEngine;
+use hanji_docx::{DocxEngine, ExportOptions, History, Reviewer};
 use hanji_package::package;
 use hanji_testkit::png;
 
@@ -340,5 +342,307 @@ fn pictures_in_other_corpus_files_round_trip() {
             norm(&before),
             "{name}"
         );
+    }
+}
+
+const OBJ: &str = "![](media/image4.emf){width=355.5pt height=124.5pt}";
+
+fn objects(doc: &str) -> Vec<&str> {
+    let mut out = vec![];
+    let mut rest = doc;
+    while let Some(a) = rest.find("<w:object ") {
+        let b = a + rest[a..].find("</w:object>").unwrap() + 11;
+        out.push(&rest[a..b]);
+        rest = &rest[b..];
+    }
+    out
+}
+
+fn without_ole(object: &str) -> String {
+    let a = object.find("<o:OLEObject ").unwrap();
+    let tail = &object[a..];
+    let end = match (tail.find("/>"), tail.find('>')) {
+        (Some(s), Some(g)) if s + 1 == g => s + 2,
+        _ => tail.find("</o:OLEObject>").unwrap() + 14,
+    };
+    format!("{}{}", &object[..a], &tail[end..])
+}
+
+fn with_document(pkg: &[u8], edit: impl Fn(&str) -> String) -> Vec<u8> {
+    let mut parts = package::read(pkg).unwrap();
+    for p in &mut parts {
+        if p.name == "word/document.xml" {
+            p.data = edit(&String::from_utf8(p.data.clone()).unwrap()).into_bytes();
+        }
+    }
+    package::write(&parts).unwrap()
+}
+
+#[test]
+fn an_embedded_objects_preview_is_a_picture() {
+    let (text, _) = open(&corpus("WordWithAttachments.docx"));
+    assert!(!text.contains("kind=\"object\""), "{text}");
+    for pic in [
+        "**![](media/image1.wmf){width=54pt height=38.3pt}**",
+        "![](media/image2.emf){width=468pt height=41.3pt}",
+        "![](media/image3.emf){width=86.3pt height=55.5pt}",
+        OBJ,
+        "![](media/image5.emf){width=156pt height=44.3pt}",
+    ] {
+        assert!(text.contains(&format!("\n{pic}\n")), "{pic}\n{text}");
+    }
+    let (text, _) = open(&corpus("testWORD_2006ml.docx"));
+    assert!(!text.contains("kind=\"object\""), "{text}");
+    assert!(text.contains("shape![](media/image1.emf){width=87pt height=41.1pt}"));
+    assert!(text.contains("\n![](media/image3.emf){width=74.1pt height=48.9pt}\n"));
+    assert!(text.contains("\n![](media/image4.emf){width=74.1pt height=48.9pt}\n"));
+}
+
+#[test]
+fn an_object_picture_left_as_shown_keeps_its_xml() {
+    let pkg = corpus("WordWithAttachments.docx");
+    let (text, rem) = open(&pkg);
+    let out = DocxEngine.export(&text, &rem).unwrap();
+    assert_eq!(open(&out).0, text);
+    let after = document(&package::read(&out).unwrap());
+    let before = document(&package::read(&pkg).unwrap());
+    let norm = |x: &str| hanji_package::xml::fragment(x).to_xml();
+    let want: Vec<String> = objects(&before)
+        .into_iter()
+        .map(|o| norm(&without_ole(o)))
+        .collect();
+    let got: Vec<String> = objects(&after).into_iter().map(norm).collect();
+    assert_eq!(got, want);
+    let (_, parts) = replace(&text, &rem, OBJ, &format!("{OBJ} ")).unwrap();
+    assert_eq!(objects(&document(&parts)), objects(&after));
+}
+
+#[test]
+fn a_resized_object_picture_writes_its_shape_style_and_keeps_the_original_size() {
+    let (text, rem) = open(&corpus("WordWithAttachments.docx"));
+    let (back, parts) = replace(
+        &text,
+        &rem,
+        "{width=355.5pt height=124.5pt}",
+        "{width=177.8pt height=62.3pt}",
+    )
+    .unwrap();
+    assert!(back.contains("](media/image4.emf){width=177.8pt height=62.3pt}"));
+    let d = document(&parts);
+    let x = objects(&d)[3];
+    assert!(x.contains("w:dxaOrig=\"7110\" w:dyaOrig=\"2488\""), "{x}");
+    assert!(
+        x.contains("type=\"#_x0000_t75\" style=\"width:177.8pt;height:62.3pt\" o:ole=\"\""),
+        "{x}"
+    );
+    let e = replace(
+        &text,
+        &rem,
+        "{width=355.5pt height=124.5pt}",
+        "{width=100pt height=100pt}",
+    )
+    .unwrap_err();
+    assert!(e.contains("keeps its aspect ratio, as Word does"), "{e}");
+    assert!(e.contains("{width=100pt height=35pt}"), "{e}");
+}
+
+#[test]
+fn a_resize_keeps_the_other_style_declarations() {
+    let pkg = with_document(&corpus("WordWithAttachments.docx"), |d| {
+        d.replacen(
+            "style=\"width:355.5pt;height:124.5pt\"",
+            "style=\"position:absolute; HEIGHT:124.5pt;margin-left:9pt;width:4.9375in\"",
+            1,
+        )
+    });
+    let (text, rem) = open(&pkg);
+    assert!(text.contains(OBJ), "{text}");
+    let (_, parts) = replace(
+        &text,
+        &rem,
+        "{width=355.5pt height=124.5pt}",
+        "{width=711pt height=249pt}",
+    )
+    .unwrap();
+    let d = document(&parts);
+    assert!(
+        d.contains("style=\"position:absolute;height:249pt;margin-left:9pt;width:711pt\""),
+        "{d}"
+    );
+}
+
+#[test]
+fn an_object_pictures_alt_text_is_its_shapes_alt() {
+    let (text, rem) = open(&corpus("WordWithAttachments.docx"));
+    let titled = OBJ.replacen("![]", "![매출 표 \"2026\"]", 1);
+    let (back, parts) = replace(&text, &rem, OBJ, &titled).unwrap();
+    assert!(back.contains(&titled));
+    let d = document(&parts);
+    let x = objects(&d)[3];
+    assert!(x.contains("alt=\"매출 표 &quot;2026&quot;\""), "{x}");
+    assert!(
+        x.contains("<v:imagedata r:id=\"rId18\" o:title=\"\"/>"),
+        "{x}"
+    );
+    let (text2, rem2) = open(&package::write(&parts).unwrap());
+    let (back, parts) = replace(&text2, &rem2, &titled, OBJ).unwrap();
+    assert!(back.contains(OBJ));
+    assert!(!objects(&document(&parts))[3].contains("alt="));
+}
+
+#[test]
+fn an_object_picture_takes_another_of_the_files_images_and_drops_the_unused_one() {
+    let (text, rem) = open(&corpus("WordWithAttachments.docx"));
+    let (back, parts) = replace(&text, &rem, "](media/image4.emf)", "](media/image5.emf)").unwrap();
+    assert!(back.contains("![](media/image5.emf){width=355.5pt height=124.5pt}"));
+    let d = document(&parts);
+    let x = objects(&d)[3];
+    assert!(x.contains("<v:imagedata r:id=\"rId20\""), "{x}");
+    assert!(x.contains("style=\"width:355.5pt;height:124.5pt\""), "{x}");
+    assert!(package::get(&parts, "word/media/image4.emf").is_none());
+    assert!(package::get(&parts, "word/media/image5.emf").is_some());
+    let rels = part(&parts, "word/_rels/document.xml.rels");
+    assert!(!rels.contains("Id=\"rId18\""), "{rels}");
+    assert!(rels.contains("Id=\"rId20\""), "{rels}");
+}
+
+#[test]
+fn deleting_an_object_picture_drops_it_and_its_image() {
+    let (text, rem) = open(&corpus("WordWithAttachments.docx"));
+    let (back, parts) = replace(&text, &rem, &format!("{OBJ}\n"), "").unwrap();
+    assert!(!back.contains("image4.emf"));
+    let d = document(&parts);
+    assert_eq!(objects(&d).len(), 4);
+    assert!(!d.contains("\"rId18\""));
+    assert!(package::get(&parts, "word/media/image4.emf").is_none());
+    let rels = part(&parts, "word/_rels/document.xml.rels");
+    assert!(!rels.contains("media/image4.emf"), "{rels}");
+}
+
+#[test]
+fn a_new_picture_beside_object_pictures_is_a_drawing() {
+    let (text, rem) = open(&corpus("WordWithAttachments.docx"));
+    let (back, parts) = replace(
+        &text,
+        &rem,
+        OBJ,
+        &format!("{OBJ} ![](media/image5.emf){{width=156pt height=44.3pt}}"),
+    )
+    .unwrap();
+    assert_eq!(back.matches("](media/image5.emf)").count(), 2);
+    let d = document(&parts);
+    assert_eq!(objects(&d).len(), 5);
+    assert_eq!(drawings(&d).len(), 1);
+    assert!(drawings(&d)[0].contains("r:embed=\"rId20\""), "{d}");
+}
+
+struct Tracked {
+    imported: String,
+    edited: String,
+    accepted: String,
+    rejected: String,
+    document: String,
+    revisions: usize,
+}
+
+fn tracked(name: &str, old: &str, new: &str) -> Tracked {
+    let (text, rem) = open(&corpus(name));
+    let mut h = History::new(&text, &rem).unwrap();
+    let r = edit_in(&DocumentModel, &rem, &text, old, new, CAPS).unwrap_or_else(|e| panic!("{e}"));
+    h.push(&r).unwrap();
+    let options = ExportOptions::tracked(Reviewer::new("hanji", "2026-12-05T00:00:00Z"));
+    let out = DocxEngine
+        .export_with(&r.text, &r.remainder, &options, Some(&h))
+        .unwrap_or_else(|e| panic!("{e}"));
+    Tracked {
+        edited: DocxEngine::text_of(r.new.clone(), &r.remainder, None),
+        imported: text,
+        accepted: open(&review::resolve(&out, "hanji", true).unwrap()).0,
+        rejected: open(&review::resolve(&out, "hanji", false).unwrap()).0,
+        document: document(&package::read(&out).unwrap()),
+        revisions: review::count(&out, "hanji"),
+    }
+}
+
+#[test]
+fn a_tracked_export_treats_an_object_picture_as_a_picture() {
+    let t = tracked("WordWithAttachments.docx", &format!("{OBJ}\n\n"), "");
+    assert!(
+        t.document.contains(
+            "w:author=\"hanji\" w:date=\"2026-12-05T00:00:00Z\"><w:r><w:object w:dxaOrig=\"7110\""
+        ),
+        "{}",
+        t.document
+    );
+    assert_eq!(t.accepted, t.edited, "accept all");
+    assert_eq!(t.rejected, t.imported, "reject all");
+    let p = tracked("korean-report.docx", &format!("{PIC}\n\n"), "");
+    assert!(p.document.contains("<w:del "));
+    assert_eq!(t.revisions, p.revisions);
+    assert_eq!((p.accepted, p.rejected), (p.edited, p.imported));
+    let t = tracked(
+        "WordWithAttachments.docx",
+        "{width=355.5pt height=124.5pt}",
+        "{width=177.8pt height=62.3pt}",
+    );
+    assert!(t.document.contains("style=\"width:177.8pt;height:62.3pt\""));
+    let p = tracked(
+        "korean-report.docx",
+        "{width=113.4pt height=56.7pt}",
+        "{width=226.8pt height=113.4pt}",
+    );
+    assert!(p
+        .document
+        .contains("<wp:extent cx=\"2880360\" cy=\"1440180\"/>"));
+    for x in [t, p] {
+        assert_eq!(x.accepted, x.edited);
+        assert_eq!(x.rejected, x.edited, "a new size is written, not tracked");
+    }
+}
+
+#[test]
+fn an_object_that_is_not_only_a_picture_stays_a_placeholder() {
+    let pkg = corpus("WordWithAttachments.docx");
+    let raw = DocxEngine.import(&pkg, &ImportOptions::RAW).unwrap();
+    assert_eq!(
+        raw.text.matches("kind=\"object\"").count(),
+        5,
+        "{}",
+        raw.text
+    );
+    let shape = "<v:imagedata r:id=\"rId18\" o:title=\"\"/></v:shape>";
+    for (what, to) in [
+        ("extra VML", format!("{shape}<v:rect/>")),
+        (
+            "a fill",
+            "<v:imagedata r:id=\"rId18\" o:title=\"\"/><v:fill/></v:shape>".to_string(),
+        ),
+        (
+            "no image",
+            "<v:imagedata o:title=\"\"/></v:shape>".to_string(),
+        ),
+        (
+            "a linked image",
+            "<v:imagedata r:id=\"rId18\" r:href=\"rId10\" o:title=\"\"/></v:shape>".to_string(),
+        ),
+        (
+            "an image not in the package",
+            "<v:imagedata r:id=\"rId99\" o:title=\"\"/></v:shape>".to_string(),
+        ),
+        ("no height", shape.to_string()),
+    ] {
+        let pkg = with_document(&pkg, |d| {
+            let d = d.replacen(shape, &to, 1);
+            if what == "no height" {
+                d.replacen(";height:124.5pt\"", "\"", 1)
+            } else {
+                d
+            }
+        });
+        let (text, rem) = open(&pkg);
+        assert_eq!(text.matches("kind=\"object\"").count(), 1, "{what}");
+        assert!(!text.contains("image4.emf"), "{what}");
+        let out = DocxEngine.export(&text, &rem).unwrap();
+        assert_eq!(open(&out).0, text, "{what}");
     }
 }
