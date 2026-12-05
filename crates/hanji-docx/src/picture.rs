@@ -104,8 +104,9 @@ fn pic_of(frame: &Element) -> Option<&Element> {
     (pics.next().is_none() && p.local() == "pic").then_some(p)
 }
 
-/// A `w:drawing` the text shows as a picture: one picture of the package
-/// (`a:blip r:embed`, not a linked image), with its size.
+/// A `w:drawing` or `w:object` the text shows as a picture: one picture of
+/// the package (`a:blip r:embed`, or an object's `v:imagedata r:id`; not a
+/// linked image), with its size.
 pub(crate) fn shown(drawing: &Element) -> Option<Shown> {
     match drawing.local() {
         "drawing" => drawing_shown(drawing),
