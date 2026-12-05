@@ -453,6 +453,10 @@ impl<'a> Exporter<'a> {
                     els[n] = Some(crate::chart::new_frame(&g));
                     (fresh[n], created[n]) = (true, true);
                 }
+                HeadKind::Diagram { id: "", .. } => return Err(NEW_DIAGRAM.into()),
+                HeadKind::Diagram { id, .. } => {
+                    return Err(format!("<diagram id=\"{id}\"> is not a diagram of this slide's file: keep a diagram's id and name as they are. {NEW_DIAGRAM}"));
+                }
                 HeadKind::Chart { id, .. } => {
                     return Err(format!("<chart id=\"{id}\"> is not a chart of this slide's file: keep a chart's id and name as they are, and write a new chart without them"));
                 }
@@ -687,6 +691,10 @@ impl<'a> Exporter<'a> {
                         stored,
                         written: c.geom,
                     },
+                    Some(Place::Diagram(d)) => geom::Written {
+                        stored,
+                        written: d.geom,
+                    },
                     _ => geom::Written::default(),
                 }
             })
@@ -774,6 +782,12 @@ impl<'a> Exporter<'a> {
                             }
                             false
                         }
+                        Place::Diagram(d) => {
+                            self.diagram(e, d, &part, &mut rels, &mut rels_changed, &mut media)
+                                .map_err(|m| format!("{what}: {m}"))?;
+                            place_box(e, shown[n], snapped.or(lbox), None)
+                                .map_err(|m| format!("{what}: {m}"))?
+                        }
                         Place::Chart(c) => {
                             for (name, data) in crate::chart::write(self.parts, &part, e, c)
                                 .map_err(|m| format!("{what}: {m}"))?
@@ -828,16 +842,31 @@ impl<'a> Exporter<'a> {
                         ..w.clone()
                     };
                     let map = rels_map(&rels, &part);
-                    changed =
-                        apply_group(e, &w, &geom::Frame::SLIDE, &map, Some(Styling::of(layout)))
-                            .map_err(|m| format!("{what}: {m}"))?;
+                    let dg = crate::diagram::diagrams_of(self.parts, &part);
+                    let mut graphics = vec![];
+                    changed = apply_group(
+                        e,
+                        &w,
+                        &geom::Frame::SLIDE,
+                        &map,
+                        Some(Styling::of(layout)),
+                        Some(&dg),
+                        &mut graphics,
+                    )
+                    .map_err(|m| format!("{what}: {m}"))?;
+                    for (frame, d) in graphics {
+                        let label = format!("<diagram id=\"{}\" name=\"{}\">", d.id, d.name);
+                        self.diagram(&frame, &d, &part, &mut rels, &mut rels_changed, &mut media)
+                            .map_err(|m| format!("{what}: {label}: {m}"))?;
+                    }
                     lines_written.extend(changed.iter().filter(|x| x.1).map(|x| x.0));
                 }
                 (kind, place) => {
                     let written = match place {
-                        Some(Place::Box(_)) | Some(Place::Picture(_)) | Some(Place::Chart(_)) => {
-                            snapped
-                        }
+                        Some(Place::Box(_))
+                        | Some(Place::Picture(_))
+                        | Some(Place::Chart(_))
+                        | Some(Place::Diagram(_)) => snapped,
                         _ => None,
                     };
                     if let Some(Place::Picture(pic)) = place {
@@ -865,6 +894,10 @@ impl<'a> Exporter<'a> {
                                 };
                                 media.push((name, data, ct));
                             }
+                        }
+                        (Some(Place::Diagram(d)), false) => {
+                            self.diagram(e, d, &part, &mut rels, &mut rels_changed, &mut media)
+                                .map_err(|m| format!("{what}: {m}"))?;
                         }
                         (Some(Place::Chart(c)), true) => {
                             new_chart(e, c, &part, &mut rels, &mut media, numbers)
@@ -963,7 +996,13 @@ impl<'a> Exporter<'a> {
         if !new {
             let now = named_rel_ids(&xml_root);
             let n = rels.len();
+            let gone: Vec<Rel> = rels
+                .iter()
+                .filter(|r| info.named.contains(&r.id) && !now.contains(&r.id))
+                .cloned()
+                .collect();
             rels.retain(|r| !info.named.contains(&r.id) || now.contains(&r.id));
+            self.drop_drawings(&part, &gone, &mut rels, &media);
             rels_changed |= rels.len() != n;
         }
         let notes = self.notes_page(s, &part, &mut rels, &mut rels_changed, numbers)?;
@@ -985,6 +1024,41 @@ impl<'a> Exporter<'a> {
             notes,
             media,
         })
+    }
+
+    /// A deleted SmartArt graphic's drawing cache goes with its data: the
+    /// slide's relationship to it, when no data part that stays names it.
+    fn drop_drawings(
+        &self,
+        part: &str,
+        gone: &[Rel],
+        rels: &mut Vec<Rel>,
+        media: &[(String, Vec<u8>, &'static str)],
+    ) {
+        let data_of = |r: &Rel| {
+            let name = opc::resolve_target(part, &r.target);
+            media
+                .iter()
+                .find(|m| m.0 == name)
+                .map(|m| m.1.clone())
+                .or_else(|| package::get(self.parts, &name).map(<[u8]>::to_vec))
+        };
+        let named = |rs: &[Rel]| -> BTreeSet<String> {
+            rs.iter()
+                .filter(|r| r.ty == crate::diagram::REL_DATA && !r.external)
+                .filter_map(|r| data_of(r).and_then(|d| crate::diagram::drawing_rid_of(&d)))
+                .collect()
+        };
+        let dropped = named(gone);
+        if dropped.is_empty() {
+            return;
+        }
+        let kept = named(rels);
+        rels.retain(|r| {
+            !(r.ty == crate::diagram::REL_DRAWING
+                && dropped.contains(&r.id)
+                && !kept.contains(&r.id))
+        });
     }
 
     fn table(
@@ -1035,6 +1109,31 @@ impl<'a> Exporter<'a> {
         }
         geom::write(e, &g)?;
         Ok(true)
+    }
+
+    /// A SmartArt graphic's nodes as the text writes them (round 16 A):
+    /// its data part, and its drawing cache rewritten or dropped with its
+    /// relationship.
+    fn diagram(
+        &self,
+        e: &Element,
+        w: &hanji_format::DiagramItem,
+        part: &str,
+        rels: &mut Vec<Rel>,
+        rels_changed: &mut bool,
+        media: &mut Vec<(String, Vec<u8>, &'static str)>,
+    ) -> Result<(), String> {
+        let out = crate::diagram::write(self.parts, part, rels, e, w, part)?;
+        for (name, data) in out.parts {
+            media.retain(|m| m.0 != name);
+            media.push((name, data, crate::diagram::CT_DATA));
+        }
+        if let Some(rid) = out.drop_drawing {
+            let n = rels.len();
+            rels.retain(|r| !(r.id == rid && r.ty == crate::diagram::REL_DRAWING));
+            *rels_changed |= rels.len() != n;
+        }
+        Ok(())
     }
 
     /// A picture's image, crop, mask and alternative text as the text
@@ -2384,6 +2483,9 @@ fn assign_ids(stands: &[Stand], items: &mut [Element], fresh: &[bool]) {
     }
 }
 
+/// Why a diagram cannot be written new.
+const NEW_DIAGRAM: &str = "a diagram cannot be created here: a SmartArt graphic is made in PowerPoint. A diagram of the file keeps its id and name (in a slot, its marker and <diagram layout=…>); you may change its nodes, move, resize or delete it";
+
 /// Whether element `el` is the object (or, with none, the text shape) a
 /// slot's head shows: else the text has put another kind of thing in the slot.
 pub(crate) fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool {
@@ -2393,6 +2495,7 @@ pub(crate) fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool
         Some(SlotObject::Picture(_)) => el.is("p:pic"),
         Some(SlotObject::Table(_)) => crate::table::tbl(el).is_some(),
         Some(SlotObject::Chart(_)) => crate::chart::frame_rid(el).is_some(),
+        Some(SlotObject::Diagram(_)) => crate::diagram::frame_rid(el).is_some(),
         Some(_) => false,
     }
 }
@@ -2424,7 +2527,7 @@ fn slot_fill(ty: &str) -> &'static str {
         "chart" => {
             "a chart, <chart type=… categories=\"…\" series=\"…\"/> on the line after its marker"
         }
-        "dgm" => "a SmartArt graphic, which is not written here",
+        "dgm" => "a SmartArt graphic, made in PowerPoint (a graphic of the file is shown as <diagram layout=…> and its nodes on the lines after its marker)",
         _ => "a video or sound, which is not written here",
     }
 }
@@ -2435,6 +2538,9 @@ fn slot_fill(ty: &str) -> &'static str {
 /// chart slot a chart. Anything else is refused with the reason.
 fn refuse_misfit(slot: &SlotInfo, obj: &hanji_format::SlotObject) -> Result<(), String> {
     use hanji_format::SlotObject;
+    if let SlotObject::Diagram(_) = obj {
+        return Err(format!("::{}::: {NEW_DIAGRAM}", slot.name));
+    }
     let (what, ok, line) = match obj {
         SlotObject::Picture(_) => (
             "picture",
@@ -2508,6 +2614,7 @@ fn new_slot_object(
             }
             Ok(e)
         }
+        SlotObject::Diagram(_) => Err(NEW_DIAGRAM.into()),
         _ => Err("this object cannot fill a slot".into()),
     }
 }
@@ -2655,7 +2762,7 @@ pub(crate) fn bare_slot_box(
                 ..Default::default()
             }),
         },
-        SlotObject::Chart(_) => Some(lbox),
+        SlotObject::Chart(_) | SlotObject::Diagram(_) => Some(lbox),
         _ => None,
     }
 }
@@ -2675,6 +2782,8 @@ fn item_label(it: &ItemG) -> String {
         HeadKind::Table { id, name } => format!("<table id=\"{id}\" name=\"{name}\">"),
         HeadKind::Chart { id: "", .. } => "the new chart".into(),
         HeadKind::Chart { id, name } => format!("<chart id=\"{id}\" name=\"{name}\">"),
+        HeadKind::Diagram { id: "", .. } => "the new diagram".into(),
+        HeadKind::Diagram { id, name } => format!("<diagram id=\"{id}\" name=\"{name}\">"),
         HeadKind::Object => "an object's <keep/>".into(),
         HeadKind::Slide { .. } => "the slide".into(),
         _ => "an item".into(),
@@ -2751,6 +2860,7 @@ pub fn sig(items: &[SlideItem]) -> Vec<String> {
                     sig(&g.items).join("")
                 )
             }
+            SlideItem::Diagram(d) => format!("<diagram id=\"{}\" name=\"{}\"/>", d.id, d.name),
             SlideItem::Slot(_) => "::slot::".into(),
             _ => String::new(),
         })
@@ -2765,6 +2875,7 @@ fn member_box(it: &SlideItem) -> Option<Geom> {
         SlideItem::Line(l) => Some(geom::box_of(&l.ends, 0)),
         SlideItem::Group(g) => g.geom,
         SlideItem::Picture(p) => p.geom,
+        SlideItem::Diagram(d) => d.geom,
         SlideItem::Slot(_) => None,
         _ => None,
     }
@@ -2823,11 +2934,13 @@ pub fn apply_group(
     parent: &Frame,
     rels: &Rels,
     sty: Option<Styling>,
+    dg: Option<&crate::diagram::Diagrams>,
+    graphics: &mut Vec<(Element, hanji_format::DiagramItem)>,
 ) -> Result<Vec<(u32, bool)>, String> {
-    let st =
-        group_item(el, parent, rels, sty).ok_or("the group's objects are not as they were read")?;
-    let ids = group_geometry(el, w, parent, rels, sty)?;
-    group_text(el, &st, w, sty)?;
+    let st = group_item(el, parent, rels, sty, dg)
+        .ok_or("the group's objects are not as they were read")?;
+    let ids = group_geometry(el, w, parent, rels, sty, dg)?;
+    group_text(el, &st, w, sty, graphics)?;
     Ok(ids)
 }
 
@@ -2837,6 +2950,7 @@ fn group_text(
     st: &GroupItem,
     w: &GroupItem,
     sty: Option<Styling>,
+    graphics: &mut Vec<(Element, hanji_format::DiagramItem)>,
 ) -> Result<(), String> {
     let kids = el
         .elements_mut()
@@ -2884,7 +2998,12 @@ fn group_text(
                 effects::write(c, b.look.effects.as_deref(), None, theme)
                     .map_err(|m| format!("{what}: {m}"))?;
             }
-            (SlideItem::Group(a), SlideItem::Group(b)) => group_text(c, a, b, sty)?,
+            (SlideItem::Group(a), SlideItem::Group(b)) => group_text(c, a, b, sty, graphics)?,
+            (SlideItem::Diagram(a), SlideItem::Diagram(b))
+                if a.nodes != b.nodes || a.layout != b.layout =>
+            {
+                graphics.push((c.clone(), b.clone()))
+            }
             _ => {}
         }
     }
@@ -2898,9 +3017,10 @@ fn group_geometry(
     parent: &Frame,
     rels: &Rels,
     sty: Option<Styling>,
+    dg: Option<&crate::diagram::Diagrams>,
 ) -> Result<Vec<(u32, bool)>, String> {
-    let st =
-        group_item(el, parent, rels, sty).ok_or("the group's objects are not as they were read")?;
+    let st = group_item(el, parent, rels, sty, dg)
+        .ok_or("the group's objects are not as they were read")?;
     if sig(&st.items) != sig(&w.items) {
         return Err("a group's objects can be moved and resized here, and their shapes' text and fill changed, but never added, deleted, reordered, renamed or otherwise edited: keep each object's id and name as they are, or change the group in PowerPoint".into());
     }
@@ -2923,8 +3043,8 @@ fn group_geometry(
             items: st.items.clone(),
             ..w.clone()
         };
-        if let Ok(ids) = group_geometry(&mut alone, &only, parent, rels, sty) {
-            let after = group_item(&alone, parent, rels, sty);
+        if let Ok(ids) = group_geometry(&mut alone, &only, parent, rels, sty, dg) {
+            let after = group_item(&alone, parent, rels, sty, dg);
             if after.is_some_and(|a| {
                 a.items
                     .iter()
@@ -2990,7 +3110,7 @@ fn group_geometry(
         };
         match (&st.items[m], &w.items[m]) {
             (SlideItem::Group(_), SlideItem::Group(wg)) => {
-                moved.extend(group_geometry(c, wg, &f, rels, sty)?)
+                moved.extend(group_geometry(c, wg, &f, rels, sty, dg)?)
             }
             (SlideItem::Line(a), SlideItem::Line(b)) => {
                 let own = geom::own(c).unwrap_or_default();
@@ -3588,6 +3708,7 @@ fn visible_ids<'b>(items: &[&ItemG], head: impl Fn(&ItemG) -> &'b Head) -> Vec<u
             | HeadKind::Picture { id, .. }
             | HeadKind::Table { id, .. }
             | HeadKind::Chart { id, .. }
+            | HeadKind::Diagram { id, .. }
             | HeadKind::Line { id, .. } => out.extend(num(id)),
             HeadKind::Group { id, .. } => {
                 out.extend(num(id));

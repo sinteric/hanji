@@ -42,8 +42,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use hanji_core::presentation::{
-    chart_head, group_head, kind, line_head, object_head, picture_head, shape_head, slide_head,
-    slot_head, slot_object_head, table_head, HeadKind,
+    chart_head, diagram_head, group_head, kind, line_head, object_head, picture_head, shape_head,
+    slide_head, slot_head, slot_object_head, table_head, HeadKind,
 };
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para};
 use hanji_format::{
@@ -114,6 +114,8 @@ pub struct Stats {
     pub tables: usize,
     /// Charts shown as `<chart/>`.
     pub charts: usize,
+    /// SmartArt graphics shown as `<diagram>`.
+    pub diagrams: usize,
     pub list_items: usize,
 }
 
@@ -143,6 +145,8 @@ pub struct Importer<'a> {
     pub table_styles: crate::table::TableStyles,
     /// The charts of the slide being read the text shows, by relationship id.
     pub charts: std::collections::BTreeMap<String, crate::chart::Shown>,
+    /// The SmartArt graphics of the slide being read the text shows.
+    pub diagrams: crate::diagram::Diagrams,
     _deck: std::marker::PhantomData<&'a ()>,
 }
 
@@ -161,6 +165,7 @@ enum What<'s> {
     Picture(PictureItem),
     Table(Box<TableItem>),
     Chart(Box<hanji_format::ChartItem>),
+    Diagram(Box<hanji_format::DiagramItem>),
     Object,
     Other,
 }
@@ -188,6 +193,7 @@ impl Importer<'_> {
             rels: Rels::new(),
             table_styles: Default::default(),
             charts: Default::default(),
+            diagrams: Default::default(),
             _deck: std::marker::PhantomData,
         }
     }
@@ -272,6 +278,7 @@ impl Importer<'_> {
                 &self.rels,
                 &self.table_styles,
                 &self.charts,
+                &self.diagrams,
             );
             match what {
                 What::Other => {
@@ -392,6 +399,15 @@ impl Importer<'_> {
                     self.name_shape(c.id.clone(), c.name.clone());
                     self.whole(&el, &k.to_string());
                 }
+                What::Diagram(d) => {
+                    k += 1;
+                    self.stats.diagrams += 1;
+                    tree.children
+                        .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
+                    self.blocks.push(diagram_head(&d));
+                    self.name_shape(d.id.clone(), d.name.clone());
+                    self.whole(&el, &k.to_string());
+                }
                 What::Bare(ref id, ref name)
                 | What::Line(ref id, ref name)
                 | What::Group(ref id, ref name) => {
@@ -416,6 +432,7 @@ impl Importer<'_> {
                                 &Frame::SLIDE,
                                 &self.rels,
                                 Some(Styling::of(layout)),
+                                Some(&self.diagrams),
                             )
                             .ok_or("a group that cannot be shown")?;
                             group_head(&g)
@@ -997,6 +1014,7 @@ fn what<'s>(
     rels: &Rels,
     styles: &crate::table::TableStyles,
     charts: &std::collections::BTreeMap<String, crate::chart::Shown>,
+    diagrams: &crate::diagram::Diagrams,
 ) -> What<'s> {
     let ph = placeholder(el);
     let text = el.is("p:sp") && has_text(el);
@@ -1006,7 +1024,15 @@ fn what<'s>(
                 "p:sp" if text => What::Slot(slot),
                 "p:sp" => What::Latent(slot),
                 "p:pic" | "p:graphicFrame" => {
-                    match slot_object_of(el, slot.geom, rels, styles, &layout.fonts, charts) {
+                    match slot_object_of(
+                        el,
+                        slot.geom,
+                        rels,
+                        styles,
+                        &layout.fonts,
+                        charts,
+                        diagrams,
+                    ) {
                         Some(o) => What::SlotObject(slot, o),
                         None => What::KeepSlot(slot),
                     }
@@ -1022,7 +1048,8 @@ fn what<'s>(
     match (text, id) {
         (true, Some(id)) => What::Shape(format!("s{id}"), name()),
         (_, Some(id))
-            if el.is("p:grpSp") && group_item(el, &Frame::SLIDE, rels, None).is_some() =>
+            if el.is("p:grpSp")
+                && group_item(el, &Frame::SLIDE, rels, None, Some(diagrams)).is_some() =>
         {
             What::Group(format!("g{id}"), name())
         }
@@ -1039,6 +1066,9 @@ fn what<'s>(
         _ if crate::chart::item(el, charts, object_geom(el)).is_some() => What::Chart(Box::new(
             crate::chart::item(el, charts, object_geom(el)).unwrap(),
         )),
+        _ if crate::diagram::item(el, diagrams, object_geom(el)).is_some() => What::Diagram(
+            Box::new(crate::diagram::item(el, diagrams, object_geom(el)).unwrap()),
+        ),
         _ if is_object(el) => What::Object,
         (false, Some(id)) if el.is("p:sp") && ph.is_none() => What::Bare(format!("s{id}"), name()),
         (_, Some(id)) if el.is("p:cxnSp") && geom::own(el).is_some() => {
@@ -1058,6 +1088,7 @@ fn slot_object_of(
     styles: &crate::table::TableStyles,
     fonts: &ThemeFonts,
     charts: &BTreeMap<String, crate::chart::Shown>,
+    diagrams: &crate::diagram::Diagrams,
 ) -> Option<hanji_format::SlotObject> {
     use hanji_format::SlotObject;
     if el.is("p:pic") {
@@ -1079,6 +1110,15 @@ fn slot_object_of(
             name: String::new(),
             geom: None,
             ..t
+        })));
+    }
+    if crate::diagram::frame_rid(el).is_some() {
+        let d = crate::diagram::item(el, diagrams, None)?;
+        return Some(SlotObject::Diagram(Box::new(hanji_format::DiagramItem {
+            id: String::new(),
+            name: String::new(),
+            geom: None,
+            ..d
         })));
     }
     let c = crate::chart::item(el, charts, None)?;
@@ -1158,6 +1198,7 @@ pub fn group_item(
     parent: &Frame,
     rels: &Rels,
     sty: Option<Styling>,
+    dg: Option<&crate::diagram::Diagrams>,
 ) -> Option<GroupItem> {
     let id = geom::shape_id(el)?;
     let name = c_nv_pr(el)?.get("name").unwrap_or_default();
@@ -1167,7 +1208,7 @@ pub fn group_item(
     for c in el.elements() {
         match c.name.as_str() {
             "p:nvGrpSpPr" | "p:grpSpPr" | "p:extLst" => {}
-            _ => items.push(member(c, &f, rels, sty)?),
+            _ => items.push(member(c, &f, rels, sty, dg)?),
         }
     }
     (!items.is_empty()).then(|| GroupItem {
@@ -1179,7 +1220,13 @@ pub fn group_item(
 }
 
 /// One object of a group, in slide coordinates through `f`.
-fn member(c: &Element, f: &Frame, rels: &Rels, sty: Option<Styling>) -> Option<SlideItem> {
+fn member(
+    c: &Element,
+    f: &Frame,
+    rels: &Rels,
+    sty: Option<Styling>,
+    dg: Option<&crate::diagram::Diagrams>,
+) -> Option<SlideItem> {
     let id = geom::shape_id(c)?;
     let name = c_nv_pr(c).and_then(|x| x.get("name")).unwrap_or_default();
     Some(match c.name.as_str() {
@@ -1199,8 +1246,15 @@ fn member(c: &Element, f: &Frame, rels: &Rels, sty: Option<Styling>) -> Option<S
                 look: members::line_look(c, sty),
             })
         }
-        "p:grpSp" if group_item(c, f, rels, sty).is_some() => {
-            SlideItem::Group(group_item(c, f, rels, sty)?)
+        "p:grpSp" if group_item(c, f, rels, sty, dg).is_some() => {
+            SlideItem::Group(group_item(c, f, rels, sty, dg)?)
+        }
+        "p:graphicFrame" if dg.is_some_and(|d| crate::diagram::item(c, d, None).is_some()) => {
+            SlideItem::Diagram(crate::diagram::item(
+                c,
+                dg?,
+                object_geom(c).map(|g| f.out(&g)),
+            )?)
         }
         "p:pic" if picture_item(c, f, rels).is_some() => {
             SlideItem::Picture(picture_item(c, f, rels)?)
@@ -1671,7 +1725,8 @@ fn show_attachments(
                 HeadKind::Shape { id, .. }
                 | HeadKind::Picture { id, .. }
                 | HeadKind::Table { id, .. }
-                | HeadKind::Chart { id, .. },
+                | HeadKind::Chart { id, .. }
+                | HeadKind::Diagram { id, .. },
                 _,
             ) => shown.extend(num(id).map(|n| (false, n))),
             (HeadKind::Group { id, .. }, Some(hanji_core::Place::Group(g))) => {

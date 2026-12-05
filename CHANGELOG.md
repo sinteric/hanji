@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Show pptx SmartArt graphics in a Presentation's text (DESIGN.md §5.3
+  Diagrams, §10 item 24; fluency round 16, A): `<diagram id name box
+  layout=vList5>`, one `- text` line per node (a child indented two
+  spaces, `<p/>` between a node's paragraphs, a bare `-` an empty node),
+  then `</diagram>`, instead of `<keep kind="diagram"/>`; in a slot, the
+  marker then `<diagram layout=…>`, and in a group one of its objects.
+  Nodes are read from the data model in `srcOrd` order. Written as the
+  data model, which PowerPoint lays the graphic out from: a text edit
+  rewrites the nodes' `dgm:t` and the same text in the drawing cache, each
+  character keeping its run; an added, deleted or moved node rewrites the
+  points and `parOf` connections (fresh ids, `parTrans`/`sibTrans` points,
+  `srcOrd` renumbered) and drops the drawing cache, its relationship,
+  override and `dsp:dataModelExt`, and reorders the presentation points
+  (`presParOf` `srcOrd`) with their nodes, the last node still without a
+  spacer, since PowerPoint lays the graphic out from them; a box edit writes the frame only;
+  deleting the block takes the frame and its parts. Unchanged, the parts
+  stay byte for byte. A new graphic, a changed layout, a third level and
+  formatting inside a node are refused with the reason; a graphic beyond
+  two levels of plain text stays a placeholder. Corpus keeps: 36 → 30
+  (pptx `diagram` 6 → 0; `60810.pptx` 4 → 0, `shp-shapes.pptx` and
+  `ph-populated-placeholders.pptx` 1 → 0).
 - Show a docx tracked move as the tracked-change tags it already has:
   `w:moveTo` as `<ins>…</ins>`, `w:moveFrom` as `<del>…</del>` (DESIGN.md
   §5.2 Tracked changes; no new syntax), instead of two

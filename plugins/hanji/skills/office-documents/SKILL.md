@@ -144,6 +144,14 @@ alt="지도"/>`. Edit it as a free one, move it with the marker's box, write a
 bare marker and a line into an empty slot to fill it, or delete both lines to
 empty the slot. A slot holds its text or one object, never both.
 
+In a `.pptx`, a SmartArt graphic is a `<diagram id name box layout=vList5>`
+block, one `- text` line per node (a child two spaces in, `<p/>` between a
+node's paragraphs, a bare `-` for an empty node), then `</diagram>`: edit,
+add, delete or reorder its nodes, move it or delete it. Node text is plain,
+at most two levels, and the layout stays; a new graphic is made in
+PowerPoint. In a slot it is the marker, then `<diagram layout=…>` with no id,
+name or box. `hanji guide` has the rules.
+
 In a `.pptx`, a slide number or a date PowerPoint fills in is
 `<field type=slidenum/>` or `<field type=datetime1/>` (`datetime1` …
 `datetime13`, `datetime`, `datetimeFigureOut`) where it stands: `::number::`

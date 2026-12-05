@@ -230,6 +230,19 @@ fn is_table_close(t: &str) -> bool {
     t == "</table>"
 }
 
+fn is_diagram_open(t: &str) -> bool {
+    t.starts_with("<diagram") && t[8..].starts_with([' ', '>', '/'])
+}
+
+fn is_diagram_close(t: &str) -> bool {
+    t == "</diagram>"
+}
+
+/// The line `</diagram>` that closes the diagram opened on line `i` (before `b`).
+fn diagram_close(p: &Parser, i: usize, b: usize) -> Option<usize> {
+    (i + 1..b).find(|&j| is_diagram_close(p.lines[j].text.trim()))
+}
+
 fn is_group_open(t: &str) -> bool {
     t.starts_with("<group") && t[6..].starts_with([' ', '>'])
 }
@@ -552,6 +565,8 @@ fn ends_slot(p: &Parser, j: usize) -> bool {
         || is_chart_line(t)
         || is_table_open(t)
         || is_table_close(t)
+        || is_diagram_open(t)
+        || is_diagram_close(t)
         || is_group_open(t)
         || is_group_close(t)
         || is_object_line(p, j, true)
@@ -565,6 +580,8 @@ fn slot_object_kind(t: &str) -> Option<&'static str> {
         Some("chart")
     } else if is_table_open(t) {
         Some("table")
+    } else if is_diagram_open(t) {
+        Some("diagram")
     } else {
         None
     }
@@ -575,6 +592,9 @@ fn free_form(what: &str) -> &'static str {
     match what {
         "picture" => "<picture box=\"x y w h\" src=\"…\"/>",
         "chart" => "<chart box=\"x y w h\" type=… categories=\"…\" series=\"…\"/>",
+        "diagram" => {
+            "<diagram id=\"…\" name=\"…\" box=\"x y w h\" layout=…>, its nodes and </diagram>"
+        }
         _ => "<table box=\"x y w h\" cols=\"…\">, its rows and </table>",
     }
 }
@@ -584,6 +604,7 @@ fn slot_form(what: &str) -> &'static str {
     match what {
         "picture" => "<picture src=\"…\" crop=\"…\" mask=\"…\" alt=\"…\"/>",
         "chart" => "<chart type=… title=\"…\" categories=\"…\" series=\"…\"/>",
+        "diagram" => "<diagram layout=…>, its nodes and </diagram>",
         _ => "<table cols=\"…\" style=\"…\" look=\"…\">, its rows and </table>",
     }
 }
@@ -683,11 +704,13 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
             });
             if bare {
                 let msg = match held {
+                    _ if what == "diagram" => format!("a diagram in a slot is the slot's marker line, then the diagram's lines without id, name or box, and ::{name}:: already holds {}: a diagram cannot be created here, and a slot holds its text or one object.", held.map_or("text".to_string(), |h| format!("a {h}"))),
                     Some(h) => format!("::{name}:: already holds a {h}, and a slot holds one object: write this {what} into an empty slot of the layout that takes it (its marker, then this line), or outside the slots with its own box, {}.", free_form(what)),
                     None => format!("::{name}:: holds text, and a slot holds its text or one object, not both: a new {what} needs its box, {}, or goes into an empty slot of the layout that takes it (its marker, then this line).", free_form(what)),
                 };
                 p.err(i, 1, msg);
                 i = match what {
+                    "diagram" => diagram_close(p, i, b).map_or(b, |c| c + 1),
                     "table" => (i + 1..b)
                         .find(|&j| !p.lines[j].text.trim_start().starts_with('|'))
                         .map_or(b, |j| {
@@ -711,7 +734,16 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 .flatten();
             let (span, next) = match object {
                 Some(what) => {
-                    let last = if what == "table" {
+                    let last = if what == "diagram" {
+                        match diagram_close(p, end, b) {
+                            Some(c) => c,
+                            None => {
+                                p.err(end, 1, DIAGRAM_OPEN);
+                                i = b;
+                                continue;
+                            }
+                        }
+                    } else if what == "table" {
                         let close = (end + 1..b)
                             .find(|&j| !p.lines[j].text.trim_start().starts_with('|'))
                             .unwrap_or(b);
@@ -786,6 +818,23 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 "</table> without its table: a table is a <table …> line, its rows, then </table>.",
             );
             i += 1;
+        } else if is_diagram_open(t) {
+            let Some(close) = diagram_close(p, i, b) else {
+                p.err(i, 1, DIAGRAM_OPEN);
+                break;
+            };
+            if let Some((d, m)) = diagram_item(p, i, close, &mut seen, None, false) {
+                items.push(SlideItem::Diagram(d));
+                maps.push(m);
+            }
+            i = close + 1;
+        } else if is_diagram_close(t) {
+            p.err(
+                i,
+                1,
+                "</diagram> without its diagram: a diagram is a <diagram …> line, its nodes (- text), then </diagram>.",
+            );
+            i += 1;
         } else if is_group_open(t) {
             let Some(close) = group_close(p, i, b) else {
                 p.err(i, 1, "this <group> is not closed: a group is a <group …> line, its objects' lines, then a line </group>, on one slide.");
@@ -815,7 +864,7 @@ fn slide(p: &mut Parser, a: usize, b: usize, slidev: Option<usize>) -> Option<(S
                 ),
                 _ => {
                     let list = slots.as_deref().map(|s| format!(" This slide's slots: {}.", slot_list(s))).unwrap_or_default();
-                    format!("text outside a slot: every line of a slide after its layout: line belongs to a slot, after its marker line such as ::title:: or ::body::, or is an object's line: <shape>, <picture/>, <table>, <keep/>, <line/> or <group>.{list}")
+                    format!("text outside a slot: every line of a slide after its layout: line belongs to a slot, after its marker line such as ::title:: or ::body::, or is an object's line: <shape>, <picture/>, <table>, <chart/>, <diagram>, <keep/>, <line/> or <group>.{list}")
                 }
             };
             p.err(i, 1, msg);
@@ -966,6 +1015,8 @@ fn slot(
         let parsed = match what {
             "picture" => picture(p, j, seen, false, Some(&at)).map(|x| SlotObject::Picture(x.0)),
             "chart" => chart(p, j, seen, Some(&at)).map(|x| SlotObject::Chart(Box::new(x.0))),
+            "diagram" => diagram_item(p, j, last, seen, Some(&at), false)
+                .map(|x| SlotObject::Diagram(Box::new(x.0))),
             _ => table_item(p, j, last, seen, Some(&at)).map(|x| SlotObject::Table(Box::new(x.0))),
         };
         if let Some(k) = (last + 1..next).find(|&k| !p.lines[k].text.trim().is_empty()) {
@@ -1901,6 +1952,202 @@ fn table_item(
     ))
 }
 
+const DIAGRAM_OPEN: &str = "this <diagram> is not closed: a diagram is a <diagram …> line, one line per node (- text, a child indented by two spaces), then a line </diagram> right after the last node.";
+
+const DIAGRAM_FORM: &str = "a diagram is a line <diagram id=\"…\" name=\"…\" box=\"…\" layout=…>, its id, name and layout as they are in the file, then one line per node, - text (a child indented by two spaces, <p/> between a node's paragraphs, - alone for an empty node), then a line </diagram>";
+
+const NODE_TEXT: &str = "a node's text is plain paragraphs, <p/> between them: formatting inside a node (bold, colour, size) cannot be written here, and the node keeps the formatting the file gives it";
+
+/// The diagram opened on line `i` and closed on line `close`.
+fn diagram_item(
+    p: &mut Parser,
+    i: usize,
+    close: usize,
+    seen: &mut Vec<String>,
+    slot: Option<&SlotAt>,
+    member: bool,
+) -> Option<(DiagramItem, ItemMap)> {
+    let form = DIAGRAM_FORM;
+    let line = &p.lines[i];
+    let (at, lead) = (line.at, line.indent());
+    let Some((tag, after, src)) = line_tag(p, i).filter(|t| !t.0.closing) else {
+        p.err(i, lead + 1, format!("expected {form}."));
+        return None;
+    };
+    if tag.self_closing {
+        p.err(
+            i,
+            tag.col,
+            format!("a diagram's tag is not closed by />: its nodes follow it, one per line, and a line </diagram> closes it. {form}."),
+        );
+        return None;
+    }
+    if let Err(col) = rest_blank(&src, after) {
+        p.err(
+            i,
+            col,
+            format!("nothing may follow a diagram's tag on its line: its nodes start on the next line. {form}."),
+        );
+        return None;
+    }
+    let (vals, geom) = match split_attrs(&tag, &["id", "name", "layout"], true, form) {
+        Ok(v) => v,
+        Err((col, msg)) => {
+            p.err(i, col, msg);
+            return None;
+        }
+    };
+    if let Some((col, msg)) = slot.and_then(|s| in_slot_problem(&tag, s, "diagram")) {
+        p.err(i, col, msg);
+        return None;
+    }
+    let (id, name) = match (&vals[0], &vals[1]) {
+        (Some(id), Some(name)) => (id.clone(), name.clone()),
+        (None, None) if slot.is_some() => (String::new(), String::new()),
+        (None, None) => {
+            p.err(
+                i,
+                tag.col,
+                "a diagram cannot be created here: a SmartArt graphic is made in PowerPoint. You may change the nodes of a diagram of the file, move, resize or delete it; draw new content with text boxes, <shape box=\"x y w h\">text</shape>.",
+            );
+            return None;
+        }
+        _ => {
+            p.err(
+                i,
+                tag.col,
+                format!("<diagram> keeps both its id and its name: {form}."),
+            );
+            return None;
+        }
+    };
+    if slot.is_none() && geom.is_none() {
+        p.err(i, tag.col, format!("a diagram shows its box: {form}."));
+        return None;
+    }
+    let Some(layout) = vals[2].clone().filter(|l| !l.trim().is_empty()) else {
+        p.err(
+            i,
+            tag.col,
+            format!("a diagram shows its layout, layout=…, as the file has it: {form}."),
+        );
+        return None;
+    };
+    if !id.is_empty() && !member {
+        if let Some(shapes) = &p.names.shapes {
+            if !shapes.iter().any(|(a, b)| *a == id && *b == name) {
+                p.err(i, tag.col, format!("<diagram id=\"{id}\" name=\"{name}\"> is not a diagram of this file: keep a diagram's id and name as they are. A diagram cannot be created here."));
+                return None;
+            }
+        }
+        let key = format!("<diagram id=\"{id}\">");
+        if seen.contains(&key) {
+            p.err(
+                i,
+                tag.col,
+                format!("{key} appears twice on this slide; a diagram is written once."),
+            );
+            return None;
+        }
+        seen.push(key);
+    }
+    let mut nodes: Vec<DiagramNode> = vec![];
+    for j in i + 1..close {
+        let line = &p.lines[j];
+        let text = line.text;
+        if text.trim().is_empty() {
+            continue;
+        }
+        let indent = text.len() - text.trim_start_matches(' ').len();
+        let rest = &text[indent..];
+        let item = rest == "-" || rest.trim_end() == "-" || rest.starts_with("- ");
+        if !item {
+            let msg = if rest.starts_with('\t') {
+                "a diagram's node lines are indented with spaces: a child is two spaces, then - and its text.".to_string()
+            } else {
+                format!("a diagram's lines are its nodes, each - and its text (- alone for an empty node), a child indented by two spaces under its parent; {form}.")
+            };
+            p.err(j, indent + 1, msg);
+            return None;
+        }
+        let level = match indent {
+            0 => 0,
+            2 if !nodes.is_empty() => 1,
+            2 => {
+                p.err(j, 1, "a child node (indented by two spaces) comes after its parent: the diagram's first node is a top-level node, - text, with no indent.");
+                return None;
+            }
+            n if n >= 4 && n % 2 == 0 && nodes.last().is_some_and(|x| !x.children.is_empty()) => {
+                p.err(j, 1, "a diagram's nodes are at most two levels: a top-level node and its children. A third level (a child of a child) cannot be written; put this text in its parent child's text, or make it a child of the top-level node (two spaces).");
+                return None;
+            }
+            _ => {
+                p.err(j, 1, "a node is indented by none (a top-level node) or by two spaces (a child of the top-level node above it).");
+                return None;
+            }
+        };
+        let body = if rest.starts_with("- ") {
+            chars_of(line, indent + 2)
+        } else {
+            vec![]
+        };
+        let mut paras: Vec<String> = vec![];
+        if !body.iter().all(|c| c.2 == ' ') {
+            let saved = (p.in_cell, p.text_styles);
+            p.in_cell = true;
+            p.text_styles = true;
+            let out = p.inline_full(j, &body, None);
+            (p.in_cell, p.text_styles) = saved;
+            let out = out?;
+            let end = p.lines[j].end;
+            let (cps, _, _) = out.cell_paras(end);
+            for cp in &cps {
+                let plain = cp.style.is_none()
+                    && cp.content.spans.is_empty()
+                    && cp.content.units.iter().all(|u| {
+                        matches!(u.atom, Atom::Char(_))
+                            && u.marks == Marks::default()
+                            && u.props.is_empty()
+                    });
+                if !plain {
+                    p.err(j, indent + 3, format!("{NODE_TEXT}."));
+                    return None;
+                }
+            }
+            paras = cps.iter().map(|cp| cp.content.text()).collect();
+            if paras.iter().all(|t| t.is_empty()) {
+                paras.clear();
+            }
+        }
+        let node = DiagramNode {
+            paras,
+            children: vec![],
+        };
+        match level {
+            0 => nodes.push(node),
+            _ => nodes.last_mut().unwrap().children.push(node),
+        }
+    }
+    let head = HeadMap {
+        start: at,
+        end: p.lines[close].next,
+        mark: at + lead,
+    };
+    Some((
+        DiagramItem {
+            id,
+            name,
+            geom,
+            layout,
+            nodes,
+        },
+        ItemMap {
+            head,
+            blocks: vec![],
+        },
+    ))
+}
+
 const GROUP_FORM: &str = "a group is a line <group id=\"…\" name=\"…\" box=\"…\">, its objects' lines, then a line </group>, its id and name as they are in the file";
 
 /// The group opened on line `i` and closed on line `close`.
@@ -1987,6 +2234,17 @@ fn group(
             j = k + 1;
             continue;
         }
+        if is_diagram_open(t) {
+            let Some(k) = diagram_close(p, j, close) else {
+                p.err(j, 1, DIAGRAM_OPEN);
+                return None;
+            };
+            if let Some((d, _)) = diagram_item(p, j, k, &mut local, None, true) {
+                items.push(SlideItem::Diagram(d));
+            }
+            j = k + 1;
+            continue;
+        }
         if is_shape_line(t) {
             if let Some((sh, _)) = shape(p, j, &mut local, true) {
                 items.push(SlideItem::Shape(sh));
@@ -2010,7 +2268,7 @@ fn group(
                 j,
                 1,
                 format!(
-                    "a group holds its objects' lines only (<shape>, <picture/>, <line/>, <keep/>, <group>): {form}."
+                    "a group holds its objects' lines only (<shape>, <picture/>, <line/>, <diagram>, <keep/>, <group>): {form}."
                 ),
             );
         }
@@ -2121,6 +2379,7 @@ fn item_lines(out: &mut Vec<String>, items: &[SlideItem]) {
                     SlotObject::Picture(pic) => out.push(picture_line(pic)),
                     SlotObject::Table(t) => out.extend(table_lines(t)),
                     SlotObject::Chart(c) => out.push(chart_line(c)),
+                    SlotObject::Diagram(d) => out.extend(diagram_lines(d)),
                 }
             }
             SlideItem::Slot(sl) => {
@@ -2151,6 +2410,7 @@ fn item_lines(out: &mut Vec<String>, items: &[SlideItem]) {
             SlideItem::Picture(pic) => out.push(picture_line(pic)),
             SlideItem::Table(t) => out.extend(table_lines(t)),
             SlideItem::Chart(c) => out.push(chart_line(c)),
+            SlideItem::Diagram(d) => out.extend(diagram_lines(d)),
             SlideItem::Group(g) => {
                 out.push(format!(
                     "<group id=\"{}\" name=\"{}\"{}>",
@@ -2395,6 +2655,55 @@ pub fn chart_line(c: &ChartItem) -> String {
         attr(&cats).replace('\n', "&#10;"),
         attr(&series).replace('\n', "&#10;")
     ));
+    out
+}
+
+/// A diagram's lines: its tag, one `- text` line per node (a child
+/// indented by two spaces, `-` alone for an empty node), and `</diagram>`.
+pub fn diagram_lines(d: &DiagramItem) -> Vec<String> {
+    let mut tag = String::from("<diagram");
+    if !d.id.is_empty() {
+        tag.push_str(&format!(
+            " id=\"{}\" name=\"{}\"",
+            attr(&d.id),
+            attr(&d.name)
+        ));
+    }
+    tag.push_str(&geom_attrs(&d.geom));
+    let bare = !d.layout.is_empty()
+        && d.layout
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'));
+    if bare {
+        tag.push_str(&format!(" layout={}>", d.layout));
+    } else {
+        tag.push_str(&format!(" layout=\"{}\">", attr(&d.layout)));
+    }
+    let mut out = vec![tag];
+    fn node(out: &mut Vec<String>, n: &DiagramNode, indent: &str) {
+        let ps: Vec<CellPara> = n
+            .paras
+            .iter()
+            .map(|t| CellPara {
+                style: None,
+                content: Inline::plain(t),
+                props: Default::default(),
+            })
+            .collect();
+        let text = cell_text_with(&ps, true, &[]);
+        if text.is_empty() {
+            out.push(format!("{indent}-"));
+        } else {
+            out.push(format!("{indent}- {text}"));
+        }
+    }
+    for n in &d.nodes {
+        node(&mut out, n, "");
+        for c in &n.children {
+            node(&mut out, c, "  ");
+        }
+    }
+    out.push("</diagram>".into());
     out
 }
 

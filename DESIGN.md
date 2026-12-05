@@ -1218,7 +1218,12 @@ layout: Two Content
     `export_with_files` uses), so its image size is known before the
     export. An object the free form
     keeps as a `<keep/>` (a video, a linked image, artistic effects, a chart
-    the text cannot hold, SmartArt) stays its slot's `<keep/>`.
+    the text cannot hold, a SmartArt graphic beyond two levels of plain
+    text) stays its slot's `<keep/>`. A SmartArt graphic filling a slot
+    (built 2026-12-05, §10 item 24) is its marker, then
+    `<diagram layout=…>`, its nodes and `</diagram>` (Diagrams, below); it
+    is edited as a free one, and a bare marker and a diagram never fill a
+    slot.
   - *Why every slot shows its box (A over B):* round 5 tied A (every slot's
     box shown) and B (a slot's box shown only when the slide moved it) at the
     ceiling, with B 11% smaller in answers and 10% in input. Round 5's decks
@@ -1492,6 +1497,47 @@ layout: Two Content
     layout, a linked workbook, a combination, 3-D, stock, radar or other
     chart, and a chart in a group. A chart filling a layout's placeholder is
     its slot's line (§5.3, Slots).
+- **Diagrams** (built 2026-12-05, §10 item 24) are a SmartArt graphic's
+  nodes, read from its data model (the frame's `r:dm`), as a block:
+
+  ```
+  <diagram id="s3" name="Diagram 2" box="48 110 600 360" layout=vList5>
+  - 1단계<p/>서류 심사
+    - 지원서 접수
+  -
+  </diagram>
+  ```
+
+  - The tag holds `id`, `name`, `box` and `layout`, the last segment of the
+    layout's `uniqueId` (else the data's `loTypeId`). Each node is a `-`
+    line, its child indented two spaces, in the order of the `parOf`
+    connections' `srcOrd`; `<p/>` separates a node's paragraphs (its
+    `dgm:t`), and a bare `-` is an empty node. Node text is plain: marks
+    the file sets are kept on the characters that stay.
+  - A graphic is shown when its nodes are at most two levels of plain
+    paragraphs, every node a `node` point joined by `parOf`; anything else
+    (an assistant node, a third level, a field, a picture in a node, a
+    data part that is missing) stays `<keep kind="diagram"/>`.
+  - Written as the data model, which PowerPoint lays the graphic out from
+    (probed in PowerPoint for Mac 16.115.1, 2026-12-05). Left as shown, the
+    frame and its parts are not touched (GetPut). A text edit keeping the
+    tree's shape rewrites the nodes' `dgm:t` (each character keeping the
+    run of the one it aligns with) and the same text in the drawing cache
+    (`dsp:sp`); if the old text cannot be found there, the cache goes. An
+    added, deleted or moved node rewrites the points and connections: a new
+    node is a `node` point with fresh `parTrans`/`sibTrans` points and a
+    `parOf` connection, a deleted node takes its children, connections and
+    presentation points, `srcOrd` is renumbered, the presentation points
+    under each `presParOf` parent are put in their nodes' new order (the
+    last node still without its spacer), since PowerPoint lays the graphic
+    out from them, and the drawing cache, its slide relationship, its
+    content-type override and the `dsp:dataModelExt` go. A
+    moved or resized box writes the frame's `a:xfrm` only; a deleted block
+    takes the frame and its parts.
+  - Refused, with the reason: a new `<diagram>` (a graphic is made in
+    PowerPoint), a changed `layout`, a third level and formatting inside a
+    node. A diagram in a group is one of its objects, its nodes edited in
+    place.
 - **Other objects** the format does not model are
   a `<keep id kind summary box/>` line each (§5.1). They may be moved, resized,
   reordered or deleted, and their `id`, `kind` and `summary` never change;
@@ -1550,7 +1596,9 @@ layout: Two Content
   aligns with (a character-level diff), marks and formatting set where the
   text changes them; paragraphs added follow the last one. A paragraph
   holding what the text does not show (a field) is refused. The group's
-  fingerprint leaves its shapes' paragraphs and fills out. Otherwise only
+  fingerprint leaves its shapes' paragraphs and fills out. A SmartArt
+  graphic in a group is its `<diagram>` block, its nodes edited as at the
+  slide's level. Otherwise only
   the boxes of a group's objects change here: their names and number stay
   (refused with the reason). Groups are never created or ungrouped here.
   - *Turned and flipped groups* (built). A group with a rotation or flips
@@ -3036,8 +3084,10 @@ side.
     results in [fluency/round16/RESULTS.md](fluency/round16/RESULTS.md) and
     the kit in [fluency/round16/](fluency/round16/). The owner chose A on
     2026-12-05: node text is prose and needs no escaping, A's output tokens
-    were fewer, and both landed the same. The engine is built in a following
-    PR.
+    were fewer, and both landed the same. Built on 2026-12-05 as §5.3,
+    Diagrams describes it: the 6 pptx `diagram` keeps of `shp-shapes.pptx`,
+    `60810.pptx` and `ph-populated-placeholders.pptx` are `<diagram>`
+    blocks now.
 
 ## 11. Blind spots
 
