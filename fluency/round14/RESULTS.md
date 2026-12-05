@@ -103,3 +103,15 @@ Tokens include the fix round (Haiku 5.5, B).
 - *Insert › Slide Number* and *Insert › Date & Time* in a text box are unprobed
   ([CANDIDATES.md](CANDIDATES.md)); the tasks do not depend on them.
 - One run per prompt; the kit's model of a deck, not hanji's engine or PowerPoint.
+
+### Decision: A, the `<field>` tag
+
+The owner chose A on 2026-12-05: a Presentation field whose cached text is blank is `<field type=slidenum/>`, its
+`type` PowerPoint's `a:fld type` verbatim; writing the tag creates a field.
+
+- **A landed every task on the first try**, 72 of 72, with no invalid answer.
+- **One tag for every field**, as Documents use `<field>` for form fields; any `a:fld` type fits without a new tag.
+- **B's answers were 6.1% shorter**, mostly the tag's length; its miss was a copy slip, not the tag.
+
+Settled with the owner on the same day, from probe P4: typing over a field's shown text ends the field, as in
+PowerPoint. A field's cached text edited to something else becomes plain text, and the report says so.
