@@ -27,6 +27,16 @@ fn drawing_body(p: &Inline, w: &Entry) -> String {
         .collect()
 }
 
+fn drawing_xml(p: &Inline, w: &Entry) -> String {
+    let s = w.start.unwrap_or(0);
+    if w.end == Some(s + 1) {
+        if let Some(Atom::TextBox(ps)) = p.units.get(s).map(|u| &u.atom) {
+            return crate::drawing::with_paras(&w.xml[0], ps);
+        }
+    }
+    crate::drawing::with_body(&w.xml[0], &drawing_body(p, w))
+}
+
 /// What a run writes in place of its atoms: its drawings with text,
 /// symbols and pictures, and the paragraph's path.
 #[derive(Clone, Copy)]
@@ -933,7 +943,7 @@ impl<'a> Exporter<'a> {
                         if k.start != Some(at) {
                             continue;
                         }
-                        let x = crate::drawing::with_body(&k.xml[0], &drawing_body(p, k));
+                        let x = drawing_xml(p, k);
                         stack
                             .last_mut()
                             .unwrap()
@@ -1110,7 +1120,7 @@ impl<'a> Exporter<'a> {
             {
                 if Some(c) == w.start {
                     flush(&mut buf, &mut r, &mut tcount);
-                    let x = crate::drawing::with_body(&w.xml[0], &drawing_body(p, w));
+                    let x = drawing_xml(p, w);
                     r.children.push(node(fragment(&x)));
                 }
                 continue;
@@ -1165,6 +1175,7 @@ impl<'a> Exporter<'a> {
                 Atom::Comment(_) => {
                     return Err("a <comment> that was not in the file cannot be created".into())
                 }
+                Atom::TextBox(_) => return Err(crate::drawing::NO_NEW_TEXTBOX.into()),
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err(
                         "an <ins> or <del> that was not in the file cannot be created".into(),

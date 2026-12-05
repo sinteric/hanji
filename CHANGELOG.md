@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Show a docx text box of several paragraphs as `<textbox>…</textbox>` at
+  its object's anchor (the owner, 2026-12-05; DESIGN.md §5.1 Text boxes,
+  §10 item 21; no A/B round, a light fluency check follows), its body
+  following a multi-paragraph table cell's `<p/>` rule:
+  `**<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>Hyperlink**`.
+  The box may be the drawing's own or the one text-bearing member of a VML
+  group, a DrawingML group or a canvas whose other members hold no text,
+  picture, OLE object or nested group; a one-paragraph box keeps the
+  undelimited form, in a group too. Each paragraph is plain text; `<br/>`,
+  marks and other tags inside are refused. An edit rewrites the paragraphs
+  in place (each keeps its paragraph and first-run properties, a new one
+  takes the last one's), in both branches of an `mc:AlternateContent`;
+  left as shown, the drawing is written back byte for byte. Deleting the
+  tag removes the object and is reported, moving it moves the object, and
+  an empty body or a `<textbox>` the file has no object for is refused. A
+  body edited to one paragraph reads back undelimited (`canonicalized`).
+  A tracked-change export refuses an added or changed body. pptx and hwpx
+  refuse the tag; hwpx boxes still join with `<br/>`. Corpus keeps:
+  48 → 47 (docx `drawing` 8 → 7; `WordWithAttachments.docx` 1 → 0). Checked
+  in Word for Mac 16.115.1: no repair prompt; the box keeps its size.
 - Show a docx legacy VML WordArt as text, as a text box's text is
   (DESIGN.md §5.1 Text boxes; no new syntax, so no fluency round): a
   `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line

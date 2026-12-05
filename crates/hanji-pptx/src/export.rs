@@ -1602,6 +1602,7 @@ impl<'a> Exporter<'a> {
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err("tracked changes are not supported by the pptx engine yet".into())
                 }
+                Atom::TextBox(_) => return Err(TEXTBOX.into()),
                 Atom::NoteRef(_) => {
                     return Err("footnotes are not supported by the pptx engine yet".into())
                 }
@@ -1722,6 +1723,7 @@ impl<'a> Exporter<'a> {
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err("tracked changes are not supported by the pptx engine yet".into())
                 }
+                Atom::TextBox(_) => return Err(TEXTBOX.into()),
                 Atom::NoteRef(_) => {
                     return Err("footnotes are not supported by the pptx engine yet".into())
                 }
@@ -3599,3 +3601,5 @@ fn visible_ids<'b>(items: &[&ItemG], head: impl Fn(&ItemG) -> &'b Head) -> Vec<u
     }
     out
 }
+
+const TEXTBOX: &str = "<textbox> is a Word document's text box with several paragraphs; a slide's shape holds its paragraphs itself: write the text without the tag.";

@@ -69,9 +69,7 @@ fn the_corpus_wordart_shows_as_text() {
     for s in STRINGS {
         assert!(text.contains(s), "{s:?} in {text}");
     }
-    assert_eq!(text.matches("summary=\"vml shape\"").count(), 1, "{text}");
-    let canvas = text.lines().find(|l| l.contains("vml shape")).unwrap();
-    assert!(canvas.contains("Hyperlink"), "{canvas}");
+    assert!(!text.contains("summary=\"vml shape\""), "{text}");
 }
 
 #[test]

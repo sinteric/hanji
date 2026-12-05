@@ -344,6 +344,13 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
                 disabled: r.below(3) == 0,
             })),
             9 => Atom::Char('!'),
+            10 => {
+                let mut paras: Vec<String> = (0..1 + r.below(3))
+                    .map(|_| (0..r.below(6)).map(|_| *r.pick(ALPHABET)).collect())
+                    .collect();
+                paras[0].push('x');
+                Atom::TextBox(paras)
+            }
             _ => Atom::Char(*r.pick(ALPHABET)),
         };
         units.push(Unit::new(atom, marks));
@@ -353,7 +360,7 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
         let a = r.below(units.len() - 1);
         let b = a + 1 + r.below(units.len() - a - 1);
         for u in &mut units[a..b] {
-            if matches!(u.atom, Atom::Picture(_)) {
+            if matches!(u.atom, Atom::Picture(_) | Atom::TextBox(_)) {
                 u.atom = Atom::Char('p');
             }
         }
@@ -1094,6 +1101,121 @@ fn comment_is_a_raw_body_tag() {
         e[0].contains("<comment> is not closed by </comment>"),
         "{e:?}"
     );
+}
+
+fn textboxes(text: &str) -> Vec<Vec<String>> {
+    let d = parse(text).unwrap_or_else(|e| panic!("{}", diag::render(&e)));
+    let mut out = vec![];
+    for b in &d.blocks {
+        let cells: Vec<&Inline> = match b {
+            Block::Para(p) => vec![&p.content],
+            Block::Table(t) => t
+                .rows
+                .iter()
+                .flatten()
+                .filter_map(|c| match c {
+                    Cell::Text(ps) => Some(ps.iter().map(|p| &p.content)),
+                    _ => None,
+                })
+                .flatten()
+                .collect(),
+            _ => vec![],
+        };
+        for i in cells {
+            for u in &i.units {
+                if let Atom::TextBox(ps) = &u.atom {
+                    out.push(ps.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn a_textbox_holds_paragraphs_separated_by_p() {
+    let t = doc("**<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>Hyperlink** {size=20pt}\n");
+    assert_eq!(roundtrip(&t), t);
+    assert_eq!(
+        textboxes(&t),
+        [["Словарь", "dictionary", "Луғат", ""]
+            .map(String::from)
+            .to_vec()]
+    );
+    let t = doc("a<textbox><p/>b<p/><p/>c</textbox>d\n");
+    assert_eq!(roundtrip(&t), t);
+    assert_eq!(
+        textboxes(&t),
+        [["", "b", "", "c"].map(String::from).to_vec()]
+    );
+    let t = doc("<textbox>one</textbox>\n");
+    assert_eq!(roundtrip(&t), t);
+    assert_eq!(textboxes(&t), [vec!["one".to_string()]]);
+}
+
+#[test]
+fn a_textbox_body_is_escaped_as_plain_text() {
+    let paras: Vec<String> = [
+        "사전 & <dict>",
+        "a **b** ~c~ \\ [d](e) $f$ {g}",
+        "<p/> </textbox>",
+    ]
+    .map(String::from)
+    .to_vec();
+    let line = serialize::textbox_text(&paras);
+    assert!(line.starts_with("<textbox>사전 & \\<dict><p/>"), "{line}");
+    assert!(line.contains("\\<p/> \\</textbox></textbox>"), "{line}");
+    let t = doc(&format!("x {line} y\n"));
+    assert_eq!(roundtrip(&t), t);
+    assert_eq!(textboxes(&t), [paras]);
+}
+
+#[test]
+fn a_textbox_in_a_table_cell_keeps_the_cells_paragraphs() {
+    let t = doc("| x<textbox>a<p/>b</textbox><p/>y | z |\n|---|---|\n");
+    assert_eq!(roundtrip(&t), t);
+    assert_eq!(textboxes(&t), [["a", "b"].map(String::from).to_vec()]);
+    let d = parse(&t).unwrap();
+    let Block::Table(tb) = &d.blocks[0] else {
+        panic!("{d:?}")
+    };
+    let Cell::Text(ps) = &tb.rows[0][0] else {
+        panic!("{tb:?}")
+    };
+    assert_eq!(ps.len(), 2);
+}
+
+#[test]
+fn a_textbox_refuses_what_its_paragraphs_cannot_hold() {
+    let plain = "a text box's paragraphs hold plain text separated by <p/>";
+    for (body, why) in [
+        ("<textbox></textbox>", "delete the tag"),
+        ("<textbox/>", "delete the tag"),
+        ("<textbox><p/><p/></textbox>", "delete the tag"),
+        ("<textbox>a<br/>b</textbox>", plain),
+        ("<textbox>**a**<p/>b</textbox>", plain),
+        ("<textbox>a<p style=\"Title\"/>b</textbox>", plain),
+        ("<textbox>[a](https://e.x)<p/>b</textbox>", plain),
+        (
+            "<textbox>a<p/><keep id=\"k1\" kind=\"drawing\" summary=\"x\"/></textbox>",
+            plain,
+        ),
+        ("<textbox>a<comment>c</comment><p/>b</textbox>", plain),
+        (
+            "<textbox>a<p/><textbox>b<p/>c</textbox></textbox>",
+            "cannot hold another <textbox>",
+        ),
+        ("<textbox x=\"1\">a<p/>b</textbox>", "takes no attributes"),
+        ("<textbox>a<p/>b", "not closed by </textbox>"),
+        ("a</textbox>", "without an opening <textbox>"),
+        (
+            "[x<textbox>a<p/>b</textbox>](https://e.x)",
+            "cannot be inside a link",
+        ),
+    ] {
+        let e = errors(&format!("{body}\n"));
+        assert!(e.iter().any(|m| m.contains(why)), "{body}: {e:?}");
+    }
 }
 
 #[test]

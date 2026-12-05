@@ -914,6 +914,7 @@ impl<'a> Placer<'a> {
         }
         self.spanning_wraps();
         self.picture_anchors();
+        self.textbox_anchors();
         self.chart_anchors();
         self.field_anchors();
         self.comment_anchors();
@@ -1467,6 +1468,61 @@ impl<'a> Placer<'a> {
         }
     }
 
+    fn textbox_anchors(&mut self) {
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<(&'a Entry, &'a [String])> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap {
+                continue;
+            }
+            let Some(body) = textbox_at(self.old, e) else {
+                continue;
+            };
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. }) if textbox_at(self.new, entry).is_some() => {
+                    covered.insert((entry.path.clone(), entry.start.unwrap_or(0)));
+                }
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push((e, body)),
+            }
+        }
+        let mut free: Vec<(Path, usize, &[String])> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if let Atom::TextBox(ps) = &u.atom {
+                    if !covered.contains(&(path.clone(), c)) {
+                        free.push((path.clone(), c, ps.as_slice()));
+                    }
+                }
+            }
+        }
+        let mut left = vec![];
+        for (e, body) in orphans {
+            match free.iter().position(|f| f.2 == body) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => left.push(e),
+            }
+        }
+        for e in left {
+            let to = self.para_map.get(&e.path).cloned();
+            match free.iter().position(|f| Some(&f.0) == to.as_ref()) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out.insert(
+                        e.id,
+                        Status::Removed("the text box was deleted".into()).into(),
+                    );
+                }
+            }
+        }
+    }
+
     fn chart_anchors(&mut self) {
         let mut covered: HashSet<(Path, usize)> = HashSet::new();
         let mut orphans: Vec<&'a Entry> = vec![];
@@ -2002,6 +2058,17 @@ fn covers_atom(blocks: &[Block], e: &Entry, pred: impl Fn(&Atom) -> bool) -> boo
     };
     let (s, en) = (e.start.unwrap_or(0), e.end.unwrap_or(0));
     en == s + 1 && inl.units.get(s).is_some_and(|u| pred(&u.atom))
+}
+
+fn textbox_at<'b>(blocks: &'b [Block], e: &Entry) -> Option<&'b [String]> {
+    let (s, en) = (e.start?, e.end?);
+    if en != s + 1 {
+        return None;
+    }
+    match &inline_at(blocks, &e.path)?.units.get(s)?.atom {
+        Atom::TextBox(ps) => Some(ps),
+        _ => None,
+    }
 }
 
 fn covers_revision(blocks: &[Block], e: &Entry) -> bool {
