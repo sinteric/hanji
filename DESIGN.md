@@ -2099,6 +2099,11 @@ and back, refusals); the scorer parses both notations into one tree. 48 tasks
   ways (build up, linearize), by script. Word's LaTeX conversion could not
   be scripted (its input switch is not in the dictionary).
 
+**Light re-check 2026-12-05** — the shipped guide and real reads, 21 tasks
+on the constructs of rounds 10–15 scored by the engine (Sonnet 5.5 21/21,
+Haiku 5.5 19/21, Sonnet 4.6 20/21):
+[fluency/recheck-2026-12-05/RESULTS.md](fluency/recheck-2026-12-05/RESULTS.md).
+
 ## 7. Engines (surveyed 2026-09-28)
 
 Engines work only at import, export and preview. Every engine is behind this

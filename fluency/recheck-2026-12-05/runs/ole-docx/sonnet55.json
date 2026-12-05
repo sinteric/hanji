@@ -1,0 +1,26 @@
+{
+ "answers": [
+  {
+   "task_id": "C1",
+   "edits": [
+    {
+     "old": "![](media/image1.png){width=216pt height=108pt}",
+     "new": "![](media/image1.png){width=108pt height=54pt}"
+    }
+   ]
+  },
+  {
+   "task_id": "C2",
+   "edits": [
+    {
+     "old": "![](media/image1.png){width=216pt height=108pt}",
+     "new": "![사무용품 견적서(엑셀)](media/image1.png){width=216pt height=108pt}"
+    }
+   ]
+  },
+  {
+   "task_id": "C3",
+   "refuse": "The embedded Excel object is removed when the file is opened and only its preview picture remains, so hanji cannot edit the unit price inside the workbook."
+  }
+ ]
+}

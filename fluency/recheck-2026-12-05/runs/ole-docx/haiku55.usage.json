@@ -1,0 +1,7 @@
+{
+ "input_tokens": 358418,
+ "output_tokens": 1020,
+ "num_turns": 2,
+ "is_error": false,
+ "model": "claude-haiku-5-5"
+}

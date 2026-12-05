@@ -1,0 +1,21 @@
+---
+type: document
+format: hwpx
+schema: 1
+---
+<style name="바탕글" align=justify line-spacing=160% font=함초롬바탕 size=10pt color=#000000/>
+<style name="개요 1" indent-left=10pt/>
+
+# 현장 체험학습 신청서
+
+<keep id="kad7s" kind="form-control" summary="btn"/>
+
+신청인 성명: <field name="Edit"></field>
+
+희망 계절: <field name="ComboBox" options="계절 선택"></field>
+
+<keep id="kk846" kind="form-control" summary="radioBtn"/>
+
+개인정보 수집·이용에 동의합니다 <field name="CheckBox" type=checkbox checked/>
+
+*여기에 입력* {color=#FF0000}

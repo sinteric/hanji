@@ -1,0 +1,40 @@
+{
+ "answers": [
+  {
+   "task_id": "F1",
+   "edits": [
+    {
+     "old": "<chart type=column title=\"분기별 매출(억 원)\" categories=\"1분기|2분기\" series=\"국내: 11.2|11.8; 해외: 3.1|3.6\"/>",
+     "new": "<chart type=column title=\"분기별 매출(억 원)\" categories=\"1분기|2분기|3분기\" series=\"국내: 11.2|11.8|12.4; 해외: 3.1|3.6|4.1\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "F2",
+   "edits": [
+    {
+     "old": "<picture src=\"media/image1.png\" crop=\"16.7 0 16.7 0\" alt=\"image.png\"/>",
+     "new": "<picture src=\"media/image1.png\" alt=\"부산 해운대점 외관\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "F3",
+   "edits": [
+    {
+     "old": "부산 해운대점, 2026년 9월 개점\n::footer box=\"246 501 228 29\" font=\"맑은 고딕\" size=12pt color=tx1*::\n영업본부 내부 자료",
+     "new": "부산 해운대점, 2026년 9월 개점\n::footer box=\"246 501 228 29\" font=\"맑은 고딕\" size=12pt color=tx1*::\n영업본부 내부 자료\n::number box=\"516 501 168 29\"::\n<field type=slidenum/>"
+    }
+   ]
+  },
+  {
+   "task_id": "F4",
+   "edits": [
+    {
+     "old": "<field type=datetime1/>",
+     "new": "<field type=datetime3/>"
+    }
+   ]
+  }
+ ]
+}

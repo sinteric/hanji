@@ -1,0 +1,20 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" line-spacing=100% font="Times New Roman" size=10pt color=#000000/>
+
+**사무용품 구매 품의서**
+
+1\. 목적: 4분기 신규 입사자 12명의 업무용 사무용품을 일괄 구매하고자 합니다.
+
+2\. 견적 내역: 아래 견적서(엑셀)를 참고하십시오.
+
+![](media/image1.png){width=216pt height=108pt}
+
+3\. 예산: 총 2,340,000원 (부가세 포함), 일반관리비에서 집행합니다.
+
+4\. 납품 일정: 발주 후 7일 이내
+
+위와 같이 구매하고자 하오니 승인하여 주시기 바랍니다.

@@ -1,0 +1,40 @@
+{
+ "answers": [
+  {
+   "task_id": "B1",
+   "edits": [
+    {
+     "old": "<chart width=432pt height=252pt type=column title=\"분기별 매출(억 원)\" categories=\"1분기|2분기\" series=\"국내: 98|104; 해외: 27|30\"/>",
+     "new": "<chart width=432pt height=252pt type=column title=\"분기별 매출(억 원)\" categories=\"1분기|2분기|3분기\" series=\"국내: 98|104|118; 해외: 27|30|34\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "B2",
+   "edits": [
+    {
+     "old": "$A=P(1+r)^2$",
+     "new": "$A=P(1+r)^3$"
+    }
+   ]
+  },
+  {
+   "task_id": "B3",
+   "edits": [
+    {
+     "old": "$A=P(1+r)^2$",
+     "new": "$A=P(1+r)^2$\n\n$\\sigma=\\sqrt{\\frac{1}{n}\\sum_{i=1}^{n}(x_i-\\mu)^2}$"
+    }
+   ]
+  },
+  {
+   "task_id": "B4",
+   "edits": [
+    {
+     "old": "3분기 매출은 전년 동기 대비 12% 증가한 152억 원을 기록하였다.",
+     "new": "3분기 매출은 전년 동기 대비 14% 증가한 155억 원을 기록하였다."
+    }
+   ]
+  }
+ ]
+}

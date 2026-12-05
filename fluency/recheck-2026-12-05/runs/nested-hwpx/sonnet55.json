@@ -1,0 +1,17 @@
+{
+ "answers": [
+  {
+   "task_id": "E1",
+   "edits": [
+    {
+     "old": "1. 기 관 명 : {align=left",
+     "new": "1. 기 관 명 : 파주에너지(주) {align=left"
+    }
+   ]
+  },
+  {
+   "task_id": "E2",
+   "refuse": "'000 대표이사직인' is inside a nested table that hanji shows only as an uneditable <keep kind=\"table\"> placeholder, so its text cannot be changed."
+  }
+ ]
+}

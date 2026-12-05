@@ -1,0 +1,28 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" line-spacing=100% font="Times New Roman" size=10pt color=#000000/>
+
+**해외 출장 신청서**
+
+아래 항목을 모두 채운 뒤 경영지원실에 제출합니다.
+
+신청인: <field name="Text1" max=10></field>
+
+소속 부서: <field name="Dropdown1" options="영업본부|기술연구소|경영지원실">영업본부</field>
+
+출장 일수: <field name="Text2" type=number format="0">5</field>
+
+출발일: <field name="출발일" type=date format="yyyy. M. d.">2026. 12. 14.</field>
+
+항공 좌석: <field name="좌석 등급" options="일반석|비즈니스석"></field>
+
+숙소 예약 필요 <field name="Check1" type=checkbox/>
+
+여권 사본 첨부 <field name="Check2" type=checkbox checked/>
+
+출장비 합계(원): <field name="Total" type=number disabled>1850000</field>
+
+※ 출장비 합계는 경영지원실이 계산합니다.
