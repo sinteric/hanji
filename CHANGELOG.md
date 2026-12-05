@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Fix two whole-text writes (`hanji write`) that an exact edit of the
+  same change got right (DESIGN.md §5.1 Text boxes). A paragraph whose
+  text is all replaced, and that no other new paragraph takes, is the
+  paragraph at its place, in every format: before, a write dropped its
+  properties (docx pPr and rsids), and a docx text box (or VML WordArt)
+  that was its whole content went with them, reported as removed. And
+  text written right at either end of a wrap the text shows as plain text
+  (a text box, a field's result, a content control) and continuing the
+  word there joins it, as an edit's span widened to whole words does:
+  `здесь???` now lands in the box, not in a new run after it. Text after a
+  space stays outside, as with edit.
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a

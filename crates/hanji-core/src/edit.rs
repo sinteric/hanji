@@ -1013,6 +1013,51 @@ mod tests {
     }
 
     #[test]
+    fn a_rewrite_keeps_a_rewritten_paragraph_and_lets_words_join_its_wrap() {
+        let styles = StyleSet {
+            paragraph: vec![StyleDef::new("Normal", "Normal")],
+            default_paragraph: "Normal".into(),
+            ..Default::default()
+        };
+        // Paragraph 1 is all a wrap (a text box) over one run.
+        let rem = Remainder {
+            format: "docx".into(),
+            styles,
+            entries: vec![
+                entry(1, Kind::Ppr, vec![1], None, None),
+                entry(2, Kind::Wrap, vec![1], Some(0), Some(12)),
+                entry(3, Kind::Run, vec![1], Some(0), Some(12)),
+            ],
+            next_id: 4,
+            ..Default::default()
+        };
+        let text =
+            "---\ntype: document\nformat: docx\nschema: 1\n---\nFirst\n\nMy Text Here\n\nLast\n";
+        let caps = Capabilities::default();
+        let at = |new: &str, id| {
+            let r = rewrite(&rem, text, &text.replace("My Text Here", new), caps).unwrap();
+            assert!(
+                r.report.refused.is_empty() && r.report.removed.is_empty(),
+                "{new}: {:?}",
+                r.report
+            );
+            let e = r.remainder.entries.iter().find(|e| e.id == id).unwrap();
+            (e.path.clone(), e.start, e.end)
+        };
+        assert_eq!(at("Totally new", 1), (vec![1], None, None));
+        assert_eq!(at("Totally new", 2), (vec![1], Some(0), Some(11)));
+        assert_eq!(at("My Text Here???", 2), (vec![1], Some(0), Some(15)));
+        assert_eq!(at("¿My Text Here", 2), (vec![1], Some(0), Some(13)));
+        assert_eq!(at("¿My Text Here", 3), (vec![1], Some(0), Some(13)));
+        assert_eq!(at("My Text Here too", 2), (vec![1], Some(0), Some(12)));
+        assert_eq!(at("so My Text Here", 2), (vec![1], Some(3), Some(15)));
+        // An exact edit of the same text places them alike.
+        let r = edit(&rem, text, "My Text Here", "My Text Here???", caps).unwrap();
+        let w = r.remainder.entries.iter().find(|e| e.id == 2).unwrap();
+        assert_eq!((w.start, w.end), (Some(0), Some(15)));
+    }
+
+    #[test]
     fn footnote_definitions_do_not_shift_later_blocks() {
         let styles = StyleSet {
             paragraph: vec![StyleDef::new("Normal", "Normal")],
