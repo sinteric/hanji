@@ -809,3 +809,163 @@ fn the_guide_s_formatting_example_is_a_docx_text() {
         String::from_utf8(package::get(&parts, "word/styles.xml").unwrap().to_vec()).unwrap();
     assert!(styles.contains("<w:name w:val=\"Callout\"/>"), "{styles}");
 }
+
+#[test]
+fn an_edit_list_is_checked_once_after_its_last_edit() {
+    let mut ws = ws();
+    let o = open(&mut ws, "crates/hanji-pptx/corpus/korean-deck.pptx");
+    let chart = "<chart type=pie categories=\"국내|해외\" series=\"매출: 12.4|4.1\"/>";
+    ws.edit(
+        &o.doc_id,
+        1,
+        &one("감사합니다", &format!("감사합니다\n::body::\n{chart}")),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let (rev, t) = text(&ws, &o.doc_id);
+    assert!(
+        t.contains(&format!("::body box=\"36 126 648 356\"::\n{chart}")),
+        "the chart's slot shows its box before export: {t}"
+    );
+    putget(&mut ws, &o.doc_id, "korean-deck.pptx");
+    let line = t.lines().position(|l| l == chart).unwrap() + 1;
+
+    let categories = TextEdit::new("categories=\"국내|해외\"", "categories=\"국내|해외|기타\"");
+    let bad = [categories.clone(), TextEdit::new("type=pie", "type=column")];
+    let e = ws.edit(&o.doc_id, rev, &bad).unwrap_err();
+    assert_eq!((e.code, e.detail.edit), (Code::Invalid, None), "{e:?}");
+    assert!(!e.message.starts_with("edit "), "{}", e.message);
+    assert_eq!(e.detail.diagnostics[0].line, line, "{e:?}");
+    assert!(
+        e.detail.diagnostics[0].message.contains("3 categories"),
+        "{e:?}"
+    );
+    assert_eq!(ws.history(&o.doc_id).unwrap().head, rev);
+
+    let missing = [categories.clone(), TextEdit::new("없는 글", "x")];
+    let e = ws.edit(&o.doc_id, rev, &missing).unwrap_err();
+    assert_eq!((e.code, e.detail.edit), (Code::NoMatch, Some(2)), "{e:?}");
+    assert!(e.message.starts_with("edit 2 of 2: "), "{}", e.message);
+
+    let series = TextEdit::new(
+        "기타\" series=\"매출: 12.4|4.1\"",
+        "기타\" series=\"매출: 12.4|4.1|2.0\"",
+    );
+    let c = ws
+        .edit(&o.doc_id, rev, &[categories, series])
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(c.revision, rev + 1);
+    let (_, t) = text(&ws, &o.doc_id);
+    assert!(
+        t.contains("<chart type=pie categories=\"국내|해외|기타\" series=\"매출: 12.4|4.1|2.0\"/>"),
+        "{t}"
+    );
+    putget(&mut ws, &o.doc_id, "korean-deck.pptx");
+}
+
+#[test]
+fn a_pending_edit_list_is_rebased_and_checked_once() {
+    let mut ws = ws();
+    let o = open(&mut ws, "crates/hanji-pptx/corpus/korean-deck.pptx");
+    let chart = "<chart type=pie categories=\"국내|해외\" series=\"매출: 12.4|4.1\"/>";
+    ws.edit(
+        &o.doc_id,
+        1,
+        &one("감사합니다", &format!("감사합니다\n::body::\n{chart}")),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let (_, exported) = ws.export_bytes(&o.doc_id, None, &ACK).unwrap();
+    let polished = person_edits(
+        &exported,
+        "ppt/slides/slide1.xml",
+        "3분기 영업 보고",
+        "3분기 영업 실적",
+    );
+    ws.reimport_bytes_at_revision(&o.doc_id, 2, "korean-deck.pptx", &polished)
+        .unwrap();
+    let c = ws
+        .edit(
+            &o.doc_id,
+            2,
+            &[
+                TextEdit::new("국내|해외\"", "국내|해외|기타\""),
+                TextEdit::new("12.4|4.1\"", "12.4|4.1|2.0\""),
+            ],
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(c.rebased_over, [3]);
+    let (_, t) = text(&ws, &o.doc_id);
+    assert!(
+        t.contains("3분기 영업 실적")
+            && t.contains("categories=\"국내|해외|기타\" series=\"매출: 12.4|4.1|2.0\""),
+        "{t}"
+    );
+    putget(&mut ws, &o.doc_id, "korean-deck.pptx");
+}
+
+#[test]
+fn a_field_replaced_by_text_is_reported_by_its_name() {
+    let mut ws = ws();
+    let o = open(&mut ws, "crates/hanji-pptx/corpus/korean-deck.pptx");
+    ws.edit(
+        &o.doc_id,
+        1,
+        &one(
+            "영업본부 · 2026년 10월\n",
+            "영업본부 · 2026년 10월\n::date::\n<field type=datetime1/>\n",
+        ),
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let (_, bytes) = ws.export_bytes(&o.doc_id, None, &ACK).unwrap();
+    let d = ws.open_bytes("dated.pptx", &bytes, None).unwrap();
+    let c = ws
+        .edit(
+            &d.doc_id,
+            1,
+            &one("<field type=datetime1/>", "2026년 12월 5일"),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(c.removed.is_empty(), "{c:?}");
+    assert_eq!(c.replaced.len(), 1, "{c:?}");
+    assert_eq!(c.replaced[0].kind, "field type=datetime1");
+    assert!(
+        c.replaced[0].reason.contains("plain text")
+            && c.replaced[0].reason.contains("no longer updates"),
+        "{c:?}"
+    );
+}
+
+#[test]
+fn a_spreadsheet_read_written_back_with_its_data_blocks_is_refused_with_the_reason() {
+    let mut ws = ws();
+    let o = open(&mut ws, "crates/hanji-xlsx/corpus/korean-sales.xlsx");
+    let r = ws
+        .read(&o.doc_id, None, &Window::table_rows("Sales", "4:6"))
+        .unwrap();
+    let data = r.data.clone().unwrap();
+    assert!(data.starts_with("<data table=\"Sales\""), "{data}");
+    let shown = format!("{}\n{data}", r.text);
+    let e = ws.write(&o.doc_id, r.revision, &shown).unwrap_err();
+    assert_eq!(e.code, Code::Invalid);
+    assert_eq!(e.detail.diagnostics.len(), 1, "one per block: {e:?}");
+    let m = &e.detail.diagnostics[0].message;
+    assert!(
+        m.contains("read-only view of cells")
+            && m.contains("hanji ops")
+            && !m.contains("inside a sheet"),
+        "{m}"
+    );
+    let at = r.text.find("</sheet>").unwrap();
+    let inside = format!(
+        "{}<data table=\"Sales\">\n| row | 월 |\n|---|---|\n</data>\n{}",
+        &r.text[..at],
+        &r.text[at..]
+    );
+    let e = ws.write(&o.doc_id, r.revision, &inside).unwrap_err();
+    assert_eq!(e.detail.diagnostics.len(), 1, "inside a sheet too: {e:?}");
+    assert!(
+        e.detail.diagnostics[0]
+            .message
+            .contains("read-only view of cells"),
+        "{e:?}"
+    );
+}

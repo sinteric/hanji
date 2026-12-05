@@ -1,4 +1,4 @@
-use hanji_core::edit::rewrite_in;
+use hanji_core::edit::{edit_in, rewrite_in};
 use hanji_core::{
     Capabilities, Engine, EngineError, ImportOptions, Imported, Part, Remainder, TextModel,
 };
@@ -392,6 +392,67 @@ fn a_new_object_fills_an_empty_slot_of_its_kind() {
     assert!(
         back.contains("::chart box=\"216 162 288 216\"::\n<chart type=column title=\"분기별 매출\" categories=\"1분기|2분기\" series=\"국내: 12.4|13.1\"/>"),
         "{back}"
+    );
+}
+
+#[test]
+fn an_object_written_into_an_empty_slot_reads_back_with_its_box_before_export() {
+    let imp = import(&deck(POPULATED));
+    let text = appended(
+        &imp,
+        "layout: 7_Custom Layout\n::picture::\n<picture src=\"media/image2.png\" alt=\"로고\"/>\n\n---\n\nlayout: 3_Custom Layout\n::table::\n<table cols=\"144 144\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\">\n| 항목 | 값 |\n|---|---|\n| 목표 | 1,500 |\n</table>\n\n---\n\nlayout: 2_Custom Layout\n::chart::\n<chart type=column categories=\"1분기|2분기\" series=\"국내: 12.4|13.1\"/>\n",
+    );
+    let r = rewrite_in(&PptxModel, &imp.remainder, &imp.text, &text, CAPS).unwrap();
+    let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+    for shown in [
+        "::picture box=\"216 162 288 216\"::\n<picture src=\"media/image2.png\" crop=\"23.3 0 23.3 0\" alt=\"로고\"/>",
+        "::table box=\"216 162 288 58\"::\n<table cols=\"144 144\"",
+        "::chart box=\"216 162 288 216\"::\n<chart type=column",
+    ] {
+        assert!(stored.contains(shown), "{shown:?} not in\n{stored}");
+    }
+    let (parts, back) = export(&stored, &r.remainder);
+    assert_eq!(back, stored, "PutGet on the stored text");
+    assert!(
+        tree(&parts, "ppt/slides/slide10.xml").contains("<a:srcRect l=\"23333\" r=\"23333\"/>"),
+        "the crop the write gives, not the one the text rounds"
+    );
+    assert!(
+        tree(&parts, "ppt/slides/slide11.xml")
+            .contains("<a:off x=\"2743200\" y=\"2057400\"/><a:ext cx=\"3657600\" cy=\"741680\"/>"),
+        "PowerPoint's rows"
+    );
+
+    let imp = import(&deck("korean-deck.pptx"));
+    let from = "감사합니다";
+    let to = "감사합니다\n::body::\n<chart type=pie categories=\"국내|해외\" series=\"매출: 12.4|4.1\"/>";
+    let r = edit_in(&PptxModel, &imp.remainder, &imp.text, from, to, CAPS).unwrap();
+    let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+    assert!(
+        stored.contains("::body box=\"36 126 648 356\"::\n<chart type=pie"),
+        "{stored}"
+    );
+    assert_eq!(export(&stored, &r.remainder).1, stored, "PutGet");
+
+    let body = "::body box=\"216 162 288 216\" font=Calibri size=32pt color=tx1::\n- Content\n";
+    let imp = import(&deck(POPULATED));
+    let text = imp.text.replacen(
+        body,
+        "::body::\n<picture src=\"media/image1.png\" alt=\"몬티\"/>\n",
+        1,
+    );
+    let r = rewrite_in(&PptxModel, &imp.remainder, &imp.text, &text, CAPS).unwrap();
+    let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+    assert!(
+        stored.contains("<picture src=\"media/image1.png\" alt=\"몬티\"/>"),
+        "{stored}"
+    );
+    let (parts, back) = export(&stored, &r.remainder);
+    assert_eq!(back, stored, "PutGet");
+    assert!(
+        tree(&parts, "ppt/slides/slide6.xml")
+            .contains("<a:off x=\"3857625\" y=\"2409825\"/><a:ext cx=\"1428750\" cy=\"2038350\"/>"),
+        "centred exactly"
     );
 }
 

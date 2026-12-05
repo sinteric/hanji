@@ -124,7 +124,13 @@ package ─────────────────────► model
 - **Identity without IDs in the text.** Edits are exact spans against a known
   revision (read-before-edit), so the system knows which blocks and runs
   changed and re-anchors remainder entries by diff. Only placeholders carry
-  visible IDs. A whole-file rewrite is aligned block-by-block by diff.
+  visible IDs. A whole-file rewrite is aligned block-by-block by diff. A
+  list of edits is applied in order, each `old` matched once in the text
+  the edits before it leave, and the text is checked once, after the last
+  edit (the owner, 2026-12-05): one change that must stay consistent, a
+  chart's categories and its series, may span edits. A refusal points at
+  the final text's line and column; an `old` that does not match names its
+  edit.
 - **Human polish.** A file edited in Office is re-imported as a new revision:
   modelled changes show up as a text diff; remainder changes are kept
   silently. `reimport --base-rev N` names the revision exported for editing;
@@ -346,8 +352,8 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   around it (a `Wrap` entry). Left as it is, the field is written back byte
   for byte. Typing over its text ends the field, as PowerPoint does (probe
   P4, round 14): text edited to anything else becomes a plain run (`a:r`)
-  with that text and the field's `a:rPr`, and the report says the field was
-  removed (in a table cell or a group's shape, whose text the table's or
+  with that text and the field's `a:rPr`, and the report names the field
+  (`field type=datetime1`) and says it was replaced by text (in a table cell or a group's shape, whose text the table's or
   group's entry holds, the field becomes plain text the same way but the
   report does not name it yet); changing only its marks or formatting
   keeps it. Deleting all of
@@ -1027,7 +1033,9 @@ layout: Two Content
     Placeholder 2`. A picture fills a picture slot, cropped to fill and with
     no `a:xfrm`, and comes into a content slot at its image's size, centred
     and shrunk to fit; a table or chart takes the slot's box (a table its
-    rows' height). The text read back shows the box. An object the free form
+    rows' height). The text the write returns and stores shows the box (and
+    the crop a picture slot gives), as the export reads back; that box or
+    crop written back as shown keeps the exact value the write gave. An object the free form
     keeps as a `<keep/>` (a video, a linked image, artistic effects, a chart
     the text cannot hold, SmartArt) stays its slot's `<keep/>`.
   - *Why every slot shows its box (A over B):* round 5 tied A (every slot's
@@ -1077,7 +1085,10 @@ layout: Two Content
     the run's `a:rPr` in schema order, other children kept; a value equal to
     what the run inherits removes the run's own, so writing a title back at
     its layout's 44 pt leaves the file as it was. A property left out takes
-    what the run inherits, and the write shows it again.
+    what the run inherits, and the write shows it again: a bare marker
+    (`::title::`) on a slot that showed `size=44pt` takes its own
+    placeholder's and layout's size, whatever else the write adds or
+    removes on other slides.
   - Changing a slide's layout keeps the formatting the text shows, as it
     keeps boxes: a run whose size or colour came from the old layout gets it
     as its own (a kept colour copied as the old layout stores it). To take
@@ -1564,6 +1575,10 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   | 2 |  |  |
   </data>
   ```
+
+  A `<data>` block is a read-only view, not part of the structure text: a
+  write that still holds one is refused once per block, saying so and that
+  cells change through range operations (`hanji ops`).
 
 - Cell data is written by **range operations**: a JSON list of ops from a
   closed set, applied in order — `set`, `append_rows`, `insert_rows`,

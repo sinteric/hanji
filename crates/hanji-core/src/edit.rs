@@ -17,6 +17,10 @@ pub struct Report {
     pub placed: usize,
     /// Removed together with its text or block.
     pub removed: Vec<(u64, Kind, String)>,
+    /// Replaced by the text written in its place (a pptx field typed over
+    /// is plain text now): its id, what it was (`field type=datetime1`)
+    /// and why.
+    pub replaced: Vec<(u64, String, String)>,
     /// Could not be placed without guessing.
     pub refused: Vec<(u64, Kind, String)>,
 }
@@ -145,6 +149,32 @@ pub trait TextModel {
         _report: &mut Report,
     ) {
     }
+
+    /// Whether [`TextModel::resolve`] reads remainder entries at the blocks
+    /// they belong to (a Presentation shows what a slot or shape inherits
+    /// from its own element, §5.3). A new text is then resolved again
+    /// against its placed remainder, where each entry is at its own block:
+    /// in the remainder of the text before, the entry at a block's position
+    /// may be another block's.
+    fn reads_entries(&self) -> bool {
+        false
+    }
+}
+
+fn resolve_placed(
+    m: &dyn TextModel,
+    text: &str,
+    placed: &Remainder,
+    caps: Capabilities,
+    new: Resolved,
+) -> Resolved {
+    if !m.reads_entries() {
+        return new;
+    }
+    match m.resolve(text, placed, caps) {
+        Ok(r) if r.blocks.len() == new.blocks.len() => r,
+        _ => new,
+    }
 }
 
 /// The Document grammar (§5.2).
@@ -244,6 +274,7 @@ pub fn reanchor_rewrite_in(
     let (mut remainder, mut report, outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
     m.restyle(&new, &mut remainder);
     m.settle(rem, &old, &new.blocks, &mut remainder, &mut report);
+    let new = resolve_placed(m, new_text, &remainder, caps, new);
     Ok(Reanchored {
         text: new_text.to_string(),
         old,
@@ -340,6 +371,7 @@ pub fn reanchor_span_in(
     let (mut remainder, mut report, mut outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
     m.restyle(&new, &mut remainder);
     m.settle(rem, &old, &new.blocks, &mut remainder, &mut report);
+    let new = resolve_placed(m, &new_text, &remainder, caps, new);
     refuse_cut_heads(
         rem,
         text,

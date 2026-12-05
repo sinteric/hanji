@@ -905,6 +905,12 @@ pub fn grid_width(el: &Element) -> Option<i64> {
     )
 }
 
+pub(crate) fn new_heights(t: &TableItem, h: i64) -> (i64, i64) {
+    let n = t.table.rows.len().max(1) as i64;
+    let row = (h / n).max(NEW_ROW_H);
+    (row, h.max(row * n))
+}
+
 /// A new table frame for `t` (§5.3): its box, columns, style and
 /// options as the text writes them, rows of equal height filling the box
 /// (at least PowerPoint's 29.2 pt), and its cells' text and boxes.
@@ -914,9 +920,7 @@ pub fn new_frame(
     styles: &TableStyles,
     fonts: &ThemeFonts,
 ) -> Result<Element, String> {
-    let n = t.table.rows.len().max(1) as i64;
-    let h = (g.h / n).max(NEW_ROW_H);
-    let cy = g.h.max(h * n);
+    let (h, cy) = new_heights(t, g.h);
     let mut pr = String::from("<a:tblPr");
     for (l, a) in TABLE_LOOK.iter().zip(LOOK_ATTRS) {
         if t.look.iter().any(|x| x == l) {

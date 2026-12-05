@@ -64,7 +64,8 @@ later runs start at once.
    - small changes: `hanji edit DOC --rev N --edits /abs/edits.json`, a JSON
      list of `{"old": …, "new": …}` applied in order (or `--edits -` with the
      list on stdin; `--old-file` and `--new-file` for one edit). Copy each
-     `old` exactly from the read, and make it unique in the whole text;
+     `old` exactly from the read, and make it unique in the text the edits
+     before it leave; the text is checked once, after the last edit;
    - large changes or a new document: `hanji write DOC --rev N
      /abs/text.md` (or `-` for stdin), the whole text;
    - spreadsheet cells: `hanji ops DOC --rev N /abs/ops.json`, range
@@ -148,7 +149,8 @@ In a `.pptx`, a slide number or a date PowerPoint fills in is
 `datetime13`, `datetime`, `datetimeFigureOut`) where it stands: `::number::`
 then `<field type=slidenum/>`, or `페이지 <field type=slidenum/> / 12` in a
 shape, a table cell or the notes. Write the tag to add one, delete it to
-remove the field, change `type` to change what it shows. A field whose number
+remove the field, change `type` to change what it shows: another date form is
+another type (`datetime4` shows 2026년 12월 5일), never typed text. A field whose number
 or date shows as text stays a field while its text is left as it is; typing
 over that text makes it plain text, as in PowerPoint. `hanji guide` has the
 rules.

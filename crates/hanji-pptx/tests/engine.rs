@@ -887,9 +887,9 @@ fn typing_over_a_field_result_makes_it_plain_text_and_says_so() {
     assert!(r.report.refused.is_empty(), "{:?}", r.report);
     assert!(
         r.report
-            .removed
+            .replaced
             .iter()
-            .any(|x| x.1 == Kind::Wrap && x.2.contains("typed over")),
+            .any(|x| x.1.starts_with("field type=") && x.2.contains("no longer updates")),
         "{:?}",
         r.report
     );

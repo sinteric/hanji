@@ -380,9 +380,10 @@ impl<'a> Exporter<'a> {
                         None
                     }
                 };
+                let bare = bare_slot_box(&obj, slot, None, None);
                 let mut e = new_slot_object(
                     &obj,
-                    geom_of(head),
+                    geom_of(head).filter(|g| !bare.is_some_and(|b| b.shows_as(g))),
                     slot,
                     &self.shell.table_styles,
                     &layout.fonts,
@@ -704,17 +705,29 @@ impl<'a> Exporter<'a> {
                             )
                             .map_err(|m| format!("{what}: {m}"))?;
                             let fills = slot.is_some_and(|s| fills_slot(&s.ty));
-                            let image = self.image_info(&pic.src, &media);
+                            let image = self.image_info(&pic.src, &media).map(|i| i.natural_emu());
+                            let bare = slot.and_then(|s| {
+                                let obj = hanji_format::SlotObject::Picture(pic.clone());
+                                bare_slot_box(&obj, s, image, None)
+                            });
+                            let snapped = snapped
+                                .filter(|g| !created[n] || !bare.is_some_and(|b| b.shows_as(g)));
                             let target = match (snapped, fills) {
                                 (Some(g), _) => Some(g),
                                 (None, true) => None,
-                                (None, false) => {
-                                    image.zip(lbox).map(|(i, l)| centred(i.natural_emu(), &l))
-                                }
+                                (None, false) => bare,
                             };
-                            if created[n] && fills && snapped.is_none() && pic.crop.is_none() {
+                            if created[n] && fills && snapped.is_none() {
                                 if let (Some(i), Some(l)) = (image, lbox) {
-                                    crop_to_fill(e, i.natural_emu(), &l)?;
+                                    let fill = fill_crop(i, &l);
+                                    let as_shown = match (pic.crop, fill) {
+                                        (None, _) => true,
+                                        (Some(c), Some(f)) => c.shows_as(&f),
+                                        (Some(_), None) => false,
+                                    };
+                                    if as_shown {
+                                        crop_to_fill(e, i, &l)?;
+                                    }
                                 }
                             }
                             place_box(e, shown[n], target, Some(lbox))
@@ -737,7 +750,9 @@ impl<'a> Exporter<'a> {
                             new_chart(e, c, &part, &mut rels, &mut media, numbers)
                                 .map_err(|m| format!("{what}: {m}"))?;
                             rels_changed = true;
-                            if let Some(g) = snapped.filter(|g| Some(*g) != geom::own(e)) {
+                            if let Some(g) =
+                                snapped.filter(|g| !geom::own(e).is_some_and(|o| o.shows_as(g)))
+                            {
                                 geom::write(e, &g).map_err(|m| format!("{what}: {m}"))?;
                             }
                             false
@@ -2370,7 +2385,7 @@ fn assign_ids(stands: &[Stand], items: &mut [Element], fresh: &[bool]) {
 
 /// Whether element `el` is the object (or, with none, the text shape) a
 /// slot's head shows: else the text has put another kind of thing in the slot.
-fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool {
+pub(crate) fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool {
     use hanji_format::SlotObject;
     match obj {
         None => el.is("p:sp"),
@@ -2382,7 +2397,7 @@ fn fits(obj: Option<&hanji_format::SlotObject>, el: &Element) -> bool {
 }
 
 /// A picture placeholder or clip art placeholder: a picture in it fills it.
-fn fills_slot(ty: &str) -> bool {
+pub(crate) fn fills_slot(ty: &str) -> bool {
     matches!(ty, "pic" | "clipArt")
 }
 
@@ -2587,9 +2602,20 @@ fn centred((w, h): (i64, i64), slot: &Geom) -> Geom {
 
 /// Crops a picture of an image `(w, h)` to fill `slot`, keeping its aspect
 /// (§5.3, Slots, probe P1: a picture in a picture slot).
-fn crop_to_fill(e: &mut Element, (w, h): (i64, i64), slot: &Geom) -> Result<(), String> {
-    if w <= 0 || h <= 0 || slot.w <= 0 || slot.h <= 0 {
+fn crop_to_fill(e: &mut Element, image: (i64, i64), slot: &Geom) -> Result<(), String> {
+    let Some(c) = fill_crop(image, slot) else {
         return Ok(());
+    };
+    let bf = e
+        .child_mut("p:blipFill")
+        .ok_or("the picture has no p:blipFill")?;
+    hanji_package::picture::set_src_rect(bf, [c.l, c.t, c.r, c.b], "a:");
+    Ok(())
+}
+
+pub(crate) fn fill_crop((w, h): (i64, i64), slot: &Geom) -> Option<hanji_format::Crop> {
+    if w <= 0 || h <= 0 || slot.w <= 0 || slot.h <= 0 {
+        return None;
     }
     let (image, room) = (w as f64 / h as f64, slot.w as f64 / slot.h as f64);
     let cut = |k: f64| ((1.0 - k) / 2.0 * 100_000.0).round() as i64;
@@ -2600,14 +2626,37 @@ fn crop_to_fill(e: &mut Element, (w, h): (i64, i64), slot: &Geom) -> Result<(), 
         let y = cut(image / room);
         [0, y, 0, y]
     };
-    if c == [0; 4] {
-        return Ok(());
+    (c != [0; 4]).then(|| hanji_format::Crop::from(c))
+}
+
+pub(crate) fn bare_slot_box(
+    obj: &hanji_format::SlotObject,
+    slot: &SlotInfo,
+    image: Option<(i64, i64)>,
+    stored: Option<Option<Geom>>,
+) -> Option<Geom> {
+    use hanji_format::SlotObject;
+    let lbox = slot.geom?;
+    match obj {
+        SlotObject::Picture(_) if fills_slot(&slot.ty) => Some(lbox),
+        SlotObject::Picture(_) => image.map(|i| centred(i, &lbox)),
+        SlotObject::Table(t) => match stored {
+            Some(now) => now.map(|s| Geom {
+                x: lbox.x,
+                y: lbox.y,
+                ..s
+            }),
+            None => Some(Geom {
+                x: lbox.x,
+                y: lbox.y,
+                w: t.cols.iter().sum(),
+                h: crate::table::new_heights(t, 0).1,
+                ..Default::default()
+            }),
+        },
+        SlotObject::Chart(_) => Some(lbox),
+        _ => None,
     }
-    let bf = e
-        .child_mut("p:blipFill")
-        .ok_or("the picture has no p:blipFill")?;
-    hanji_package::picture::set_src_rect(bf, c, "a:");
-    Ok(())
 }
 
 /// How an error names an item: `<shape id="s4" name="출처">`, `::title::`.

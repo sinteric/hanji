@@ -9,8 +9,8 @@ use hanji_package::xml::{self, fragment, Element, Node, Scope};
 
 use crate::pml::MARK_ATTRS;
 
-pub(crate) const TYPED_OVER: &str =
-    "its text was typed over, so the field is plain text now, as PowerPoint makes it";
+const REPLACED: &str =
+    "the text written in its place is plain text, as PowerPoint makes it, and no longer updates";
 
 const DELETED: &str = "the field was deleted with its text";
 
@@ -127,7 +127,11 @@ pub(crate) fn settle(
         let (s, en) = (e.start.unwrap_or(0), e.end.unwrap_or(0));
         plain.push((e.id, e.path.clone(), s, en));
         report.placed = report.placed.saturating_sub(1);
-        report.removed.push((e.id, Kind::Wrap, TYPED_OVER.into()));
+        let what = match stored.get("type") {
+            Some(ty) => format!("field type={ty}"),
+            None => "field".into(),
+        };
+        report.replaced.push((e.id, what, REPLACED.into()));
     }
     for (id, path, s, en) in plain {
         let mut split = vec![];

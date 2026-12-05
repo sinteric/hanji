@@ -299,3 +299,41 @@ fn hangul_shows_the_themes_hangul_face() {
     let j = import(&deck("with_japanese.pptx"));
     assert!(!j.text.contains("맑은 고딕"), "{}", j.text);
 }
+
+#[test]
+fn a_bare_marker_takes_its_layouts_size_when_slots_are_added_before_it() {
+    use hanji_core::edit::rewrite_in;
+    let imp = import(&deck("korean-deck.pptx"));
+    let title =
+        "::title box=\"36 22 648 90\" font=\"맑은 고딕\" size=44pt color=tx1::\n지역별 현황\n";
+    let rewrites = [
+        (
+            "영업본부 · 2026년 10월\n",
+            "영업본부 · 2026년 10월\n::date::\n<field type=datetime1/>\n",
+        ),
+        (
+            "- 영업이익률 8.4% {size=32pt}\n",
+            "- 영업이익률 8.4% {size=32pt}\n::footer::\n영업본부 내부 자료\n::number::\n<field type=slidenum/>\n",
+        ),
+        (title, "::title::\n지역별 현황\n"),
+    ];
+    for added in [false, true] {
+        let mut text = imp.text.clone();
+        for (from, to) in rewrites.iter().skip(if added { 0 } else { 2 }) {
+            assert!(text.contains(from), "{from:?}");
+            text = text.replacen(from, to, 1);
+        }
+        let r = rewrite_in(&PptxModel, &imp.remainder, &imp.text, &text, CAPS)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let stored = PptxEngine::text_of(r.new.clone(), &r.remainder, None);
+        assert!(stored.contains(title), "slots added: {added}\n{stored}");
+        let out = PptxEngine
+            .export(&stored, &r.remainder)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let parts = package::read(&out).unwrap();
+        let s3 = package::get(&parts, "ppt/slides/slide3.xml").unwrap();
+        let s3 = String::from_utf8(s3.to_vec()).unwrap();
+        assert!(!s3.contains("sz=\"1800\""), "slots added: {added}\n{s3}");
+        assert_eq!(import(&out).text, stored, "PutGet, slots added: {added}");
+    }
+}
