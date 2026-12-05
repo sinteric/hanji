@@ -914,6 +914,8 @@ impl<'a> Placer<'a> {
         }
         self.spanning_wraps();
         self.picture_anchors();
+        self.textbox_anchors();
+        self.line_anchors();
         self.chart_anchors();
         self.field_anchors();
         self.comment_anchors();
@@ -1467,6 +1469,166 @@ impl<'a> Placer<'a> {
         }
     }
 
+    fn textbox_anchors(&mut self) {
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<(&'a Entry, &'a [String])> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap {
+                continue;
+            }
+            let Some(body) = textbox_at(self.old, e) else {
+                continue;
+            };
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. }) if textbox_at(self.new, entry).is_some() => {
+                    covered.insert((entry.path.clone(), entry.start.unwrap_or(0)));
+                }
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push((e, body)),
+            }
+        }
+        let mut free: Vec<(Path, usize, &[String])> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if let Atom::TextBox(ps) = &u.atom {
+                    if !covered.contains(&(path.clone(), c)) {
+                        free.push((path.clone(), c, ps.as_slice()));
+                    }
+                }
+            }
+        }
+        let mut left = vec![];
+        for (e, body) in orphans {
+            match free.iter().position(|f| f.2 == body) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => left.push(e),
+            }
+        }
+        for e in left {
+            let to = self.para_map.get(&e.path).cloned();
+            match free.iter().position(|f| Some(&f.0) == to.as_ref()) {
+                Some(k) => {
+                    let (path, c, _) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out.insert(
+                        e.id,
+                        Status::Removed("the text box was deleted".into()).into(),
+                    );
+                }
+            }
+        }
+    }
+
+    fn line_anchors(&mut self) {
+        let mut covered: HashSet<(Path, usize)> = HashSet::new();
+        let mut orphans: Vec<&'a Entry> = vec![];
+        for e in self.entries {
+            if e.kind != Kind::Wrap || e.meta.tag != LINE {
+                continue;
+            }
+            match self.out.get(&e.id).map(|o| &o.status) {
+                Some(Status::Placed { entry, .. })
+                    if covers_line(self.new, entry)
+                        && covered.insert((entry.path.clone(), entry.start.unwrap_or(0))) => {}
+                Some(Status::Refused(_)) => {}
+                _ => orphans.push(e),
+            }
+        }
+        let mut free: Vec<(Path, usize)> = vec![];
+        for (path, inl) in paras(self.new) {
+            for (c, u) in inl.into_iter().flat_map(|i| i.units.iter()).enumerate() {
+                if matches!(u.atom, Atom::Line) && !covered.contains(&(path.clone(), c)) {
+                    free.push((path.clone(), c));
+                }
+            }
+        }
+        for e in orphans {
+            let to = self.para_map.get(&e.path).cloned();
+            let k = free
+                .iter()
+                .position(|f| Some(&f.0) == to.as_ref())
+                .or_else(|| (!free.is_empty()).then_some(0));
+            match k {
+                Some(k) => {
+                    let (path, c) = free.remove(k);
+                    self.out.insert(e.id, placed(e, path, c, c + 1));
+                }
+                None => {
+                    self.out
+                        .insert(e.id, Status::Removed("the line was deleted".into()).into());
+                }
+            }
+        }
+        for e in self.entries {
+            if e.kind != Kind::Wrap || e.meta.tag != LINE {
+                continue;
+            }
+            let Some(Status::Placed { entry: at, .. }) = self.out.get(&e.id).map(|o| &o.status)
+            else {
+                continue;
+            };
+            let own = self.entries.iter().find(|r| {
+                Some(r.id) == e.meta.run
+                    && r.kind == Kind::Run
+                    && r.path == e.path
+                    && (r.start, r.end) == (e.start, e.end)
+            });
+            if let Some(r) = own {
+                let (path, c) = (at.path.clone(), at.start.unwrap_or(0));
+                self.out.insert(r.id, placed(r, path.clone(), c, c + 1));
+                self.cut_runs(r.id, &path, c);
+            }
+        }
+    }
+
+    fn cut_runs(&mut self, keep: u64, path: &Path, c: usize) {
+        for e in self.entries {
+            if e.kind != Kind::Run || e.id == keep {
+                continue;
+            }
+            let Some(Outcome {
+                status: Status::Placed { entry, pieces },
+                ..
+            }) = self.out.get_mut(&e.id)
+            else {
+                continue;
+            };
+            if pieces.is_empty() {
+                if let (Some(s), Some(en)) = (entry.start, entry.end) {
+                    pieces.push((entry.path.clone(), s, en));
+                }
+            }
+            let cut: Vec<(Path, usize, usize)> = pieces
+                .iter()
+                .flat_map(|(p, s, en)| {
+                    if p != path || !(*s..*en).contains(&c) {
+                        return vec![(p.clone(), *s, *en)];
+                    }
+                    [(p.clone(), *s, c), (p.clone(), c + 1, *en)]
+                        .into_iter()
+                        .filter(|x| x.1 < x.2)
+                        .collect()
+                })
+                .collect();
+            match &cut[..] {
+                [] => {
+                    let gone = Status::Removed("all of its text was deleted".into());
+                    self.out.insert(e.id, gone.into());
+                }
+                [(p, s, en)] => {
+                    (entry.path, entry.start, entry.end) = (p.clone(), Some(*s), Some(*en));
+                    pieces.clear();
+                }
+                _ => *pieces = cut,
+            }
+        }
+    }
+
     fn chart_anchors(&mut self) {
         let mut covered: HashSet<(Path, usize)> = HashSet::new();
         let mut orphans: Vec<&'a Entry> = vec![];
@@ -1964,6 +2126,10 @@ impl<'a> Placer<'a> {
 /// [`Atom::Picture`].
 pub const PICTURE: &str = "picture";
 
+/// The `meta.tag` of a wrap holding a Document line's drawing (§5.1): it
+/// covers one [`Atom::Line`].
+pub const LINE: &str = "line";
+
 /// The `meta.tag` of a wrap holding a form field's XML (§5.2): it covers
 /// one [`Atom::Field`].
 pub const FORM_FIELD: &str = "formfield";
@@ -1978,6 +2144,10 @@ pub const MATH: &str = "m:oMath";
 
 fn covers_chart(blocks: &[Block], e: &Entry) -> bool {
     covers_atom(blocks, e, |a| matches!(a, Atom::Chart(_)))
+}
+
+fn covers_line(blocks: &[Block], e: &Entry) -> bool {
+    covers_atom(blocks, e, |a| matches!(a, Atom::Line))
 }
 
 fn covers_picture(blocks: &[Block], e: &Entry) -> bool {
@@ -2002,6 +2172,17 @@ fn covers_atom(blocks: &[Block], e: &Entry, pred: impl Fn(&Atom) -> bool) -> boo
     };
     let (s, en) = (e.start.unwrap_or(0), e.end.unwrap_or(0));
     en == s + 1 && inl.units.get(s).is_some_and(|u| pred(&u.atom))
+}
+
+fn textbox_at<'b>(blocks: &'b [Block], e: &Entry) -> Option<&'b [String]> {
+    let (s, en) = (e.start?, e.end?);
+    if en != s + 1 {
+        return None;
+    }
+    match &inline_at(blocks, &e.path)?.units.get(s)?.atom {
+        Atom::TextBox(ps) => Some(ps),
+        _ => None,
+    }
 }
 
 fn covers_revision(blocks: &[Block], e: &Entry) -> bool {

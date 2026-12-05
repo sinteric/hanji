@@ -14,6 +14,63 @@
   text box keeps its inner `w:t` (it was rewritten to `w:delText`), and a
   changed or deleted drawing outside a run is refused instead of written
   untracked.
+- A list of edits (`edit --edits`) places the remainder once, from the
+  revision's text to the text after its last edit (DESIGN.md §4, §10 item
+  23), as it was already checked once: an object one edit cuts and another
+  pastes, the same tag, is moved with its own XML whichever edit comes
+  first, in every format. Before, a docx `<textbox>` or `<line/>` cut first
+  and pasted second was refused as new, and a picture was made anew
+  (reported as `wrap (the picture was deleted)`, its drawing XML not
+  carried). The edits become disjoint spans of the revision's text (an edit
+  of what an earlier one wrote, or right beside it, joins that span), each
+  aligned exactly as a single edit's; a tag pasted twice is still a copy
+  (refused where an object cannot be added), and one cut and not pasted is
+  still reported. A re-import rebase places its merged hunks the same way.
+  An entry that cannot be placed is now refused for the list, without
+  naming one of its edits.
+- Show a docx decorative line as `<line/>` (the owner, 2026-12-05; DESIGN.md
+  §5.1 Lines (docx), §10 item 22; no A/B round, a light fluency check
+  follows): a drawing that is one straight line with no text and no
+  picture, outside a group or canvas (a VML `w:pict` holding one `v:line`;
+  a DrawingML `wps:wsp` or `wps:cxnSp` with preset `line` or
+  `straightConnector1`, also as an `mc:AlternateContent`'s Choice), is the
+  tag where its run is, its whole XML kept as a wrap. `<shape type=line/>`
+  was rejected: a Presentation already writes `<shape …>` (preset `kind=`)
+  and `<line …/>`, so a Document takes the same word. Left as shown, it is
+  written back byte for byte; moved, its drawing and the run that held only
+  it go with the tag; deleted, both are removed and reported. Identical
+  tags pair from the first, so an exact edit names one by where its span
+  ends. A new `<line/>` (one more than the file has) is refused ("a line
+  cannot be added in a document; hanji can keep, move or delete the file's
+  own lines"), and so is any attribute on it or `<line>` without `/>`; hwpx
+  refuses the tag, and a Presentation's `<line …/>` and `<shape …>` are
+  unchanged. With tracked changes, a deleted line is a tracked deletion and
+  a moved one a deletion and an insertion, as a picture's. A line in a group
+  or canvas stays part of that drawing, and other text-less shapes stay
+  `<keep kind="drawing"/>`.
+  Corpus keeps: 47 → 43 (docx `drawing` 7 → 3; `form_footnotes.docx`
+  4 → 0). Checked in Word for Mac 16.115.1: no repair prompt, a deleted
+  line gone.
+- Show a docx text box of several paragraphs as `<textbox>…</textbox>` at
+  its object's anchor (the owner, 2026-12-05; DESIGN.md §5.1 Text boxes,
+  §10 item 21; no A/B round, a light fluency check follows), its body
+  following a multi-paragraph table cell's `<p/>` rule:
+  `**<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>Hyperlink**`.
+  The box may be the drawing's own or the one text-bearing member of a VML
+  group, a DrawingML group or a canvas whose other members hold no text,
+  picture, OLE object or nested group; a one-paragraph box keeps the
+  undelimited form, in a group too. Each paragraph is plain text; `<br/>`,
+  marks and other tags inside are refused. An edit rewrites the paragraphs
+  in place (each keeps its paragraph and first-run properties, a new one
+  takes the last one's), in both branches of an `mc:AlternateContent`;
+  left as shown, the drawing is written back byte for byte. Deleting the
+  tag removes the object and is reported, moving it moves the object, and
+  an empty body or a `<textbox>` the file has no object for is refused. A
+  body edited to one paragraph reads back undelimited (`canonicalized`).
+  A tracked-change export refuses an added or changed body. pptx and hwpx
+  refuse the tag; hwpx boxes still join with `<br/>`. Corpus keeps:
+  48 → 47 (docx `drawing` 8 → 7; `WordWithAttachments.docx` 1 → 0). Checked
+  in Word for Mac 16.115.1: no repair prompt; the box keeps its size.
 - Show a docx legacy VML WordArt as text, as a text box's text is
   (DESIGN.md §5.1 Text boxes; no new syntax, so no fluency round): a
   `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line
@@ -45,6 +102,15 @@
   text the write stores, as its export reads back (DESIGN.md §5.3 Slots):
   PutGet held only after an export before. That box or crop written back
   as shown keeps the exact value the write gave.
+- Fix a pptx picture whose `src` names a new image file on disk showing
+  its box and crop only after export: written bare into an empty slot, it
+  read back without the box a content slot centres it in, or the crop a
+  picture slot fills with, because the text model knew only the package's
+  images. `PptxModel::with_files(&files)` (a new `PptxModelWithFiles`
+  text model) resolves with the files the host hands the write, so the
+  text it returns shows the box and crop the export gives, exact when
+  written back as shown; `PptxEngine::export_with_files` resolves through
+  it (DESIGN.md §5.3). The store and CLI do not hand files over yet.
 - The edit report names a pptx field replaced by text,
   `replaced by text: field type=datetime1 (…)` (`Changed::replaced`,
   `Report::replaced`), instead of `removed with its text: wrap (…)`.
