@@ -251,3 +251,25 @@ fn neutralised_import_keeps_getput_for_the_rest() {
 fn a_serialized_remainder_exports_the_same_package() {
     hanji_testkit::a_serialized_remainder_exports_the_same_package(&Pptx, &corpus());
 }
+
+#[test]
+fn corpus_media_keeps_say_what_they_play() {
+    let files = corpus();
+    for (stem, keep) in [
+        (
+            "EmbeddedVideo",
+            r#"<keep id="kusbm" kind="picture" summary="video: media1.mp4 (file_example_MP4_480_1_5MG_Trim)" box="300 169 360 203"/>"#,
+        ),
+        (
+            "act-props",
+            r#"<keep id="kja9s" kind="picture" summary="sound: media1.mp3 (17 Her Majesty)" box="384 391 64 64"/>"#,
+        ),
+    ] {
+        let (_, pkg) = files
+            .iter()
+            .find(|f| f.0.starts_with(stem))
+            .unwrap_or_else(|| panic!("{stem} is not in the corpus"));
+        let imp = PptxEngine.import(pkg, &ImportOptions::default()).unwrap();
+        assert!(imp.text.contains(keep), "{stem}: {keep}\n{}", imp.text);
+    }
+}
