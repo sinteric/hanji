@@ -128,9 +128,17 @@ package ─────────────────────► model
   list of edits is applied in order, each `old` matched once in the text
   the edits before it leave, and the text is checked once, after the last
   edit (the owner, 2026-12-05): one change that must stay consistent, a
-  chart's categories and its series, may span edits. A refusal points at
-  the final text's line and column; an `old` that does not match names its
-  edit.
+  chart's categories and its series, may span edits. The list is one change
+  in placing the remainder too (§10 item 23): its edits become spans of the
+  revision's text, none meeting another (an edit of what an earlier one
+  wrote, or right beside it, joins that span), and the remainder is placed
+  once against the text after the last edit, each span aligned exactly as a
+  single edit's. So an object one edit cuts and another pastes, the same
+  tag, is moved with its own XML, whichever edit comes first; a tag pasted
+  twice is still a copy, and one cut and not pasted is still reported. A
+  refusal points at the final text's line and column; an `old` that does
+  not match names its edit; an entry that cannot be placed is refused for
+  the list, not for one of its edits.
 - **Human polish.** A file edited in Office is re-imported as a new revision:
   modelled changes show up as a text diff; remainder changes are kept
   silently. `reimport --base-rev N` names the revision exported for editing;
@@ -2885,6 +2893,24 @@ side.
     Presentation's `<shape kind=…/>` spelling if they are shown later. A
     light fluency check follows. Built on 2026-12-05: the 4 `vml shape` keeps
     of `form_footnotes.docx` are `<line/>` now.
+23. **A list of edits places the remainder once (decided and built
+    2026-12-05)** — a list of exact edits was checked once, after its last
+    edit, but its remainder was placed edit by edit, so an object cut by one
+    edit and pasted by a later one was deleted and then refused as new (a
+    `<textbox>`, a `<line/>`) or made anew without its own XML (a picture),
+    while the same edits in the other order moved it. Now the edits become
+    disjoint spans of the revision's text and the remainder is placed once,
+    from that text to the text after the last edit, every span aligned as
+    an exact edit's (§4): the order of the edits does not matter, and the
+    rules for one placement (a tag pasted twice is a copy, one cut and not
+    pasted is reported) are those of a single edit. Considered and rejected:
+    placing the list as a whole-file rewrite of its final text (design C
+    aligns by diff and loses the precision of exact spans in long texts),
+    one span from the first change to the last (the blocks between lose
+    their pairing, as one large edit's do), and keeping the per-edit
+    placement with a carry-over of deleted objects into later edits (it
+    would still depend on the order, and every kind would need its own
+    carry-over). A re-import rebase places its merged hunks the same way.
 
 ## 11. Blind spots
 
