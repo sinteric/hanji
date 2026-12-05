@@ -16,6 +16,7 @@ pub mod chart;
 pub mod deck;
 pub mod effects;
 pub mod export;
+mod field;
 pub mod fill;
 pub mod geom;
 pub mod import;
@@ -116,6 +117,17 @@ pub const NEW_LINE_BORDER: &str = "1pt solid tx1";
 pub struct PptxModel;
 
 impl TextModel for PptxModel {
+    fn settle(
+        &self,
+        before: &Remainder,
+        old: &[Block],
+        new: &[Block],
+        after: &mut Remainder,
+        report: &mut hanji_core::Report,
+    ) {
+        field::settle(before, old, new, after, report);
+    }
+
     fn resolve(
         &self,
         text: &str,

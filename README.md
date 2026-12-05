@@ -266,8 +266,9 @@ These are not supported yet:
   (`FORMTEXT`) is the same. Empty form fields, checkboxes, and fields
   without a shown result stay placeholders. In pptx, a text field
   (`a:fld`: a slide number, a date/time) whose cached result is not
-  blank is the same: editing it keeps the field; an empty field stays a
-  placeholder. A Word content control
+  blank is that text too, but typing over it ends the field, as
+  PowerPoint does; one with no text yet is `<field type=slidenum/>`,
+  which can be written, retyped and deleted. A Word content control
   (`w:sdt`) whose value is that displayed text (rich or plain text, a
   combo/dropdown, a citation, a TOC or bibliography `docPartObj`) is
   the same: the text is editable and the control properties stay in

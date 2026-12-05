@@ -33,8 +33,8 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 24,
-    "keeps": 68
+    "with_keeps": 23,
+    "keeps": 61
   },
   "formats": [
     {
@@ -55,8 +55,8 @@
       "format": "pptx",
       "files": 27,
       "failed": 0,
-      "with_keeps": 7,
-      "keeps": 16
+      "with_keeps": 6,
+      "keeps": 9
     },
     {
       "format": "xlsx",
@@ -84,12 +84,6 @@
       "kind": "table",
       "keeps": 7,
       "files": 3
-    },
-    {
-      "format": "pptx",
-      "kind": "field",
-      "keeps": 7,
-      "files": 1
     },
     {
       "format": "pptx",
@@ -446,10 +440,8 @@
     {
       "path": "crates/hanji-pptx/corpus/audit/onlyoffice-sample.pptx",
       "format": "pptx",
-      "keeps": 7,
-      "kinds": {
-        "field": 7
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "crates/hanji-pptx/corpus/audit/slide-section-test.pptx",

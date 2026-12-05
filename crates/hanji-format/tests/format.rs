@@ -230,6 +230,28 @@ fn spans_and_atoms_roundtrip() {
     assert!(matches!(&p.content.spans[0].kind, SpanKind::Link(u) if u == "https://x.org/a_(b"));
 }
 
+#[test]
+fn a_presentation_field_is_not_a_document_field() {
+    let e = parse(&doc("쪽 <field type=slidenum/>\n")).unwrap_err();
+    assert!(
+        e.iter().any(|d| d
+            .message
+            .contains("is a Presentation's slide number or date")),
+        "{e:?}"
+    );
+    let text = doc("이름 <field name=\"Text1\">값</field>\n");
+    let d = parse(&text).unwrap();
+    let Block::Para(p) = &d.blocks[0] else {
+        panic!()
+    };
+    assert!(p
+        .content
+        .units
+        .iter()
+        .all(|u| !matches!(u.atom, Atom::TextField(_))));
+    assert_eq!(serialize(&d), text);
+}
+
 // ---------------------------------------------------------------- random round trip
 
 struct Rng(u64);

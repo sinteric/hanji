@@ -218,7 +218,10 @@ HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
 deletion), `<field name=…>value</field>` (a form field: Word's legacy form
-fields and HWP form objects today, §10 item 15), inline `<keep/>`.
+fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
+(a Presentation's slide number or date whose result PowerPoint computes,
+§10 item 19; a Presentation's `<field>` takes a `type` only, a Document's a
+`name` and a value, and each grammar refuses the other's), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -336,11 +339,44 @@ fields and HWP form objects today, §10 item 15), inline `<keep/>`.
 - **Fields (pptx):** a DrawingML text field (`a:fld`: a slide number, a
   date/time) whose cached `a:t` is not blank is read as that text, as a
   run's is; the field's id, type, `a:rPr` and `a:pPr` stay in the remainder
-  around it (a `Wrap` entry). Editing the text replaces the cached result
-  and keeps the field, so PowerPoint may compute it again when it updates
-  fields. Deleting all of it removes the field, and the report says so; a
-  result split across paragraphs is refused. A field with no result or a
-  blank one (an unfilled slide-number placeholder) stays a `<keep/>`.
+  around it (a `Wrap` entry). Left as it is, the field is written back byte
+  for byte. Typing over its text ends the field, as PowerPoint does (probe
+  P4, round 14): text edited to anything else becomes a plain run (`a:r`)
+  with that text and the field's `a:rPr`, and the report says the field was
+  removed (in a table cell or a group's shape, whose text the table's or
+  group's entry holds, the field becomes plain text the same way but the
+  report does not name it yet); changing only its marks or formatting
+  keeps it. Deleting all of
+  it removes the field, and the report says so; a result split across
+  paragraphs is refused. A field whose cached text is missing or blank, of
+  a type PowerPoint computes (`slidenum`, `datetime`, `datetime1` …
+  `datetime13`, `datetimeFigureOut`), is the inline tag
+  `<field type=slidenum/>`, its `type` the `a:fld type` verbatim, wherever
+  its paragraph is: a slot (a slot holding only the field is its marker
+  and the tag on the next line, `::number box="…"::` then
+  `<field type=slidenum/>`), a shape, a group's shape, a table cell, the
+  notes; mid-sentence too (`페이지 <field type=slidenum/> / 12`). Its id,
+  `a:rPr`, `a:pPr` and cached `a:t` stay in the remainder (a `Wrap` over
+  the tag; in a group's shape or a table cell, the shape's or table's
+  entry), so the tag left as it is writes the field back byte for byte.
+  Changing `type` rewrites the type and keeps the id and `a:rPr`; deleting
+  the tag removes the field, and the report says so (a slot left with no
+  text is left out, its empty placeholder kept). A new tag writes an
+  `a:fld` as PowerPoint's *Header & Footer* does (probe P1): a new
+  `{GUID}` id (a slide number in a `::number::` slot takes the id of the
+  layout's slide number field, as PowerPoint gives it), the `type`, the
+  `a:rPr` of the run it is written in (its `lang` decides how PowerPoint
+  shows a date, P2), and an empty `<a:t/>`, which PowerPoint fills when it
+  next saves the file (P3), so the text read back shows the tag again. A
+  run split by a new tag mid-sentence keeps its `a:rPr` on both sides. A
+  `type` PowerPoint does not compute, a `<field>` without a type or with a
+  Document field's attributes, and the tag in an attribute value (a
+  picture's `alt`, a `name`) are refused with the reason, the types
+  listed. Stay a `<keep kind="field"/>`: a blank field of a type
+  PowerPoint does not compute (P3: it keeps such a field and does not fill
+  it), and a field holding more than `a:rPr`, `a:pPr` and `a:t`. Behaviours
+  probed in PowerPoint for Mac 16 on 2026-12-05
+  ([fluency/round14/CANDIDATES.md](fluency/round14/CANDIDATES.md)).
 - **Comments (docx):** a comment whose body is ordinary text in one
   paragraph (no table, drawing, tracked change or reply) is
   `<comment>body</comment>` at the balloon (`w:commentReference`). The
@@ -2524,7 +2560,7 @@ side.
     the kit in [fluency/round13/](fluency/round13/). The owner chose A on
     2026-12-05: every slot stays a marker with its box, and A's answers
     were shorter.
-19. **Fields with no text yet in Presentations (decided 2026-12-05: A)** — §6 round 14 measured two candidates for a pptx field
+19. **Fields with no text yet in Presentations (decided and built 2026-12-05: A)** — §6 round 14 measured two candidates for a pptx field
     (`a:fld`) whose cached text is blank, today an inline `<keep
     kind="field"/>` (§5.2, Fields (pptx)): A, one tag, `<field type=…/>`;
     B, one tag per kind, `<slidenum/>` and `<date type=…/>`. In both, writing
@@ -2541,8 +2577,9 @@ side.
     the kit in [fluency/round14/](fluency/round14/). The owner chose A on
     2026-12-05: A landed every task on the first try and is one tag for
     every field. The owner also chose to follow PowerPoint on overtyping: a
-    field whose cached text is edited to something else becomes plain text
-    (§5.2 changes with the build).
+    field whose cached text is edited to something else becomes plain text.
+    Built on 2026-12-05 as §5.2, Fields (pptx) describes it: the 7 field
+    keeps of `onlyoffice-sample.pptx` are `<field type=slidenum/>` now.
 
 ## 11. Blind spots
 

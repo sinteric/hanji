@@ -72,13 +72,11 @@ pub fn line_look(c: &Element, sty: Option<Styling>) -> Look {
     Look { kind, adj, ..l }
 }
 
-/// One source unit of a paragraph: its atom, marks and the run (`a:rPr`) it
-/// comes from. A character from `a:fld` also keeps the field's shell (id,
-/// type, `a:pPr`) so a rewrite can write the field back.
 struct Src {
     unit: Unit,
     rpr: Option<Element>,
     fld: Option<Element>,
+    cached: String,
 }
 
 /// A paragraph's units as the text reads them, each with its run's `a:rPr`.
@@ -86,14 +84,35 @@ fn sources(p: &Element) -> Vec<Src> {
     let mut out = vec![];
     for c in p.elements() {
         match c.name.as_str() {
+            "a:fld" if crate::import::blank_field(c) => {
+                let rpr = c.child("a:rPr").cloned();
+                let mut shell = c.clone();
+                shell
+                    .children
+                    .retain(|n| !matches!(n, Node::El(e) if e.is("a:rPr")) && !xml::is_blank(n));
+                out.push(Src {
+                    unit: Unit::new(
+                        Atom::TextField(c.get("type").unwrap_or_default()),
+                        marks_of(rpr.as_ref()),
+                    ),
+                    rpr,
+                    fld: Some(shell),
+                    cached: String::new(),
+                });
+            }
             "a:r" | "a:fld" => {
                 let rpr = c.child("a:rPr").cloned();
                 let m = marks_of(rpr.as_ref());
+                let cached = if c.is("a:fld") {
+                    c.text_of(&["a:t"])
+                } else {
+                    String::new()
+                };
                 let fld = c.is("a:fld").then(|| {
                     let mut shell = c.clone();
-                    shell
-                        .children
-                        .retain(|n| !matches!(n, Node::El(e) if e.is("a:t") || e.is("a:rPr")));
+                    shell.children.retain(|n| {
+                        !matches!(n, Node::El(e) if e.is("a:rPr")) && !xml::is_blank(n)
+                    });
                     shell
                 });
                 for ch in c.text_of(&["a:t"]).chars().filter(|ch| *ch as u32 >= 0x20) {
@@ -101,6 +120,7 @@ fn sources(p: &Element) -> Vec<Src> {
                         unit: Unit::new(Atom::Char(ch), m),
                         rpr: rpr.clone(),
                         fld: fld.clone(),
+                        cached: cached.clone(),
                     });
                 }
             }
@@ -108,6 +128,7 @@ fn sources(p: &Element) -> Vec<Src> {
                 unit: Unit::new(Atom::Break, Marks::NONE),
                 rpr: c.child("a:rPr").cloned(),
                 fld: None,
+                cached: String::new(),
             }),
             _ => {}
         }
@@ -297,10 +318,13 @@ fn paragraph(
     };
     let mut tpl: Vec<Option<Element>> = vec![None; n.units.len()];
     let mut tpl_fld: Vec<Option<Element>> = vec![None; n.units.len()];
+    let mut tpl_cached: Vec<String> = vec![String::new(); n.units.len()];
     for &(a, b) in &pairs {
         tpl[b] = src[a].rpr.clone();
         tpl_fld[b] = src[a].fld.clone();
+        tpl_cached[b] = src[a].cached.clone();
     }
+
     let aligned: Vec<bool> = {
         let mut v = vec![false; n.units.len()];
         for &(_, b) in &pairs {
@@ -316,7 +340,14 @@ fn paragraph(
                 .or_else(|| (k + 1..tpl.len()).find(|&j| aligned[j]));
             tpl[k] = j.map_or(first.clone(), |j| tpl[j].clone());
             tpl_fld[k] = j.and_then(|j| tpl_fld[j].clone());
+            tpl_cached[k] = j.map_or(String::new(), |j| tpl_cached[j].clone());
         }
+    }
+    let replaced = replaced(&src, &n.units, &pairs);
+    for (&b, &a) in &replaced {
+        tpl[b] = src[a].rpr.clone();
+        tpl_fld[b] = src[a].fld.clone();
+        tpl_cached[b] = src[a].cached.clone();
     }
     let lifted = istyle::lift(&[n]).2.remove(0);
     let marks = lifted.written_marks(&|k| marks_of(tpl[k].as_ref()));
@@ -337,6 +368,20 @@ fn paragraph(
             if istyle::visible(&n.units[k].atom) && had != w {
                 text::write(&mut rpr, &w, &had, u, hangul)?;
             }
+        }
+        if let Atom::TextField(ty) = &n.units[k].atom {
+            let kept = aligned[k] || replaced.contains_key(&k);
+            let fld = match tpl_fld[k].as_ref().filter(|_| kept) {
+                Some(shell) => crate::field::retyped(shell, ty, Some(rpr)),
+                None => crate::field::new(
+                    &crate::field::new_id(&format!("{} {k} {ty}", p.to_xml())),
+                    ty,
+                    Some(rpr),
+                ),
+            };
+            out.children.push(Node::El(fld));
+            k += 1;
+            continue;
         }
         if n.units[k].atom == Atom::Break {
             let mut br = Element::new("a:br");
@@ -368,7 +413,9 @@ fn paragraph(
         }
         let mut te = Element::new("a:t");
         te.children.push(Node::Text(xml::escape_text(&t)));
-        let run = if let Some(mut fld) = tpl_fld[a].clone() {
+        let run = if let Some(mut fld) = tpl_fld[a].clone().filter(|_| t == tpl_cached[a]) {
+            fld.children
+                .retain(|n| !matches!(n, Node::El(e) if e.is("a:t")));
             if let Some(x) = fld.child_mut("a:rPr") {
                 *x = rpr;
             } else {
@@ -388,6 +435,34 @@ fn paragraph(
         out.children.push(Node::El(end.clone()));
     }
     Ok(out)
+}
+
+fn replaced(
+    src: &[Src],
+    new: &[Unit],
+    pairs: &[(usize, usize)],
+) -> std::collections::BTreeMap<usize, usize> {
+    let mut out = std::collections::BTreeMap::new();
+    let bounds: Vec<(usize, usize)> = std::iter::once((0, 0))
+        .chain(pairs.iter().map(|&(a, b)| (a + 1, b + 1)))
+        .collect();
+    let is_field = |a: &Atom| matches!(a, Atom::TextField(_));
+    for (w, &(oa, nb)) in bounds.iter().enumerate() {
+        let (oe, ne) = pairs.get(w).copied().unwrap_or((src.len(), new.len()));
+        if oa >= oe {
+            continue;
+        }
+        let mut old_fields = (oa..oe).filter(|&a| is_field(&src[a].unit.atom));
+        for (b, u) in new.iter().enumerate().take(ne).skip(nb) {
+            let a = if is_field(&u.atom) {
+                old_fields.next().unwrap_or(oa)
+            } else {
+                oa
+            };
+            out.insert(b, a);
+        }
+    }
+    out
 }
 
 /// Matched positions of two unit sequences (longest common subsequence of

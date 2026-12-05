@@ -781,12 +781,43 @@ pub enum Atom {
     /// the paragraph's only unit it is the block line [`Block::Chart`].
     /// Boxed, as [`Atom::Keep`] is.
     Chart(Box<DocChart>),
+    /// `<field type=slidenum/>`: a Presentation's text field (a slide
+    /// number, a date) with no result yet, which the application computes;
+    /// its type is one of [`TEXT_FIELD_TYPES`] (§5.2, Fields (pptx)).
+    TextField(String),
 }
 
 impl Atom {
     pub fn is_space(&self) -> bool {
         matches!(self, Atom::Char(c) if c.is_whitespace())
     }
+}
+
+/// The text field types PowerPoint computes, as its `a:fld type` names
+/// them: a slide number and the dates of its *Header & Footer* dialog. A
+/// Presentation's `<field type=…/>` takes one of these.
+pub const TEXT_FIELD_TYPES: [&str; 16] = [
+    "slidenum",
+    "datetime",
+    "datetime1",
+    "datetime2",
+    "datetime3",
+    "datetime4",
+    "datetime5",
+    "datetime6",
+    "datetime7",
+    "datetime8",
+    "datetime9",
+    "datetime10",
+    "datetime11",
+    "datetime12",
+    "datetime13",
+    "datetimeFigureOut",
+];
+
+/// Whether PowerPoint computes a text field of type `ty`.
+pub fn is_text_field_type(ty: &str) -> bool {
+    TEXT_FIELD_TYPES.contains(&ty)
 }
 
 /// A legacy form field (Word's `FORMTEXT`, `FORMCHECKBOX`, `FORMDROPDOWN`;
