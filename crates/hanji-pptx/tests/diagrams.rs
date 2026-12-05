@@ -1,11 +1,12 @@
 use hanji_core::edit::edit_in;
 use hanji_core::{Capabilities, Engine, ImportOptions, Imported, Part, Remainder};
-use hanji_package::{opc, package};
+use hanji_package::{opc, package, xml};
 use hanji_pptx::{PptxEngine, PptxModel};
 
 const SHAPES: &str = "<diagram id=\"s8\" name=\"Diagram 7\" box=\"377 276 301 181\" layout=process1>\n- shapes[5]\n-\n-  Smart Art\n</diagram>";
 
 const DATA: &str = "ppt/diagrams/data1.xml";
+const DRAWING: &str = "ppt/diagrams/drawing1.xml";
 const SLIDE: &str = "ppt/slides/slide1.xml";
 
 fn deck(name: &str) -> Vec<u8> {
@@ -58,6 +59,20 @@ fn text_of(parts: &[Part], name: &str) -> String {
     .unwrap()
 }
 
+fn root(parts: &[Part], name: &str) -> xml::Element {
+    xml::parse(package::get(parts, name).unwrap()).unwrap().root
+}
+
+/// The node texts of a data model, by point.
+fn node_texts(r: &xml::Element) -> Vec<String> {
+    r.child("dgm:ptLst")
+        .unwrap()
+        .elements()
+        .filter(|p| p.get("type").is_none_or(|t| t == "node"))
+        .map(|p| p.text_of(&["a:t"]))
+        .collect()
+}
+
 #[test]
 fn every_corpus_diagram_shows_its_nodes_and_exports_unchanged() {
     for (name, block) in [
@@ -100,6 +115,63 @@ fn every_corpus_diagram_shows_its_nodes_and_exports_unchanged() {
             );
         }
     }
+}
+
+#[test]
+fn a_node_text_edit_writes_the_data_and_the_drawing() {
+    let imp = import(&deck("shp-shapes.pptx"));
+    let text = replaced(&imp.text, "- shapes[5]\n", "- 1단계 & A < B<p/>서류 심사\n");
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    let data = text_of(&parts, DATA);
+    assert!(data.contains("<a:t>1단계 &amp; A &lt; B</a:t>"), "{data}");
+    assert!(data.contains("<a:t>서류 심사</a:t>"), "{data}");
+    assert!(data.contains("dataModelExt"), "the cache stays");
+    let drawing = text_of(&parts, DRAWING);
+    assert!(
+        drawing.contains("<a:t>1단계 &amp; A &lt; B</a:t>"),
+        "{drawing}"
+    );
+    assert!(drawing.contains("<a:t>서류 심사</a:t>"), "{drawing}");
+    assert!(!drawing.contains("shapes[5]"));
+    let before = package::read(&deck("shp-shapes.pptx")).unwrap();
+    for name in [
+        SLIDE,
+        "ppt/slides/_rels/slide1.xml.rels",
+        "ppt/diagrams/layout1.xml",
+    ] {
+        assert_eq!(
+            package::get(&parts, name),
+            package::get(&before, name),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn an_empty_node_given_text_and_a_kept_space() {
+    let imp = import(&deck("shp-shapes.pptx"));
+    let text = replaced(&imp.text, "- shapes[5]\n-\n", "- shapes[5]\n- 가운데\n");
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    assert!(text_of(&parts, DATA).contains("<a:t>가운데</a:t>"));
+    assert!(text_of(&parts, DRAWING).contains("<a:t>가운데</a:t>"));
+    assert!(back.contains("-  Smart Art\n"), "a leading space is kept");
+}
+
+#[test]
+fn a_reorder_of_the_same_shape_moves_the_text_and_keeps_the_cache() {
+    let imp = import(&deck("shp-shapes.pptx"));
+    let text = replaced(
+        &imp.text,
+        "- shapes[5]\n-\n-  Smart Art\n",
+        "-  Smart Art\n-\n- shapes[5]\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    assert!(package::get(&parts, DRAWING).is_some());
+    let texts = node_texts(&root(&parts, DATA));
+    assert_eq!(texts, vec![" Smart Art", " ", "shapes[5]"]);
 }
 
 #[test]

@@ -9,10 +9,10 @@
 use std::collections::BTreeMap;
 
 use hanji_core::Part;
-use hanji_format::{Atom, DiagramItem, DiagramNode, Inline};
+use hanji_format::{Atom, DiagramItem, DiagramNode, Inline, Marks, Unit};
 use hanji_package::opc::{self, Rel};
 use hanji_package::package;
-use hanji_package::xml::{self, Element};
+use hanji_package::xml::{self, fragment, Element, Node};
 
 use crate::members;
 use crate::pml::c_nv_pr;
@@ -30,6 +30,8 @@ pub const REL_DRAWING: &str =
 
 /// The content type of a data part.
 pub const CT_DATA: &str = "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml";
+
+const EXT_URI: &str = "http://schemas.microsoft.com/office/drawing/2008/diagram";
 
 /// The `dgm:relIds` a graphic frame holds.
 fn rel_ids(el: &Element) -> Option<&Element> {
@@ -304,6 +306,153 @@ pub struct Written {
     pub drop_drawing: Option<String>,
 }
 
+/// `new` (a node's paragraphs as written) as paragraphs whose characters
+/// keep the marks of the characters of `old` they align with.
+fn with_marks(old: &[Inline], new: &[String]) -> Vec<Inline> {
+    new.iter()
+        .enumerate()
+        .map(|(k, t)| {
+            let o = old.get(k).or(old.last());
+            let chars: Vec<char> = t.chars().collect();
+            let Some(o) = o.filter(|o| !o.units.is_empty()) else {
+                return Inline::plain(t);
+            };
+            let oc: Vec<char> = o
+                .units
+                .iter()
+                .map(|u| match u.atom {
+                    Atom::Char(c) => c,
+                    _ => '\u{0}',
+                })
+                .collect();
+            let mut marks: Vec<Option<Marks>> = vec![None; chars.len()];
+            for (a, b) in lcs(&oc, &chars) {
+                marks[b] = Some(o.units[a].marks);
+            }
+            let first = o.units[0].marks;
+            let mut last = None;
+            let filled: Vec<Marks> = (0..chars.len())
+                .map(|k| {
+                    if let Some(m) = marks[k] {
+                        last = Some(m);
+                        return m;
+                    }
+                    last.or_else(|| marks[k..].iter().flatten().next().copied())
+                        .unwrap_or(first)
+                })
+                .collect();
+            let mut i = Inline {
+                units: chars
+                    .iter()
+                    .zip(filled)
+                    .map(|(c, m)| Unit::new(Atom::Char(*c), m))
+                    .collect(),
+                spans: vec![],
+            };
+            i.normalize();
+            i
+        })
+        .collect()
+}
+
+/// Matched positions of two sequences (a longest common subsequence), in order.
+fn lcs<T: PartialEq>(a: &[T], b: &[T]) -> Vec<(usize, usize)> {
+    let (n, m) = (a.len(), b.len());
+    let mut t = vec![vec![0u32; m + 1]; n + 1];
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            t[i][j] = if a[i] == b[j] {
+                t[i + 1][j + 1] + 1
+            } else {
+                t[i + 1][j].max(t[i][j + 1])
+            };
+        }
+    }
+    let (mut i, mut j, mut out) = (0, 0, vec![]);
+    while i < n && j < m {
+        if a[i] == b[j] {
+            out.push((i, j));
+            i += 1;
+            j += 1;
+        } else if t[i + 1][j] >= t[i][j + 1] {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+    out
+}
+
+/// The point `id` of a data model.
+fn point_mut<'e>(root: &'e mut Element, id: &str) -> Option<&'e mut Element> {
+    root.child_mut("dgm:ptLst")?
+        .elements_mut()
+        .find(|p| p.get("modelId").as_deref() == Some(id))
+}
+
+/// Writes `new` into node point `pt`, which read as `old`: each paragraph
+/// keeps its properties and each character the run of the old character it
+/// aligns with. A node given text is no longer a placeholder.
+fn write_node(pt: &mut Element, old: &[Inline], new: &[String]) -> Result<(), String> {
+    if pt.child("dgm:t").is_none() {
+        let t = fragment(
+            "<dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\"/></a:p></dgm:t>",
+        );
+        let at = pt
+            .children
+            .iter()
+            .position(|n| matches!(n, Node::El(e) if e.is("dgm:spPr")))
+            .map_or(pt.children.len(), |k| k + 1);
+        pt.children.insert(at, Node::El(t));
+    }
+    let t = pt.child_mut("dgm:t").unwrap();
+    let mut old = old.to_vec();
+    if old.is_empty() {
+        old = members::body_paras(t, None, None);
+    }
+    let new_paras = with_marks(&old, new);
+    members::write_body(t, &old, &new_paras, None, None, "a diagram's node")?;
+    if !new.is_empty() {
+        if let Some(pr) = pt.child_mut("dgm:prSet") {
+            pr.remove_attr("phldr");
+        }
+    }
+    Ok(())
+}
+
+/// Rewrites the paragraphs of drawing text body `tx` that read as `old` (a
+/// node's paragraphs) to read as `new`: all of them, or a run of them that
+/// appears once with as many paragraphs as `new`. Whether it could.
+fn write_cached(tx: &mut Element, old: &[String], new: &[String]) -> bool {
+    let cur = members::body_paras(tx, None, None);
+    let texts: Vec<String> = cur.iter().map(plain).collect();
+    let norm = |v: &[String]| -> Vec<String> {
+        if v.iter().all(|x| x.is_empty()) {
+            vec![]
+        } else {
+            v.to_vec()
+        }
+    };
+    let (from, to) = if norm(&texts) == norm(old) {
+        (0, cur.len())
+    } else {
+        if old.is_empty() || old.len() != new.len() {
+            return false;
+        }
+        let at: Vec<usize> = (0..=texts.len().saturating_sub(old.len()))
+            .filter(|&k| texts.len() >= old.len() && texts[k..k + old.len()] == *old)
+            .collect();
+        match at.as_slice() {
+            [k] => (*k, *k + old.len()),
+            _ => return false,
+        }
+    };
+    let mut all = cur[..from].to_vec();
+    all.extend(with_marks(&cur[from..to], new));
+    all.extend(cur[to..].iter().cloned());
+    members::write_body(tx, &cur, &all, None, None, "a diagram's shape").is_ok()
+}
+
 /// The `dsp:dataModelExt relId` of a data model: its drawing cache's
 /// relationship on the slide.
 fn drawing_rid(root: &Element) -> Option<String> {
@@ -319,6 +468,33 @@ fn drawing_rid(root: &Element) -> Option<String> {
 /// The relationship id of the drawing cache a data part names.
 pub fn drawing_rid_of(data: &[u8]) -> Option<String> {
     drawing_rid(&xml::parse(data).ok()?.root)
+}
+
+/// Removes the data model's link to its drawing cache.
+fn drop_ext(root: &mut Element) {
+    if let Some(list) = root.child_mut("dgm:extLst") {
+        list.children.retain(|n| {
+            !matches!(n, Node::El(e) if e.is("a:ext") && e.get("uri").as_deref() == Some(EXT_URI))
+        });
+        if !list.has_elements() {
+            root.children
+                .retain(|n| !matches!(n, Node::El(e) if e.is("dgm:extLst")));
+        }
+    }
+}
+
+fn flatten<'p>(ps: &'p [Point], depth: usize, out: &mut Vec<(usize, &'p Point)>) {
+    for p in ps {
+        out.push((depth, p));
+        flatten(&p.children, depth + 1, out);
+    }
+}
+
+fn same_shape(a: &[Point], b: &[DiagramNode]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| same_shape(&x.children, &y.children))
 }
 
 /// Writes `w`'s nodes into the graphic a frame shows (whose layout is `was`):
@@ -338,14 +514,91 @@ pub fn write(
         .find(|r| r.id == rid && !r.external)
         .map(|r| opc::resolve_target(part, &r.target))
         .ok_or("the diagram's data model is not in the file")?;
-    let doc = xml::parse(package::get(parts, &data_part).ok_or("no diagram data part")?)
+    let mut doc = xml::parse(package::get(parts, &data_part).ok_or("no diagram data part")?)
         .map_err(|e| format!("{data_part}: {e}"))?;
     let m =
         model(&doc.root).ok_or("this diagram is kept as it is (it is not shown as a <diagram>)")?;
     if m.shown() == w.nodes {
         return Ok(Written::default());
     }
-    Err(format!(
-        "{seed}: a diagram's nodes are shown here and not written yet: leave them as they are"
-    ))
+    let mut out = Written::default();
+    if same_shape(&m.nodes, &w.nodes) {
+        let mut olds = vec![];
+        flatten(&m.nodes, 0, &mut olds);
+        let mut news: Vec<&DiagramNode> = vec![];
+        for n in &w.nodes {
+            news.push(n);
+            news.extend(n.children.iter());
+        }
+        let mut changed: Vec<(&Point, &DiagramNode)> = vec![];
+        for ((_, o), n) in olds.iter().zip(&news) {
+            if shown_paras(&o.paras) != n.paras {
+                let pt = point_mut(&mut doc.root, &o.id).ok_or("a node without its point")?;
+                write_node(pt, &o.paras, &n.paras)?;
+                changed.push((o, n));
+            }
+        }
+        let drawing = drawing_rid(&doc.root).and_then(|d| {
+            rels.iter()
+                .find(|r| r.id == d && !r.external && r.ty == REL_DRAWING)
+                .map(|r| (d, opc::resolve_target(part, &r.target)))
+        });
+        out.parts.push((data_part, xml::write_doc(&doc)));
+        if let Some((d, name)) = drawing {
+            match cached(parts, &name, &doc.root, &changed) {
+                Some(bytes) => out.parts.push((name, bytes)),
+                None => {
+                    drop_ext(&mut doc.root);
+                    out.parts[0].1 = xml::write_doc(&doc);
+                    out.drop_drawing = Some(d);
+                }
+            }
+        }
+        return Ok(out);
+    }
+    Err(format!("{seed}: a diagram's nodes may change their text here; adding, deleting or moving one is not written yet"))
+}
+
+/// The drawing cache `name` with each changed node's shapes showing its new
+/// text: `None` when a node's text cannot be found in its shapes.
+fn cached(
+    parts: &[Part],
+    name: &str,
+    data: &Element,
+    changed: &[(&Point, &DiagramNode)],
+) -> Option<Vec<u8>> {
+    let mut d = xml::parse(package::get(parts, name)?).ok()?;
+    let mut pres_of: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for c in data.child("dgm:cxnLst")?.elements() {
+        if cxn_type(c) == "presOf" {
+            if let (Some(s), Some(t)) = (c.get("srcId"), c.get("destId")) {
+                pres_of.entry(s).or_default().push(t);
+            }
+        }
+    }
+    for (o, n) in changed {
+        let shapes = pres_of.get(&o.id)?;
+        let old: Vec<String> = o.paras.iter().map(plain).collect();
+        let mut done = false;
+        let mut ok = true;
+        d.root.walk_mut(&mut |e| {
+            if !e.is("dsp:sp") || !e.get("modelId").is_some_and(|m| shapes.contains(&m)) {
+                return;
+            }
+            match e.child_mut("dsp:txBody") {
+                Some(tx) => {
+                    if write_cached(tx, &old, &n.paras) {
+                        done = true;
+                    } else {
+                        ok = false;
+                    }
+                }
+                None => ok = false,
+            }
+        });
+        if !ok || !done {
+            return None;
+        }
+    }
+    Some(xml::write_doc(&d))
 }
