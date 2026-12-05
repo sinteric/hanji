@@ -158,3 +158,6 @@ Engine:
    (its block was deleted)`; the moved paragraph comes back without its run properties (`w:rFonts
    w:hint="eastAsia"`). A single edit that moves the 안내 box three paragraphs down does the same to the paragraphs
    it spans. The paste-then-cut move of follow-up 3 does not.
+
+Follow-ups 1 and 2 are done in the commit after this report (the guide's text box sentence now says to move the tag
+to move the box, and that no marks, links or other tags go inside); 3–5 are open.
