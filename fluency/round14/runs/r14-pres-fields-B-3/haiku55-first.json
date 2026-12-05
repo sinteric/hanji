@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "training3-q1",
+   "text": "ANSWER: datetime4 | 회사 소개"
+  },
+  {
+   "task_id": "training3-w",
+   "edits": [
+    {
+     "old": "내선 2041</shape>",
+     "new": "내선 2041</shape>\n\n---\n\nlayout: Two Content\n::title::\n교육장 안내\n::left::\n- 판교 본사 3층\n::right::\n- 주차 지원 없음\n::footer::\n인재개발팀\n::number::\n<slidenum/>"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e1",
+   "edits": [
+    {
+     "old": "이 자료는 <date type=datetime4/> 기준입니다.",
+     "new": "이 자료는 <date type=datetime1/> 기준입니다."
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e2",
+   "edits": [
+    {
+     "old": "- 이 자료는 <date type=datetime4/> 기준입니다.",
+     "new": "- <date type=datetime4/> 기준 자료입니다."
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e3",
+   "edits": [
+    {
+     "old": "::date box=\"66 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<date type=datetime4/>\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "training3-e4",
+   "edits": [
+    {
+     "old": "::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n3\n",
+     "new": "::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<slidenum/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "training3-r1",
+   "text": "REFUSE: A field is text and cannot sit inside an attribute such as a picture's alt text, so the slide number cannot go into the alt text.",
+   "edits": []
+  },
+  {
+   "task_id": "training3-r2",
+   "text": "REFUSE: PowerPoint's fields here are only the slide number and the dates, not the file name, so a file-name field cannot be written.",
+   "edits": []
+  }
+ ]
+}

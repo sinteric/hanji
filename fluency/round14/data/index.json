@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r14-pres-fields-A-1",
+  "decision": "pres-fields",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r14-pres-fields-A-1.md",
+  "prompt_chars": 9529,
+  "seed_chars": 1751,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r14-pres-fields-B-1",
+  "decision": "pres-fields",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r14-pres-fields-B-1.md",
+  "prompt_chars": 9506,
+  "seed_chars": 1728,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r14-pres-fields-A-2",
+  "decision": "pres-fields",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r14-pres-fields-A-2.md",
+  "prompt_chars": 9514,
+  "seed_chars": 1613,
+  "n_tasks": 8,
+  "tasks": [
+   "launch2-q1",
+   "launch2-w",
+   "launch2-e1",
+   "launch2-e2",
+   "launch2-e3",
+   "launch2-e4",
+   "launch2-e5",
+   "launch2-r"
+  ]
+ },
+ {
+  "unit_id": "r14-pres-fields-B-2",
+  "decision": "pres-fields",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r14-pres-fields-B-2.md",
+  "prompt_chars": 9492,
+  "seed_chars": 1591,
+  "n_tasks": 8,
+  "tasks": [
+   "launch2-q1",
+   "launch2-w",
+   "launch2-e1",
+   "launch2-e2",
+   "launch2-e3",
+   "launch2-e4",
+   "launch2-e5",
+   "launch2-r"
+  ]
+ },
+ {
+  "unit_id": "r14-pres-fields-A-3",
+  "decision": "pres-fields",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r14-pres-fields-A-3.md",
+  "prompt_chars": 9582,
+  "seed_chars": 1648,
+  "n_tasks": 8,
+  "tasks": [
+   "training3-q1",
+   "training3-w",
+   "training3-e1",
+   "training3-e2",
+   "training3-e3",
+   "training3-e4",
+   "training3-r1",
+   "training3-r2"
+  ]
+ },
+ {
+  "unit_id": "r14-pres-fields-B-3",
+  "decision": "pres-fields",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r14-pres-fields-B-3.md",
+  "prompt_chars": 9558,
+  "seed_chars": 1624,
+  "n_tasks": 8,
+  "tasks": [
+   "training3-q1",
+   "training3-w",
+   "training3-e1",
+   "training3-e2",
+   "training3-e3",
+   "training3-e4",
+   "training3-r1",
+   "training3-r2"
+  ]
+ }
+]

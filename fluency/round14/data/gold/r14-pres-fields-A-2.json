@@ -1,0 +1,75 @@
+{
+ "answers": [
+  {
+   "task_id": "launch2-q1",
+   "text": "ANSWER: 출시 일정, 경쟁사 비교"
+  },
+  {
+   "task_id": "launch2-w",
+   "edits": [
+    {
+     "old": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=24pt color=tx1>최종 승인: 12월 10일</shape>\n",
+     "new": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=24pt color=tx1>최종 승인: 12월 10일</shape>\n\n---\n\nlayout: Title Only\n::title::\nQ&A\n<shape box=\"780 500 150 29\">페이지 <field type=slidenum/> / 12</shape>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e1",
+   "edits": [
+    {
+     "old": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 3 / 12</shape>\n",
+     "new": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e2",
+   "edits": [
+    {
+     "old": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>\n",
+     "new": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 6</shape>\n"
+    },
+    {
+     "old": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 3 / 12</shape>\n",
+     "new": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 3 / 6</shape>\n"
+    },
+    {
+     "old": "<shape id=\"s5\" name=\"TextBox 4\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>\n",
+     "new": "<shape id=\"s5\" name=\"TextBox 4\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 6</shape>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e3",
+   "edits": [
+    {
+     "old": "출시 일정\n",
+     "new": "출시 일정\n::date::\n<field type=datetime4/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e4",
+   "edits": [
+    {
+     "old": "<shape id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>\n",
+     "new": "<shape id=\"s4\" name=\"TextBox 3\" box=\"66 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e5",
+   "edits": [
+    {
+     "old": "자료 기준일: 2026. 11. 30.\n",
+     "new": "자료 기준일: 2026. 11. 30.\n작성일: <field type=datetime1/>\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-r",
+   "text": "REFUSE: no date type shows the year alone.",
+   "edits": []
+  }
+ ]
+}

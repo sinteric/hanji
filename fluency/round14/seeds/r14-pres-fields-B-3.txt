@@ -1,0 +1,58 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="120 88 720 188" font="맑은 고딕" size=44pt color=tx1::
+2027 신입사원 입문 교육
+::subtitle box="120 284 720 130" font="맑은 고딕" size=24pt color=tx1::
+인재개발팀
+::date box="66 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<date type=datetime4/>
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+교육 안내
+::body box="66 144 828 343" font="맑은 고딕" size=24pt color=tx1::
+- 교육 기간: 1월 5일 ~ 1월 9일
+- 이 자료는 <date type=datetime4/> 기준입니다.
+::footer box="318 500 324 29" font="맑은 고딕" size=12pt color=tx1::
+인재개발팀
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<slidenum/>
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+회사 소개
+<picture id="s4" name="Picture 3" box="820 20 100 40" src="media/image1.png" alt="회사 로고"/>
+<shape id="s5" name="TextBox 4" box="66 160 828 80" font="맑은 고딕" size=24pt color=tx1>설립 2009년 · 임직원 420명</shape>
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+3
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+교육 일정
+::body box="66 144 828 343" font="맑은 고딕" size=24pt color=tx1::
+- 1월 5일: 입문 교육
+- 1월 6일: 직무 교육
+- 1월 7일: 현장 견학
+::footer box="318 500 324 29" font="맑은 고딕" size=12pt color=tx1::
+인재개발팀
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<slidenum/>
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+문의
+<shape id="s3" name="TextBox 2" box="66 160 828 80" font="맑은 고딕" size=20pt color=tx1>인재개발팀 · 내선 2041</shape>
