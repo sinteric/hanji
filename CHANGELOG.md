@@ -20,6 +20,16 @@
   text the write stores, as its export reads back (DESIGN.md §5.3 Slots):
   PutGet held only after an export before. That box or crop written back
   as shown keeps the exact value the write gave.
+- Fix a docx or hwpx picture whose `src` names a new image file on disk
+  showing its size only after export: written without one
+  (`![로고](로고.png)`), it read back without its `{width=… height=…}`
+  (and, in hwpx, Hancom's 개체 설명문) because the completion knew only the
+  package's images. `DocxEngine::complete_with_files` and
+  `HwpxEngine::complete_with_files` complete with the files the host hands
+  the write, so the text it returns shows the size the export gives, exact
+  when written back as shown; `export_with_files` completes through the
+  same image lookup (DESIGN.md §5.2). The store and CLI do not hand files
+  over yet.
 - The edit report names a pptx field replaced by text,
   `replaced by text: field type=datetime1 (…)` (`Changed::replaced`,
   `Report::replaced`), instead of `removed with its text: wrap (…)`.

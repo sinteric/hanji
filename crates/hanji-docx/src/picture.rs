@@ -1201,9 +1201,9 @@ fn content_types(
 }
 
 /// A new picture's size where the text leaves it out (§5.2, decision 5):
-/// its image's own, shrunk to the width it lands in. Pictures whose image
-/// is not yet in the package (a host's file) are left for the write.
-pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder) {
+/// its image's own, shrunk to the width it lands in. Its image is found as
+/// the write finds it: the package's, else the host's file in `files`.
+pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder, files: &Files) {
     let kept: Vec<(Path, usize, i64, i64)> = rem
         .entries
         .iter()
@@ -1225,7 +1225,7 @@ pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder) {
                 p.size = Some((tenths(k.2), tenths(k.3)));
                 continue;
             }
-            if let Some(i) = is_image_part(&rem.parts, &part_of(&p.src)) {
+            if let Some(i) = image_info(&rem.parts, &[], files, &p.src) {
                 p.size = Some(default_size(&i, room(&rem.entries, &path)));
             }
         }

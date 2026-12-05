@@ -786,11 +786,12 @@ fn sources(blocks: &[Block]) -> Vec<String> {
 /// A new picture's size where the text leaves it out (§5.2, decision 5):
 /// its image's own, shrunk to the width it lands in; a kept picture's as
 /// stored. A new picture without alt text gets Hancom's automatic
-/// 개체 설명문 (decision 2). Pictures whose image is not yet in the package
-/// (a host's file) are left for the write.
+/// 개체 설명문 (decision 2). Its image is found as the write finds it: the
+/// package's, else the host's file in `files`.
 pub(crate) fn complete_sizes(
     blocks: &mut [Block],
     rem: &Remainder,
+    files: &Files,
     section_width: &dyn Fn(usize) -> Option<i64>,
 ) {
     let kept: Vec<(Path, usize, i64, i64)> = rem
@@ -802,15 +803,7 @@ pub(crate) fn complete_sizes(
             Some((e.path.clone(), e.start?, sh.w, sh.h))
         })
         .collect();
-    let by_src: HashMap<String, image::Info> = images(&rem.parts)
-        .into_values()
-        .filter_map(|s| {
-            Some((
-                s.clone(),
-                package::get(&rem.parts, &s).and_then(image::info)?,
-            ))
-        })
-        .collect();
+    let package = images(&rem.parts);
     let fill = |path: Path, inl: &mut Inline| {
         for (c, u) in inl.units.iter_mut().enumerate() {
             let Atom::Picture(p) = &mut u.atom else {
@@ -820,12 +813,12 @@ pub(crate) fn complete_sizes(
                 p.size.get_or_insert((tenths(k.2), tenths(k.3)));
                 continue;
             }
-            if let Some(i) = by_src.get(&p.src) {
+            if let Some(i) = image_info(&rem.parts, &package, files, &p.src) {
                 if p.size.is_none() {
-                    p.size = Some(default_size(i, room(&rem.entries, &path, section_width)));
+                    p.size = Some(default_size(&i, room(&rem.entries, &path, section_width)));
                 }
                 if p.alt.is_empty() {
-                    p.alt = auto_comment(&p.src, i);
+                    p.alt = auto_comment(&p.src, &i);
                 }
             }
         }
