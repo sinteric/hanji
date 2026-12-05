@@ -969,3 +969,23 @@ fn a_spreadsheet_read_written_back_with_its_data_blocks_is_refused_with_the_reas
         "{e:?}"
     );
 }
+
+#[test]
+fn a_docx_text_box_edited_to_one_paragraph_is_canonicalized() {
+    let mut ws = ws();
+    let o = open(
+        &mut ws,
+        "prototype/remainder/corpus/WordWithAttachments.docx",
+    );
+    let (rev, before) = text(&ws, &o.doc_id);
+    let body = "<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>";
+    assert!(before.contains(body), "{before}");
+    let c = ws
+        .edit(&o.doc_id, rev, &one(body, "<textbox>Словарь</textbox>"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(c.canonicalized);
+    let (_, after) = text(&ws, &o.doc_id);
+    assert!(after.contains("\n**Словарь[Hyperlink"), "{after}");
+    assert!(!after.contains("<textbox>"), "{after}");
+    putget(&mut ws, &o.doc_id, "WordWithAttachments.docx");
+}

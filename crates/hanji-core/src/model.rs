@@ -259,6 +259,9 @@ pub struct Capabilities {
     pub revisions: bool,
     /// A Document's charts as `<chart …/>` lines (§5.2).
     pub charts: bool,
+    /// DOCX text boxes with several paragraphs as `<textbox>…</textbox>`
+    /// (§5.1).
+    pub text_boxes: bool,
 }
 
 impl Capabilities {
@@ -273,6 +276,7 @@ impl Capabilities {
         comments: false,
         revisions: false,
         charts: false,
+        text_boxes: false,
     };
 
     /// Direct formatting, Hancom equations, footnotes and form objects
@@ -286,7 +290,8 @@ impl Capabilities {
     };
 
     /// Direct formatting, table position, comment balloons, tracked changes,
-    /// footnotes, form fields, charts and Word equations (DOCX).
+    /// footnotes, form fields, charts, Word equations and text boxes with
+    /// several paragraphs (DOCX).
     pub const DOCUMENT: Capabilities = Capabilities {
         formatting: true,
         math: true,
@@ -296,6 +301,7 @@ impl Capabilities {
         comments: true,
         revisions: true,
         footnotes: true,
+        text_boxes: true,
         ..Capabilities::NONE
     };
 }
@@ -711,6 +717,10 @@ fn check_inline(
             Atom::Del(_) if !caps.revisions => {
                 err("<del> cannot be written to this file format yet.".into())
             }
+            Atom::TextBox(_) if !caps.text_boxes => err(
+                "<textbox> is a Word document's text box with several paragraphs and cannot be written to this file format: write the text without the tag."
+                    .into(),
+            ),
             Atom::Keep(k) if is_block_keep(&k.id) == Some(true) => err(format!(
                 "placeholder id=\"{}\" stands for a whole block; keep it alone on its own line.",
                 k.id
@@ -1020,6 +1030,7 @@ pub fn key(a: &Atom) -> u32 {
         Atom::Field(f) => h(10, &f.name),
         Atom::Chart(_) => h(11, ""),
         Atom::TextField(t) => h(12, t),
+        Atom::TextBox(ps) => h(13, &ps.join("\u{2029}")),
         _ => h(255, ""),
     }
 }

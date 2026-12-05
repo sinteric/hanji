@@ -765,6 +765,9 @@ pub enum Atom {
     Ins(String),
     /// `<del>…</del>`: a DOCX tracked deletion's text (DESIGN.md §5.1).
     Del(String),
+    /// `<textbox>…<p/>…</textbox>`: a DOCX text box's paragraphs, each plain
+    /// text, at the object's anchor (DESIGN.md §5.1).
+    TextBox(Vec<String>),
     /// `<pagebreak/>`: a page break at this point. As the whole content of a
     /// default-style paragraph it is the block line `<pagebreak/>`.
     PageBreak,
