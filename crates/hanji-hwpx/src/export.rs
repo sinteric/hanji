@@ -41,12 +41,13 @@ pub struct Exporter<'a> {
 }
 
 /// What a paragraph's runs write in place of their atoms: its equations,
-/// notes, drawings with text, numbers, pictures and form objects, by unit.
+/// notes, drawings with text, numbers, overlaid characters, pictures and
+/// form objects, by unit.
 struct Objects<'b> {
     eqs: HashMap<usize, &'b Entry>,
     notes: HashMap<usize, &'b Entry>,
     drawings: Vec<&'b Entry>,
-    autonums: Vec<&'b Entry>,
+    char_wraps: Vec<&'b Entry>,
     pics: HashMap<usize, &'b Entry>,
     forms: HashMap<usize, &'b Entry>,
     path: &'b [usize],
@@ -708,10 +709,10 @@ impl<'a> Exporter<'a> {
             .into_iter()
             .filter(|e| keep_kind(&e.meta.tag) == "drawing")
             .collect();
-        let autonums: Vec<&Entry> = self
+        let char_wraps: Vec<&Entry> = self
             .at(path, Kind::Wrap)
             .into_iter()
-            .filter(|e| e.meta.tag == "hp:autoNum")
+            .filter(|e| matches!(e.meta.tag.as_str(), "hp:autoNum" | crate::compose::TAG))
             .collect();
         let notes: HashMap<usize, &Entry> = self
             .at(path, Kind::Wrap)
@@ -735,7 +736,7 @@ impl<'a> Exporter<'a> {
             eqs,
             notes,
             drawings,
-            autonums,
+            char_wraps,
             pics,
             forms,
             path,
@@ -965,7 +966,7 @@ impl<'a> Exporter<'a> {
             eqs,
             notes,
             drawings,
-            autonums,
+            char_wraps,
             ..
         } = objs;
         let mut by_pos: BTreeMap<usize, Vec<&Entry>> = BTreeMap::new();
@@ -1019,7 +1020,7 @@ impl<'a> Exporter<'a> {
                 }
                 continue;
             }
-            if let Some(w) = autonums
+            if let Some(w) = char_wraps
                 .iter()
                 .copied()
                 .find(|e| e.start.is_some_and(|s| s <= c) && e.end.is_some_and(|en| c < en))
@@ -1032,7 +1033,12 @@ impl<'a> Exporter<'a> {
                             _ => None,
                         })
                         .collect();
-                    match owpml::with_auto_num(&w.xml[0], &body) {
+                    let stored = if w.meta.tag == crate::compose::TAG {
+                        crate::compose::with_text(&w.xml[0], &body)
+                    } else {
+                        owpml::with_auto_num(&w.xml[0], &body)
+                    };
+                    match stored {
                         Some(xml) => {
                             close(&mut t, r);
                             r.children.push(node(fragment(&xml)));
@@ -1129,6 +1135,12 @@ impl<'a> Exporter<'a> {
                 Atom::Comment(_) | Atom::Ins(_) | Atom::Del(_) => {
                     return Err(
                         "comments and tracked changes are not supported by the hwpx engine yet"
+                            .into(),
+                    )
+                }
+                Atom::TextBox(_) => {
+                    return Err(
+                        "<textbox> is a Word document's text box with several paragraphs; in hwpx a text box's paragraphs are joined with <br/>: write the text without the tag."
                             .into(),
                     )
                 }

@@ -792,6 +792,9 @@ pub enum Atom {
     Ins(String),
     /// `<del>…</del>`: a DOCX tracked deletion's text (DESIGN.md §5.1).
     Del(String),
+    /// `<textbox>…<p/>…</textbox>`: a DOCX text box's paragraphs, each plain
+    /// text, at the object's anchor (DESIGN.md §5.1).
+    TextBox(Vec<String>),
     /// `<pagebreak/>`: a page break at this point. As the whole content of a
     /// default-style paragraph it is the block line `<pagebreak/>`.
     PageBreak,
@@ -812,6 +815,10 @@ pub enum Atom {
     /// number, a date) with no result yet, which the application computes;
     /// its type is one of [`TEXT_FIELD_TYPES`] (§5.2, Fields (pptx)).
     TextField(String),
+    /// `<line/>`: a line drawn on a Document's page (§5.1), standing for one
+    /// of the file's own lines; where it is and how it looks stay in the
+    /// file, so it takes no attributes and a new one is refused.
+    Line,
 }
 
 impl Atom {

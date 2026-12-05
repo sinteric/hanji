@@ -160,11 +160,11 @@ fn corpus_controls_read_as_fields() {
     }
     assert_eq!(tw.matches("kind=\"content-control\"").count(), 2, "{tw}");
     assert!(
-        tw.contains("kind=\"content-control\" summary=\"Author: This is the Author"),
+        tw.contains("kind=\"content-control\" summary=\"Cover Pages: This is the Author This"),
         "{tw}"
     );
     assert!(
-        tw.contains("kind=\"content-control\" summary=\"Repeating content"),
+        tw.contains("kind=\"content-control\" summary=\"repeating section: Repeating content"),
         "{tw}"
     );
 }
@@ -184,6 +184,47 @@ fn an_unchanged_corpus_file_exports_as_it_was() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn corpus_notes_with_a_content_control_read_as_notes() {
+    let pkg = corpus("Bug54849.docx");
+    let (text, rem) = open(&pkg);
+    assert!(line(&text, "[^1]:  Footnote_sdt"), "{text}");
+    assert!(line(&text, "[^e1]:  Endnote Endnote_sdt"), "{text}");
+    assert!(!text.contains("<keep"), "{text}");
+    let out = DocxEngine.export(&text, &rem).unwrap();
+    let (before, after) = (package::read(&pkg).unwrap(), package::read(&out).unwrap());
+    for name in ["word/footnotes.xml", "word/endnotes.xml"] {
+        assert_eq!(
+            package::get(&before, name),
+            package::get(&after, name),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_corpus_note_edit_lands_in_its_content_control() {
+    let (text, rem) = open(&corpus("Bug54849.docx"));
+    let t = replace(&text, "Endnote_sdt", "Endnote text");
+    let t = replace(&t, "[^1]:  Footnote_sdt", "[^1]: Footnote text");
+    let (back, parts) = write(&text, &rem, &t).unwrap();
+    assert!(line(&back, "[^1]: Footnote text"), "{back}");
+    assert!(line(&back, "[^e1]:  Endnote Endnote text"), "{back}");
+    let foot = part_text(&parts, "word/footnotes.xml");
+    assert!(foot.contains("<w:t>Footnote text</w:t>"), "{foot}");
+    let sdt = &foot[foot.find("<w:sdt>").unwrap()..foot.find("</w:sdt>").unwrap()];
+    assert!(sdt.contains("Footnote text"), "{foot}");
+    let end = part_text(&parts, "word/endnotes.xml");
+    let sdt = &end[end.find("<w:sdt>").unwrap()..end.find("</w:sdt>").unwrap()];
+    assert!(sdt.contains("<w:t>Endnote text</w:t>"), "{end}");
+    assert!(end.contains(" Endnote </w:t>"), "{end}");
+    let e = write(&text, &rem, &replace(&text, "Footnote_sdt", "")).unwrap_err();
+    assert!(
+        e.contains("deletes all of the text of a content control"),
+        "{e}"
+    );
 }
 
 #[test]
@@ -308,7 +349,7 @@ fn a_bound_control_writes_the_document_property_and_its_other_controls() {
         "{text}"
     );
     assert!(
-        text.contains("kind=\"content-control\" summary=\"Author: Ada\""),
+        text.contains("kind=\"content-control\" summary=\"repeating section: Ada\""),
         "{text}"
     );
     assert!(

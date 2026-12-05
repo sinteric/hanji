@@ -621,3 +621,57 @@ fn corpus_field_results_are_text() {
         "{doc}"
     );
 }
+
+#[test]
+fn corpus_keep_summaries_say_what_is_hidden() {
+    let files = corpus();
+    for (stem, keep) in [
+        (
+            "fdo76098",
+            r#"<keep id="kpbl1" kind="drawing" summary="chart: pie &quot;Sales&quot;"/>"#,
+        ),
+        (
+            "docx4j-tables",
+            r#"<keep id="kvjp5" kind="table" summary="table 4×12, empty (gridBefore/gridAfter)"/>"#,
+        ),
+        (
+            "tdf154481",
+            r#"<keep id="kegvs" kind="field" summary="field TOC \z \o &quot;1-3&quot; \u \h (empty)"/>"#,
+        ),
+        (
+            "tdf154481",
+            r#"<keep id="k95fn" kind="field" summary="empty field"/>"#,
+        ),
+        (
+            "tdf154481",
+            r#"<keep id="klckb" kind="drawing" summary="group of 16 text boxes: Xxxxxxxxxxxx Xxxxxxxxxxxxxxxxxxx / Xxxxx…"/>"#,
+        ),
+        (
+            "testWORD_2006ml",
+            r#"<keep id="k3dn8" kind="content-control" summary="Cover Pages: This is the Author This is an engaging t…"/>"#,
+        ),
+        (
+            "testWORD_2006ml",
+            r#"<keep id="kar1p" kind="content-control" summary="repeating section: Repeating content Repeating content Repe…"/>"#,
+        ),
+        (
+            "testWORD_2006ml",
+            r#"<keep id="kfa65" kind="drawing" summary="text box: This is some serious word art With table…"/>"#,
+        ),
+        (
+            "testWORD_2006ml",
+            r#"<keep id="k0ctj" kind="field" summary="field XE &quot;index&quot; (empty)"/>"#,
+        ),
+        (
+            "testWORD_2006ml",
+            r#"<keep id="k10ud" kind="table" summary="table 4×3: R1c1 R1c2 R1c3 Embedded table r1c1"/>"#,
+        ),
+    ] {
+        let (_, pkg) = files
+            .iter()
+            .find(|f| f.0.starts_with(stem))
+            .unwrap_or_else(|| panic!("{stem} is not in the corpus"));
+        let imp = DocxEngine.import(pkg, &ImportOptions::default()).unwrap();
+        assert!(imp.text.contains(keep), "{stem}: {keep}\n{}", imp.text);
+    }
+}

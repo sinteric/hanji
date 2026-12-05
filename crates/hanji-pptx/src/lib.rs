@@ -117,6 +117,49 @@ pub const NEW_LINE_BORDER: &str = "1pt solid tx1";
 /// The Presentation grammar against a pptx remainder.
 pub struct PptxModel;
 
+impl PptxModel {
+    /// The grammar with the files the host hands the write, by the name a
+    /// picture's `src` gives them (§5.3, a picture from a file): a picture
+    /// written bare into an empty slot reads back with the box and crop
+    /// its image gives it, as [`PptxEngine::export_with_files`] writes them.
+    /// Pass the same files to both.
+    #[must_use]
+    pub fn with_files(files: &export::Files) -> PptxModelWithFiles<'_> {
+        PptxModelWithFiles { files }
+    }
+}
+
+/// [`PptxModel`] with the host's files: made by [`PptxModel::with_files`].
+pub struct PptxModelWithFiles<'a> {
+    files: &'a export::Files,
+}
+
+impl TextModel for PptxModelWithFiles<'_> {
+    fn settle(
+        &self,
+        before: &Remainder,
+        old: &[Block],
+        new: &[Block],
+        after: &mut Remainder,
+        report: &mut hanji_core::Report,
+    ) {
+        PptxModel.settle(before, old, new, after, report);
+    }
+
+    fn reads_entries(&self) -> bool {
+        PptxModel.reads_entries()
+    }
+
+    fn resolve(
+        &self,
+        text: &str,
+        rem: &Remainder,
+        caps: Capabilities,
+    ) -> Result<Resolved, Vec<Diagnostic>> {
+        resolve(text, rem, caps, self.files)
+    }
+}
+
 impl TextModel for PptxModel {
     fn settle(
         &self,
@@ -139,87 +182,100 @@ impl TextModel for PptxModel {
         rem: &Remainder,
         caps: Capabilities,
     ) -> Result<Resolved, Vec<Diagnostic>> {
-        let shell = DeckShell::of(rem).map_err(|m| vec![Diagnostic::new(1, 1, m)])?;
-        check_size(text, shell.deck.size)?;
-        let Resolved {
-            mut blocks, maps, ..
-        } = hanji_core::presentation::model_of(text, &shell.names(rem), caps, &|id| {
-            rem.is_block_keep(id)
-        })?;
-        // A bare slot marker is the slot where its layout puts it (§5.3): its
-        // box is the layout's, which the canonical text shows.
-        let mut layout = None;
-        for (at, b) in blocks.iter_mut().enumerate() {
-            let Block::Head(h) = b else { continue };
-            match hanji_core::presentation::kind(h) {
-                hanji_core::presentation::HeadKind::Slide { layout: l } => {
-                    layout = shell.deck.layout(l)
-                }
-                hanji_core::presentation::HeadKind::Slot { name }
-                    if hanji_core::presentation::holds_object(h)
-                        && hanji_core::presentation::geom_of(h).is_none() =>
-                {
-                    if let Some(slot) = layout.and_then(|l| l.slot(name)) {
-                        show_slot_object(h, slot, rem, at);
-                    }
-                }
-                // A new line is drawn as the write draws it unless its text says otherwise.
-                hanji_core::presentation::HeadKind::Line { id: "", .. }
-                    if h.look.border.is_none() =>
-                {
-                    h.look.border = Some(NEW_LINE_BORDER.into());
-                }
-                hanji_core::presentation::HeadKind::Slot { name }
-                    if h.place.is_none() && name != "notes" =>
-                {
-                    let slot = layout.and_then(|l| l.slot(name));
-                    h.place = slot
-                        .and_then(|s| s.geom)
-                        .map(|g| hanji_core::Place::Box(g.shown()));
-                    // …and looks as its layout has it.
-                    if h.look.is_empty() {
-                        h.look.fill = fill::shown(slot.and_then(|s| s.fill.as_ref()));
-                        h.look.border = slot.and_then(|s| s.line.as_ref()).and_then(|l| l.border());
-                        h.look.effects = crate::effects::shown(slot.and_then(|s| s.fx.as_ref()));
-                        (h.look.kind, h.look.adj) = slot
-                            .and_then(|s| s.geo.as_ref())
-                            .map_or((None, None), |g| g.shown(false));
-                    }
-                }
-                _ => {}
-            }
-        }
-        // A group written with a new box, or with objects moved, reads back
-        // with its objects and its box where the write puts them (§5.3).
-        let mut layout = None;
-        for b in &mut blocks {
-            let Block::Head(h) = b else { continue };
-            if let hanji_core::presentation::HeadKind::Slide { layout: l } =
-                hanji_core::presentation::kind(h)
-            {
-                layout = shell.deck.layout(l);
-            }
-            if let Some(hanji_core::Place::Group(g)) = &h.place {
-                if let Some(c) = canonical_group(g, rem, layout.map(members::Styling::of)) {
-                    h.place = Some(hanji_core::Place::Group(c));
-                }
-            }
-        }
-        show_inherited(&mut blocks, rem, &shell);
-        // A slide paragraph has no list of its own: items in a row are one list.
-        for k in 1..blocks.len() {
-            let prev_item = matches!(&blocks[k - 1], Block::Para(p) if p.item.is_some());
-            if let (true, Block::Para(p)) = (prev_item, &mut blocks[k]) {
-                if let Some(it) = &mut p.item {
-                    it.first = false;
-                }
-            }
-        }
-        Ok(Resolved::new(blocks, maps))
+        resolve(text, rem, caps, &export::NO_FILES)
     }
 }
 
-fn show_slot_object(h: &mut hanji_core::Head, slot: &deck::SlotInfo, rem: &Remainder, at: usize) {
+fn resolve(
+    text: &str,
+    rem: &Remainder,
+    caps: Capabilities,
+    files: &export::Files,
+) -> Result<Resolved, Vec<Diagnostic>> {
+    let shell = DeckShell::of(rem).map_err(|m| vec![Diagnostic::new(1, 1, m)])?;
+    check_size(text, shell.deck.size)?;
+    let Resolved {
+        mut blocks, maps, ..
+    } = hanji_core::presentation::model_of(text, &shell.names(rem), caps, &|id| {
+        rem.is_block_keep(id)
+    })?;
+    // A bare slot marker is the slot where its layout puts it (§5.3): its
+    // box is the layout's, which the canonical text shows.
+    let mut layout = None;
+    for (at, b) in blocks.iter_mut().enumerate() {
+        let Block::Head(h) = b else { continue };
+        match hanji_core::presentation::kind(h) {
+            hanji_core::presentation::HeadKind::Slide { layout: l } => {
+                layout = shell.deck.layout(l)
+            }
+            hanji_core::presentation::HeadKind::Slot { name }
+                if hanji_core::presentation::holds_object(h)
+                    && hanji_core::presentation::geom_of(h).is_none() =>
+            {
+                if let Some(slot) = layout.and_then(|l| l.slot(name)) {
+                    show_slot_object(h, slot, rem, at, files);
+                }
+            }
+            // A new line is drawn as the write draws it unless its text says otherwise.
+            hanji_core::presentation::HeadKind::Line { id: "", .. } if h.look.border.is_none() => {
+                h.look.border = Some(NEW_LINE_BORDER.into());
+            }
+            hanji_core::presentation::HeadKind::Slot { name }
+                if h.place.is_none() && name != "notes" =>
+            {
+                let slot = layout.and_then(|l| l.slot(name));
+                h.place = slot
+                    .and_then(|s| s.geom)
+                    .map(|g| hanji_core::Place::Box(g.shown()));
+                // …and looks as its layout has it.
+                if h.look.is_empty() {
+                    h.look.fill = fill::shown(slot.and_then(|s| s.fill.as_ref()));
+                    h.look.border = slot.and_then(|s| s.line.as_ref()).and_then(|l| l.border());
+                    h.look.effects = crate::effects::shown(slot.and_then(|s| s.fx.as_ref()));
+                    (h.look.kind, h.look.adj) = slot
+                        .and_then(|s| s.geo.as_ref())
+                        .map_or((None, None), |g| g.shown(false));
+                }
+            }
+            _ => {}
+        }
+    }
+    // A group written with a new box, or with objects moved, reads back
+    // with its objects and its box where the write puts them (§5.3).
+    let mut layout = None;
+    for b in &mut blocks {
+        let Block::Head(h) = b else { continue };
+        if let hanji_core::presentation::HeadKind::Slide { layout: l } =
+            hanji_core::presentation::kind(h)
+        {
+            layout = shell.deck.layout(l);
+        }
+        if let Some(hanji_core::Place::Group(g)) = &h.place {
+            if let Some(c) = canonical_group(g, rem, layout.map(members::Styling::of)) {
+                h.place = Some(hanji_core::Place::Group(c));
+            }
+        }
+    }
+    show_inherited(&mut blocks, rem, &shell);
+    // A slide paragraph has no list of its own: items in a row are one list.
+    for k in 1..blocks.len() {
+        let prev_item = matches!(&blocks[k - 1], Block::Para(p) if p.item.is_some());
+        if let (true, Block::Para(p)) = (prev_item, &mut blocks[k]) {
+            if let Some(it) = &mut p.item {
+                it.first = false;
+            }
+        }
+    }
+    Ok(Resolved::new(blocks, maps))
+}
+
+fn show_slot_object(
+    h: &mut hanji_core::Head,
+    slot: &deck::SlotInfo,
+    rem: &Remainder,
+    at: usize,
+    files: &export::Files,
+) {
     use hanji_core::Place;
     let Some(obj) = hanji_core::presentation::slot_object(h) else {
         return;
@@ -233,12 +289,7 @@ fn show_slot_object(h: &mut hanji_core::Head, slot: &deck::SlotInfo, rem: &Remai
         .map(|(e, el)| import::shown_of(&e.meta.aux).or_else(|| geom::own(&el)));
     let image = match &obj {
         fmt::SlotObject::Picture(p) => {
-            let part = import::part_of_src(&p.src);
-            rem.parts
-                .iter()
-                .find(|x| x.name == part)
-                .and_then(|x| hanji_package::image::info(&x.data))
-                .map(|i| i.natural_emu())
+            export::image_info(&rem.parts, &[], files, &p.src).map(|i| i.natural_emu())
         }
         _ => None,
     };
@@ -711,7 +762,7 @@ impl PptxEngine {
         rem: &Remainder,
         files: &export::Files,
     ) -> Result<Vec<u8>, EngineError> {
-        let blocks = PptxModel
+        let blocks = PptxModel::with_files(files)
             .resolve(text, rem, self.capabilities())
             .map_err(EngineError::Invalid)?
             .blocks;

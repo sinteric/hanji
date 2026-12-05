@@ -740,3 +740,24 @@ fn write_workbook_without_shared_strings_writes_inline_strings() {
         "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><dimension ref=\"A1:B3\"/><sheetData><row r=\"1\"><c r=\"B1\" t=\"inlineStr\"><is><t>a</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>x</t></is></c><c r=\"B2\" s=\"3\"><v>1</v></c></row><row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t xml:space=\"preserve\"> y </t></is></c><c r=\"B3\" s=\"3\"><v>2</v></c></row></sheetData></worksheet>"
     );
 }
+
+#[test]
+fn a_label_names_the_type_and_the_title() {
+    let root = |plots: &str, title: &str| {
+        let s = format!(
+            r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart>{title}<c:plotArea><c:layout/>{plots}</c:plotArea></c:chart></c:chartSpace>"#
+        );
+        xml::parse(s.as_bytes()).unwrap().root
+    };
+    let title = r#"<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>Sales</a:t></a:r></a:p></c:rich></c:tx></c:title>"#;
+    let bar = r#"<c:barChart><c:barDir val="bar"/><c:grouping val="stacked"/></c:barChart>"#;
+    for (plots, title, label) in [
+        ("<c:pieChart/>", title, r#"pie "Sales""#),
+        (bar, "", "stacked-bar"),
+        ("<c:bar3DChart/>", title, r#"bar3D "Sales""#),
+        (&format!("{bar}<c:lineChart/>"), "", "combination"),
+        ("", "", "chart"),
+    ] {
+        assert_eq!(chart::label(&root(plots, title)), label, "{plots}");
+    }
+}

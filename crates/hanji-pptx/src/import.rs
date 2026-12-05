@@ -723,7 +723,7 @@ impl Importer<'_> {
         let keep = Keep {
             id,
             kind: keep_kind(el),
-            summary: summary(el),
+            summary: summary(el, &self.rels),
         };
         let aux = if kind == Kind::Bkeep {
             vec![k.to_string(), self.part.clone()]
@@ -1263,7 +1263,7 @@ fn member(
             keep: Keep {
                 id: format!("s{id}"),
                 kind: keep_kind(c),
-                summary: summary(c),
+                summary: summary(c, rels),
             },
             geom: object_geom(c).map(|g| f.out(&g)),
         }),
@@ -1617,9 +1617,51 @@ fn paragraphs_text(el: &Element) -> String {
     out.join(" ")
 }
 
-fn summary(el: &Element) -> String {
+fn media_summary(el: &Element, rels: &Rels) -> Option<String> {
+    let nv = el.child("p:nvPicPr")?.child("p:nvPr")?;
+    let (mut what, mut rid) = (None, None);
+    nv.walk(&mut |e| {
+        let r = e.get("r:embed").or_else(|| e.get("r:link"));
+        match e.local() {
+            "videoFile" | "quickTimeFile" => {
+                what = Some("video");
+                rid = rid.take().or(r);
+            }
+            "audioFile" | "wavAudioFile" => {
+                what = Some("sound");
+                rid = rid.take().or(r);
+            }
+            "media" => {
+                what = what.or(Some("media"));
+                rid = r.or(rid.take());
+            }
+            _ => {}
+        }
+    });
+    let mut s = what?.to_string();
+    if let Some(src) = rid.and_then(|r| rels.get(&r)) {
+        s = format!("{s}: {}", src.rsplit('/').next().unwrap_or(src));
+    }
+    let c = c_nv_pr(el);
+    let label = c
+        .and_then(|c| c.get("descr"))
+        .filter(|d| !d.trim().is_empty())
+        .or_else(|| {
+            c.and_then(|c| c.get("name"))
+                .filter(|n| !n.trim().is_empty())
+        });
+    if let Some(l) = label {
+        s = format!("{s} ({})", clip(&l, 40));
+    }
+    Some(s)
+}
+
+fn summary(el: &Element, rels: &Rels) -> String {
     if let Some(inner) = chosen(el) {
-        return summary(inner);
+        return summary(inner, rels);
+    }
+    if let Some(s) = el.is("p:pic").then(|| media_summary(el, rels)).flatten() {
+        return clip(&s, 80);
     }
     let s = match el.local() {
         "fld" => {

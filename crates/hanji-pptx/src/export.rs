@@ -81,7 +81,23 @@ fn group(blocks: &[Block]) -> Result<Vec<SlideG<'_>>, String> {
 /// them (§5.3: a picture from a file).
 pub type Files = BTreeMap<String, Vec<u8>>;
 
-static NO_FILES: Files = BTreeMap::new();
+pub(crate) static NO_FILES: Files = BTreeMap::new();
+
+pub(crate) fn image_info(
+    parts: &[Part],
+    media: &[(String, Vec<u8>, &'static str)],
+    files: &Files,
+    src: &str,
+) -> Option<hanji_package::image::Info> {
+    let p = part_of_src(src);
+    let data = parts
+        .iter()
+        .find(|x| x.name == p)
+        .map(|x| x.data.as_slice())
+        .or_else(|| media.iter().find(|m| m.0 == p).map(|m| m.1.as_slice()))
+        .or_else(|| files.get(src).map(Vec::as_slice))?;
+    hanji_package::image::info(data)
+}
 
 pub struct Exporter<'a> {
     blocks: &'a [Block],
@@ -713,7 +729,8 @@ impl<'a> Exporter<'a> {
                             )
                             .map_err(|m| format!("{what}: {m}"))?;
                             let fills = slot.is_some_and(|s| fills_slot(&s.ty));
-                            let image = self.image_info(&pic.src, &media).map(|i| i.natural_emu());
+                            let image = image_info(self.parts, &media, self.files, &pic.src)
+                                .map(|i| i.natural_emu());
                             let bare = slot.and_then(|s| {
                                 let obj = hanji_format::SlotObject::Picture(pic.clone());
                                 bare_slot_box(&obj, s, image, None)
@@ -1181,24 +1198,6 @@ impl<'a> Exporter<'a> {
             }
         }
         Ok(())
-    }
-
-    /// What the image a picture's `src` names says about itself: a part of
-    /// the package, one this write adds, or a file the host hands it.
-    fn image_info(
-        &self,
-        src: &str,
-        media: &[(String, Vec<u8>, &'static str)],
-    ) -> Option<hanji_package::image::Info> {
-        let p = part_of_src(src);
-        let data = self
-            .parts
-            .iter()
-            .find(|x| x.name == p)
-            .map(|x| x.data.as_slice())
-            .or_else(|| media.iter().find(|m| m.0 == p).map(|m| m.1.as_slice()))
-            .or_else(|| self.files.get(src).map(Vec::as_slice))?;
-        hanji_package::image::info(data)
     }
 
     /// The part a picture's `src` names: one of the package's, else a new
@@ -1701,6 +1700,7 @@ impl<'a> Exporter<'a> {
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err("tracked changes are not supported by the pptx engine yet".into())
                 }
+                Atom::TextBox(_) => return Err(TEXTBOX.into()),
                 Atom::NoteRef(_) => {
                     return Err("footnotes are not supported by the pptx engine yet".into())
                 }
@@ -1821,6 +1821,7 @@ impl<'a> Exporter<'a> {
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err("tracked changes are not supported by the pptx engine yet".into())
                 }
+                Atom::TextBox(_) => return Err(TEXTBOX.into()),
                 Atom::NoteRef(_) => {
                     return Err("footnotes are not supported by the pptx engine yet".into())
                 }
@@ -3720,3 +3721,5 @@ fn visible_ids<'b>(items: &[&ItemG], head: impl Fn(&ItemG) -> &'b Head) -> Vec<u
     }
     out
 }
+
+const TEXTBOX: &str = "<textbox> is a Word document's text box with several paragraphs; a slide's shape holds its paragraphs itself: write the text without the tag.";

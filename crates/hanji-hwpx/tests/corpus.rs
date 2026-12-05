@@ -6,9 +6,11 @@
 
 use std::path::PathBuf;
 
-use hanji_core::{Block, Engine, EngineError, Entry, ImportOptions, ImportReport, Kind, Remainder};
+use hanji_core::{
+    Block, Engine, EngineError, Entry, ImportOptions, ImportReport, Kind, Remainder, TextModel,
+};
 use hanji_hwpx::owpml::{layout_problems, section_number};
-use hanji_hwpx::{export_sections, write_package, xml, HwpxEngine};
+use hanji_hwpx::{export_sections, write_package, xml, HwpxEngine, HwpxModel};
 use hanji_testkit::{Format, Out};
 
 pub struct Hwpx;
@@ -16,6 +18,9 @@ pub struct Hwpx;
 impl Format for Hwpx {
     fn engine(&self) -> &dyn Engine {
         &HwpxEngine
+    }
+    fn model(&self) -> &dyn TextModel {
+        &HwpxModel
     }
     fn ext(&self) -> &'static str {
         "hwpx"
@@ -168,5 +173,31 @@ fn the_layout_check_passes_every_corpus_file() {
     for (name, pkg) in corpus() {
         let problems = hanji_hwpx::layout_problems(&pkg).unwrap();
         assert!(problems.is_empty(), "{name}: {problems:?}");
+    }
+}
+
+#[test]
+fn corpus_keep_summaries_say_what_is_hidden() {
+    let files = corpus();
+    for (stem, keep) in [
+        (
+            "form-01",
+            r#"<keep id="kad7s" kind="form-control" summary="btn: 명령 단추"/>"#,
+        ),
+        (
+            "hy-002",
+            r#"<keep id="kv5eo" kind="drawing" summary="rect with a picture: 사각형입니다."/>"#,
+        ),
+        (
+            "issue1948_cross_para_fieldend",
+            r#"<keep id="kco2r" kind="drawing" summary="picture with no image, 56.7×56.7pt"/>"#,
+        ),
+    ] {
+        let (_, pkg) = files
+            .iter()
+            .find(|f| f.0.starts_with(stem))
+            .unwrap_or_else(|| panic!("{stem} is not in the corpus"));
+        let imp = HwpxEngine.import(pkg, &ImportOptions::default()).unwrap();
+        assert!(imp.text.contains(keep), "{stem}: {keep}\n{}", imp.text);
     }
 }
