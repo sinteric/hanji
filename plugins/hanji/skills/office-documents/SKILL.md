@@ -169,6 +169,9 @@ of the file's images (`src`), delete it, or write a new one. `src` is always
 one of the file's images, never a path or a web address. `hanji guide` has the
 rules.
 
+In a `.docx`, a line drawn on the page is `<line/>` where its run is: move
+it or delete it (deleting is reported); one cannot be added or changed.
+
 In a `.docx`, a chart alone in its paragraph is a line of its own,
 `<chart width=432pt height=252pt type=pie title="…" categories="1분기|2분기"
 series="매출: 8.2|3.2"/>`: change its data, type, title or size as a slide

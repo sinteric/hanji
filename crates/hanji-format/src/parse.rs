@@ -196,7 +196,8 @@ const TEXT_FIELD_FORM: &str = "in a Presentation a field is a slide number or a 
 const TEXTBOX_FORM: &str = "a text box's paragraphs hold plain text separated by <p/>: <textbox>first paragraph<p/>second paragraph</textbox>, with no formatting, <br/> or other tags inside; write \\< for a literal <";
 
 const INLINE_TAGS: &str =
-    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <textbox>…<p/>…</textbox>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, and <p/> in a table cell";
+    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <textbox>…<p/>…</textbox>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, <line/>, and <p/> in a table cell";
+const LINE_FORM: &str = "in a Document a line is <line/> with no attributes: the file's line keeps its place and look; you can move or delete it, not add or change one.";
 
 impl<'a> Parser<'a> {
     pub(crate) fn new(text: &'a str, names: &'a Names) -> Parser<'a> {
@@ -1860,6 +1861,10 @@ impl<'a> Parser<'a> {
                             st.push(off, Atom::Field(Box::new(f)));
                         }
                         ("field", true) => fail!(x, "</field> without an opening <field name=\"…\">."),
+                        ("line", false) if !self.presentation && tag.self_closing && tag.attrs.is_empty() => {
+                            st.push(off, Atom::Line);
+                        }
+                        ("line", _) if !self.presentation => fail!(x, "{LINE_FORM}"),
                         ("p", false) if tag.self_closing && self.in_cell => {
                             if st.link.is_some() {
                                 fail!(x, "a <p/> cannot be inside a link.");

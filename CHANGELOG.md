@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- Show a docx decorative line as `<line/>` (the owner, 2026-12-05; DESIGN.md
+  §5.1 Lines (docx), §10 item 22; no A/B round, a light fluency check
+  follows): a drawing that is one straight line with no text and no
+  picture, outside a group or canvas (a VML `w:pict` holding one `v:line`;
+  a DrawingML `wps:wsp` or `wps:cxnSp` with preset `line` or
+  `straightConnector1`, also as an `mc:AlternateContent`'s Choice), is the
+  tag where its run is, its whole XML kept as a wrap. `<shape type=line/>`
+  was rejected: a Presentation already writes `<shape …>` (preset `kind=`)
+  and `<line …/>`, so a Document takes the same word. Left as shown, it is
+  written back byte for byte; moved, its drawing and the run that held only
+  it go with the tag; deleted, both are removed and reported. Identical
+  tags pair from the first, so an exact edit names one by where its span
+  ends. A new `<line/>` (one more than the file has) is refused ("a line
+  cannot be added in a document; hanji can keep, move or delete the file's
+  own lines"), and so is any attribute on it or `<line>` without `/>`; hwpx
+  refuses the tag, and a Presentation's `<line …/>` and `<shape …>` are
+  unchanged. With tracked changes, a deleted line is a tracked deletion and
+  a moved one a deletion and an insertion, as a picture's. A line in a group
+  or canvas stays part of that drawing, and other text-less shapes stay
+  `<keep kind="drawing"/>`.
+  Corpus keeps: 47 → 43 (docx `drawing` 7 → 3; `form_footnotes.docx`
+  4 → 0). Checked in Word for Mac 16.115.1: no repair prompt, a deleted
+  line gone.
 - Show a docx text box of several paragraphs as `<textbox>…</textbox>` at
   its object's anchor (the owner, 2026-12-05; DESIGN.md §5.1 Text boxes,
   §10 item 21; no A/B round, a light fluency check follows), its body
