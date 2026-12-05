@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Fix the tracked-change export of an edited docx WordArt or text box
+  (DESIGN.md §5.1 Text boxes): the merged revision put the deleted and the
+  inserted characters in the one drawing, so a WordArt's `v:textpath
+  string` read old and new text run together (`My Text HereThere`) and a
+  text box's `w:t` likewise, followed by empty `w:del` / `w:ins` runs. Now
+  the run with the imported object is a `w:del`, its XML as it was, and a
+  run with the edited object, with new shape numbers and `wp:docPr` ids,
+  follows as a `w:ins`, as Word records replacing an object; Accept All
+  gives the untracked export and Reject All the imported file. A deleted
+  text box keeps its inner `w:t` (it was rewritten to `w:delText`), and a
+  changed or deleted drawing outside a run is refused instead of written
+  untracked.
 - Show a docx legacy VML WordArt as text, as a text box's text is
   (DESIGN.md §5.1 Text boxes; no new syntax, so no fluency round): a
   `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line

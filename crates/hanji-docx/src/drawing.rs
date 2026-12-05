@@ -124,6 +124,72 @@ pub fn fingerprint_el(el: &Element) -> Element {
     x
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ShapeIds {
+    vml: u64,
+    doc_pr: u64,
+}
+
+const PER_ELEMENT_IDS: &[&str] = &["anchorId", "editId", "paraId", "textId"];
+
+impl ShapeIds {
+    pub(crate) fn scan(&mut self, s: &str) {
+        let mut rest = s;
+        while let Some(k) = rest.find("_x0000_") {
+            rest = &rest[k + 7..];
+            let mut cs = rest.chars();
+            if cs.next().is_some_and(|c| c.is_ascii_alphabetic()) {
+                let n: String = cs.take_while(char::is_ascii_digit).collect();
+                self.vml = self.vml.max(n.parse().unwrap_or(0));
+            }
+        }
+        let mut rest = s;
+        while let Some(k) = rest.find("docPr ") {
+            rest = &rest[k + 6..];
+            let tag = &rest[..rest.find('>').unwrap_or(rest.len())];
+            let Some(a) = tag
+                .find(" id=\"")
+                .or_else(|| tag.starts_with("id=\"").then_some(0))
+            else {
+                continue;
+            };
+            let v = tag[a..].trim_start().trim_start_matches("id=\"");
+            let n: String = v.chars().take_while(char::is_ascii_digit).collect();
+            self.doc_pr = self.doc_pr.max(n.parse().unwrap_or(0));
+        }
+    }
+
+    pub(crate) fn fresh(&mut self, xml: &str) -> String {
+        let mut e = xml::fragment(xml);
+        e.walk_mut(&mut |x| {
+            x.attrs
+                .retain(|(k, _)| !PER_ELEMENT_IDS.contains(&xml::local_name(k)));
+            if x.local() == "docPr" && x.attr("id").is_some() {
+                self.doc_pr += 1;
+                x.set("id", &self.doc_pr.to_string());
+            }
+            if x.name.starts_with("v:") && x.name != "v:shapetype" {
+                for k in ["id", "o:spid"] {
+                    let Some(letter) = x.attr(k).and_then(vml_letter) else {
+                        continue;
+                    };
+                    self.vml += 1;
+                    x.set(k, &format!("_x0000_{letter}{}", self.vml));
+                }
+            }
+        });
+        e.to_xml()
+    }
+}
+
+fn vml_letter(id: &str) -> Option<char> {
+    let rest = id.strip_prefix("_x0000_")?;
+    let mut cs = rest.chars();
+    let letter = cs.next().filter(char::is_ascii_alphabetic)?;
+    let digits = cs.as_str();
+    (!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())).then_some(letter)
+}
+
 fn wordart_text(pict: &Element) -> Option<String> {
     if !pict.is("w:pict") {
         return None;
