@@ -324,4 +324,6 @@ fn what_the_vocabulary_or_hwpx_cannot_hold_is_refused() {
         m.contains("table's own position") && m.contains("cannot be written to this file format"),
         "{m}"
     );
+    let m = invalid("정부의 대처 방안", "정부의 대처 방안<line/>");
+    assert!(m.contains("<line/> is a Document's line in docx"), "{m}");
 }

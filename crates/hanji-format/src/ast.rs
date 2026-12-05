@@ -788,6 +788,10 @@ pub enum Atom {
     /// number, a date) with no result yet, which the application computes;
     /// its type is one of [`TEXT_FIELD_TYPES`] (§5.2, Fields (pptx)).
     TextField(String),
+    /// `<line/>`: a line drawn on a Document's page (§5.1), standing for one
+    /// of the file's own lines; where it is and how it looks stay in the
+    /// file, so it takes no attributes and a new one is refused.
+    Line,
 }
 
 impl Atom {

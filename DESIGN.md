@@ -228,7 +228,9 @@ paragraphs, §5.1), `<field name=…>value</field>` (a form field: Word's legacy
 fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
 (a Presentation's slide number or date whose result PowerPoint computes,
 §10 item 19; a Presentation's `<field>` takes a `type` only, a Document's a
-`name` and a value, and each grammar refuses the other's), inline `<keep/>`.
+`name` and a value, and each grammar refuses the other's), `<line/>` (a line
+drawn on a docx page, with no attributes, §10 item 22; a Presentation's line
+is its own `<line …/>` object line, §5.3), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -620,6 +622,41 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   `&` and `<`, Cyrillic, a leading space) opened with no repair prompt,
   each shape showing its new text with its fill and shadow at its size;
   the file Word saved from it kept the VML and read back to the same text.
+- **Lines (docx)** (§10 item 22; the owner's decision of 2026-12-05, no
+  A/B round, a light fluency check follows): a drawing that is one straight
+  line with no text and no picture, outside a group or canvas, is `<line/>`
+  where its run is: a VML `w:pict` whose only drawing is a `v:line` (its
+  `v:stroke`, `v:fill`, `o:lock`, `w10:wrap` and the like are part of it;
+  a `v:textbox`, `v:textpath`, `v:imagedata` or image fill is not), or a
+  DrawingML `w:drawing` (an `mc:AlternateContent`'s Choice) whose graphic is
+  one `wps:wsp` or `wps:cxnSp` with `a:prstGeom prst="line"` or
+  `"straightConnector1"` and no `wps:txbx`, `wps:linkedTxbx` or picture
+  fill. The tag has no attributes: where the line is and how it looks (its
+  ends, style, stroke, anchoring, the whole XML) stay in the remainder as a
+  `Wrap` covering the tag, with its fingerprint as other drawings have. A
+  line left in place is written back byte for byte. Moved, its drawing
+  goes where the tag went, and the run that held only it with it; deleted,
+  it is removed with that run and reported. The tags pair with the file's
+  lines as pictures do: by the edit's alignment, then a line the text lost
+  track of takes a tag no line holds, first in the paragraph its own went
+  to. Identical tags side by side say nothing of which is which, so an edit
+  that keeps the first of several pairs them from the first: an exact edit
+  whose span ends at the second tag deletes the second; replacing all four
+  with three deletes the last. A `<line/>` no file line can take (a new
+  one, or one more than the file has) is refused: "a line cannot be added
+  in a document; hanji can keep, move or delete the file's own lines". A
+  `<line …>` with any attribute, or not closed by `/>`, is refused naming
+  the bare form, and hwpx refuses the tag. With tracked changes, deleting a
+  line is a tracked deletion of its run and moving it a deletion and an
+  insertion, as a picture's are. A line in a group or canvas stays part of
+  that drawing (a `<keep kind="drawing"/>`, or the one text box it shows),
+  and every other text-less shape (a rectangle, an oval, a bent connector)
+  stays `<keep kind="drawing"/>`. Word for Mac 16.115.1 checked it on 2026-12-05:
+  an export of `form_footnotes.docx` with one of its four lines deleted and
+  one moved to the end of the cell's first paragraph opened with no repair
+  prompt; the deleted line was gone, the moved one stayed where its
+  absolute position puts it, and the file Word saved from it read back to
+  the same text.
 - **Pictures** (§10 item 13): a docx or hwpx picture is a Markdown image
   with its size, `![alt](src){width=113.4pt height=56.7pt}`, where it is
   anchored: inline (docx `wp:inline`, hwpx 글자처럼 취급) or floating (docx
@@ -2821,6 +2858,25 @@ side.
     paragraphs with `<br/>`, and a one-paragraph docx box stays
     undelimited, so a box's form depends on its format and its paragraph
     count.
+22. **Decorative lines in Documents (decided and built 2026-12-05)** — a
+    docx line drawn on the page with no text and no picture (a VML
+    `v:line`; a DrawingML `line` or `straightConnector1`), today a
+    `<keep kind="drawing" summary="vml shape"/>`, is `<line/>` (§5.1, Lines
+    (docx)). The owner decided it on 2026-12-05 with no A/B round, on the
+    owner's principle that a placeholder costs tokens and says nothing: the tag says
+    what is there, and it can be moved or deleted with the deletion
+    reported, never dropped silently. `<shape type=line/>` was considered
+    and rejected: a Presentation already writes `<shape …>` for a slide
+    shape (its preset as `kind=`) and `<line …/>` for a line or connector
+    (§5.3), so a Document follows the Presentation's word. A line cannot be
+    added or changed (its place and look are not text): a new `<line/>` and
+    any attribute on it are refused. A line in a group or canvas stays part of
+    that drawing; what stays `<keep kind="drawing"/>` is every other
+    text-less shape (a rectangle,
+    an oval, a bent or curved connector); those would follow the
+    Presentation's `<shape kind=…/>` spelling if they are shown later. A
+    light fluency check follows. Built on 2026-12-05: the 4 `vml shape` keeps
+    of `form_footnotes.docx` are `<line/>` now.
 
 ## 11. Blind spots
 

@@ -252,6 +252,59 @@ fn a_presentation_field_is_not_a_document_field() {
     assert_eq!(serialize(&d), text);
 }
 
+#[test]
+fn a_document_line_is_a_bare_tag() {
+    let text = doc("<line/><line/><line/><line/>11 – Highest level<line/>\n\n| a | b |\n|---|---|\n| <line/>x | <<line/> |\n");
+    assert_eq!(roundtrip(&text), text);
+    let d = parse(&text).unwrap();
+    let Block::Para(p) = &d.blocks[0] else {
+        panic!()
+    };
+    let lines: Vec<usize> = p
+        .content
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.atom == Atom::Line)
+        .map(|(k, _)| k)
+        .collect();
+    assert_eq!(lines, [0, 1, 2, 3, 22]);
+    let units = |i: Inline| serialize_inline(&i);
+    let lt = Inline {
+        units: vec![
+            Unit::new(Atom::Char('<'), Marks::NONE),
+            Unit::new(Atom::Line, Marks::NONE),
+        ],
+        spans: vec![],
+    };
+    let shown = units(lt.clone());
+    let back = parse(&doc(&format!("{shown}\n"))).unwrap();
+    let Block::Para(p) = &back.blocks[0] else {
+        panic!()
+    };
+    assert_eq!(p.content, lt, "{shown}");
+}
+
+#[test]
+fn a_document_line_takes_no_attributes() {
+    for tag in [
+        "<line type=rect/>",
+        "<line from=\"1 2\" to=\"3 4\"/>",
+        "<line id=\"s6\"/>",
+        "<line>",
+        "</line>",
+        "<line></line>",
+    ] {
+        let e = errors(&format!("a {tag} b\n"));
+        assert!(
+            e.iter().any(|m| m.contains(
+                "in a Document a line is <line/> with no attributes: the file's line keeps its place and look; you can move or delete it, not add or change one."
+            )),
+            "{tag}: {e:?}"
+        );
+    }
+}
+
 // ---------------------------------------------------------------- random round trip
 
 struct Rng(u64);
@@ -351,6 +404,7 @@ fn random_inline(r: &mut Rng, notes: &mut Vec<String>, allow_spans: bool) -> Inl
                 paras[0].push('x');
                 Atom::TextBox(paras)
             }
+            11 => Atom::Line,
             _ => Atom::Char(*r.pick(ALPHABET)),
         };
         units.push(Unit::new(atom, marks));
