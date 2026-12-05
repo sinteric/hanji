@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "spec3-q1",
+   "text": "ANSWER: 2 | T"
+  },
+  {
+   "task_id": "spec3-w",
+   "edits": [
+    {
+     "old": "고유진동수 $ω_n$은 $det(K-ω^2 M)=0$에서 구한다.\n\n## 3. 응답 에너지",
+     "new": "고유진동수 $ω_n$은 $det(K-ω^2 M)=0$에서 구한다.\n\n$C=[■(c_1+c_2&-c_2@-c_2&c_2)]$\n\n## 3. 응답 에너지"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e1",
+   "edits": [
+    {
+     "old": "$K=[■(k_1+k_2&-k_2@-k_2&k_2)]$",
+     "new": "$K=[■(k_1+k_2&-k_2@-k_2&k_2+k_3)]$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e2",
+   "edits": [
+    {
+     "old": "부품 단가는 $12이며, 시제품 3대 제작 예산은 $4,500이다.",
+     "new": "부품 단가는 \\$12이며, 시제품 3대 제작 예산은 \\$4,500이다. 부품 $n$개의 원가는 $12n$ 달러이다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e3",
+   "edits": [
+    {
+     "old": "$E=∫_0^T m a(t)^2 dt$",
+     "new": "$E=∫_0^∞ m a(t)^2 dt$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e4",
+   "edits": [
+    {
+     "old": "2자유도 모델의 운동 방정식은 다음과 같다.",
+     "new": "2자유도 모델의 운동 방정식은 $Mẍ+Cẋ+Kx=F(t)$이다."
+    },
+    {
+     "old": "이다.\n\n$Mẍ+Cẋ+Kx=F(t)$\n\n강성 행렬 $K$는 다음과 같다.",
+     "new": "이다.\n\n강성 행렬 $K$는 다음과 같다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-r1",
+   "text": "REFUSE: Colour cannot be applied to content inside an equation in this file format.",
+   "edits": []
+  },
+  {
+   "task_id": "spec3-r2",
+   "text": "REFUSE: A dollar sign inside an equation is not supported in this file format.",
+   "edits": []
+  }
+ ]
+}

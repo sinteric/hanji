@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "sheet2-q1",
+   "text": "ANSWER: 6 | k=1"
+  },
+  {
+   "task_id": "sheet2-w",
+   "edits": [
+    {
+     "old": "$2x^2+3x+5=0$의 근의 개수를 말하시오.",
+     "new": "$2x^2+3x+5=0$의 근의 개수를 말하시오.\n1. $x^2+4x+4=0$의 중근을 구하시오."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e1",
+   "edits": [
+    {
+     "old": "$∑_(k=1)^n k^2=(n(n+1)(2n+1))/6$",
+     "new": "$∑_(k=1)^n k^3=((n(n+1))/2)^2$"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e2",
+   "edits": [
+    {
+     "old": "$x=(-b±√(b^2-4ac))/(2a)$ 이다.",
+     "new": "$x=(-b±√(b^2-4ac))/(2a)$ 이다.\n\n두 근의 합은 $-b/a$, 곱은 $c/a$이다."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e3",
+   "edits": [
+    {
+     "old": "등비수열의 합 ($r≠1$):",
+     "new": "등비수열의 합:"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e4",
+   "edits": [
+    {
+     "old": "의 근은 $x=(-b±√(b^2-4ac))/(2a)$ 이다.",
+     "new": "의 근은 다음과 같다.\n\n$x=(-b±√(b^2-4ac))/(2a)$"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e5",
+   "edits": [
+    {
+     "old": "(■(1&2@3&4))$일 때 $det A=-2$이다.",
+     "new": "(■(1&2@3&5))$일 때 $det A=-1$이다."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-r",
+   "text": "REFUSE: A brace with two cases is outside the equation elements this format supports, so the kept definition cannot be rewritten as an editable equation.",
+   "edits": []
+  }
+ ]
+}

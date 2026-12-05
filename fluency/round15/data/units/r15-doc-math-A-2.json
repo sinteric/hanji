@@ -1,0 +1,58 @@
+{
+ "unit_id": "r15-doc-math-A-2",
+ "decision": "doc-math",
+ "candidate": "A",
+ "replicate": 2,
+ "keeps": [
+  "<keep id=\"k1\" kind=\"math\" summary=\"oMathPara\"/>"
+ ],
+ "fm": [
+  "type: document",
+  "format: docx",
+  "schema: 1"
+ ],
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n# 2학기 기말 대비 수학 활동지\n\n이름: ________  반: ____  번호: ____\n\n## 1. 이차방정식\n\n이차방정식 $ax^2+bx+c=0$ ($a\\neq0$)의 근은 $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ 이다.\n\n1. $x^2-5x+6=0$의 두 근을 구하시오.\n1. 판별식 $D=b^2-4ac$를 이용하여 $2x^2+3x+5=0$의 근의 개수를 말하시오.\n\n## 2. 수열의 합\n\n등차수열의 합은 첫째항 $a_1$과 끝항 $a_n$으로 나타낸다.\n\n$S_n=\\frac{n(a_1+a_n)}{2}$\n\n등비수열의 합 ($r\\neq1$):\n\n$S_n=\\frac{a(r^n-1)}{r-1}$\n\n자연수의 거듭제곱의 합:\n\n$\\sum_{k=1}^{n}k^2=\\frac{n(n+1)(2n+1)}{6}$\n\n## 3. 삼각함수와 극한\n\n$\\sin^2\\theta+\\cos^2\\theta=1$\n\n$\\lim_{x\\to0}\\frac{\\sin x}{x}=1$\n\n절댓값 함수는 다음과 같이 정의한다.\n\n<keep id=\"k1\" kind=\"math\" summary=\"oMathPara\"/>\n\n## 4. 행렬\n\n$A=\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}$일 때 $\\det A=-2$이다.\n",
+ "tasks": [
+  {
+   "task_id": "sheet2-q1",
+   "kind": "read",
+   "text": "In the formula for the sum of squares in section 2, what is the denominator of the fraction on the right side, and what is the lower limit of the sum (written as an equation such as i=0)? Answer as `ANSWER: <denominator> | <lower limit>`.",
+   "expect": "ANSWER: 6 | k=1"
+  },
+  {
+   "task_id": "sheet2-w",
+   "kind": "write",
+   "text": "Add a third question at the end of the numbered list in section 1: x squared plus 4x plus 4 equals 0, as an equation, followed by the text 의 중근을 구하시오."
+  },
+  {
+   "task_id": "sheet2-e1",
+   "kind": "edit",
+   "text": "Turn the sum of squares formula into the sum of cubes: the sum from k=1 to n of k cubed equals the square of the fraction n(n+1) over 2, that fraction in parentheses that grow with it, then squared."
+  },
+  {
+   "task_id": "sheet2-e2",
+   "kind": "edit",
+   "text": "Right after the paragraph with the quadratic formula in section 1, add a paragraph: 두 근의 합은 X, 곱은 Y이다. where X is minus the fraction b over a and Y is the fraction c over a, each an inline equation."
+  },
+  {
+   "task_id": "sheet2-e3",
+   "kind": "edit",
+   "text": "In section 2, remove the condition in parentheses (r ≠ 1) from the line before the geometric series formula, with its space, so that line reads 등비수열의 합:"
+  },
+  {
+   "task_id": "sheet2-e4",
+   "kind": "edit",
+   "text": "In section 1, make the quadratic formula a display equation: the sentence ends 의 근은 다음과 같다. and the formula follows in a paragraph of its own."
+  },
+  {
+   "task_id": "sheet2-e5",
+   "kind": "edit",
+   "text": "In section 4, change the matrix entry in the second row, second column from 4 to 5, and the determinant in the same sentence from −2 to −1."
+  },
+  {
+   "task_id": "sheet2-r",
+   "kind": "refuse",
+   "text": "Turn the kept definition of the absolute value function in section 3 (a brace with two cases) into an equation you can edit, keeping both cases under one brace."
+  }
+ ]
+}

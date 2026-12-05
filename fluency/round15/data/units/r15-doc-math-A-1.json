@@ -1,0 +1,58 @@
+{
+ "unit_id": "r15-doc-math-A-1",
+ "decision": "doc-math",
+ "candidate": "A",
+ "replicate": 1,
+ "keeps": [
+  "<keep id=\"k1\" kind=\"drawing\" summary=\"그림 1. 실험 장치\"/>"
+ ],
+ "fm": [
+  "type: document",
+  "format: docx",
+  "schema: 1"
+ ],
+ "seed": "---\ntype: document\nformat: docx\nschema: 1\n---\n# 단진자 주기 측정 실험 보고서\n\n물리학실험 2반 3조 · 2026년 11월 28일\n\n## 1. 목적\n\n단진자의 주기 $T$와 길이 $L$의 관계를 확인하고, 측정한 주기로 중력가속도 $g$를 구한다.\n\n## 2. 이론\n\n진폭이 작을 때 단진자의 주기는 다음과 같다.\n\n$T=2\\pi\\sqrt{\\frac{L}{g}}$\n\n따라서 중력가속도는 $g=\\frac{4\\pi^2L}{T^2}$ 이다.\n\n## 3. 측정과 분석\n\n진자 길이 $L=0.80$ m에서 주기를 10회 측정하였다. 평균 주기와 표본 표준편차는 다음 식으로 구했다.\n\n$\\bar{T}=\\frac{1}{n}\\sum_{i=1}^{n}T_i$\n\n$s=\\sqrt{\\frac{1}{n-1}\\sum_{i=1}^{n}(T_i-\\bar{T})^2}$\n\n| 회차 | 1 | 2 | 3 | 4 | 5 |\n|---|---|---|---|---|---|\n| 주기 (s) | 1.79 | 1.80 | 1.81 | 1.79 | 1.80 |\n\n측정 장비 대여료는 $15였고, 추가 추는 $3에 구입했다.\n\n## 4. 결론\n\n측정한 중력가속도는 $g=9.79$ m/s²로 표준값 $g=9.81$ m/s²와 0.2% 차이가 난다.\n\n<keep id=\"k1\" kind=\"drawing\" summary=\"그림 1. 실험 장치\"/>\n",
+ "tasks": [
+  {
+   "task_id": "report1-q1",
+   "kind": "read",
+   "text": "In the equation for g in section 2, what is the exponent of T? And what is the upper limit of the sum in the equation for the mean period in section 3? Answer as `ANSWER: <exponent> | <upper limit>`.",
+   "expect": "ANSWER: 2 | n"
+  },
+  {
+   "task_id": "report1-w",
+   "kind": "write",
+   "text": "Right after the paragraph that begins 따라서 중력가속도는, add a paragraph holding only this equation: the fraction T sub 1 over T sub 2 equals the square root of the fraction L sub 1 over L sub 2."
+  },
+  {
+   "task_id": "report1-e1",
+   "kind": "edit",
+   "text": "In the equation for the sample standard deviation s, change the fraction 1 over n−1 to 1 over n. Leave the rest of the equation as it is."
+  },
+  {
+   "task_id": "report1-e2",
+   "kind": "edit",
+   "text": "At the end of the paragraph that begins 진자 길이, add the sentence 여기서 n=10이다. (after a space), with n=10 as an inline equation and 이다. right after it."
+  },
+  {
+   "task_id": "report1-e3",
+   "kind": "edit",
+   "text": "Delete the equation for the mean period in section 3, with its paragraph."
+  },
+  {
+   "task_id": "report1-e4",
+   "kind": "edit",
+   "text": "In section 2, take the equation for g out of its sentence and put it in a paragraph of its own right after that sentence; the sentence becomes 따라서 중력가속도는 다음과 같다."
+  },
+  {
+   "task_id": "report1-e5",
+   "kind": "edit",
+   "text": "Turn the equation for s into the equation for the variance: s squared equals the same fraction times the same sum, with no square root."
+  },
+  {
+   "task_id": "report1-r",
+   "kind": "refuse",
+   "text": "Give the period equation in section 2 the equation number (1) at its right edge, as Word numbers equations."
+  }
+ ]
+}

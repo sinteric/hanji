@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "spec3-q1",
+   "text": "ANSWER: 2 | T"
+  },
+  {
+   "task_id": "spec3-w",
+   "edits": [
+    {
+     "old": "고유진동수 $\\omega_n$은 $\\det(K-\\omega^2M)=0$에서 구한다.",
+     "new": "고유진동수 $\\omega_n$은 $\\det(K-\\omega^2M)=0$에서 구한다.\n\n$C=\\begin{bmatrix}c_1+c_2&-c_2\\\\-c_2&c_2\\end{bmatrix}$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e1",
+   "edits": [
+    {
+     "old": "-k_2&k_2\\end{bmatrix}",
+     "new": "-k_2&k_2+k_3\\end{bmatrix}"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e2",
+   "edits": [
+    {
+     "old": "부품 단가는 $12이며, 시제품 3대 제작 예산은 $4,500이다.",
+     "new": "부품 단가는 \\$12이며, 시제품 3대 제작 예산은 \\$4,500이다. 부품 $n$개의 원가는 $12n$ 달러이다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e3",
+   "edits": [
+    {
+     "old": "_{0}^{T}m",
+     "new": "_{0}^{\\infty}m"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e4",
+   "edits": [
+    {
+     "old": "2자유도 모델의 운동 방정식은 다음과 같다.\n\n$M\\ddot{x}+C\\dot{x}+Kx=F(t)$\n\n",
+     "new": "2자유도 모델의 운동 방정식은 $M\\ddot{x}+C\\dot{x}+Kx=F(t)$이다.\n\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-r1",
+   "text": "REFUSE: The text format has no colour markup, and an equation cannot hold a colour.",
+   "edits": []
+  },
+  {
+   "task_id": "spec3-r2",
+   "text": "REFUSE: An equation cannot contain a dollar sign, and money must be written as text outside an equation.",
+   "edits": []
+  }
+ ]
+}

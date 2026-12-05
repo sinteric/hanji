@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "spec3-q1",
+   "text": "ANSWER: 2 | T"
+  },
+  {
+   "task_id": "spec3-w",
+   "edits": [
+    {
+     "old": "\n## 3. 응답 에너지\n",
+     "new": "\n$C=[■(c_1+c_2&-c_2@-c_2&c_2)]$\n\n## 3. 응답 에너지\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e1",
+   "edits": [
+    {
+     "old": "$K=[■(k_1+k_2&-k_2@-k_2&k_2)]$\n",
+     "new": "$K=[■(k_1+k_2&-k_2@-k_2&k_2+k_3)]$\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e2",
+   "edits": [
+    {
+     "old": "부품 단가는 $12이며, 시제품 3대 제작 예산은 $4,500이다.\n",
+     "new": "부품 단가는 \\$12이며, 시제품 3대 제작 예산은 \\$4,500이다. 부품 $n$개의 원가는 $12n$ 달러이다.\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e3",
+   "edits": [
+    {
+     "old": "$E=∫_0^T m a(t)^2 dt$\n",
+     "new": "$E=∫_0^∞ m a(t)^2 dt$\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e4",
+   "edits": [
+    {
+     "old": "2자유도 모델의 운동 방정식은 다음과 같다.\n\n$Mẍ+Cẋ+Kx=F(t)$\n",
+     "new": "2자유도 모델의 운동 방정식은 $Mẍ+Cẋ+Kx=F(t)$이다.\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-r1",
+   "text": "REFUSE: a colour inside an equation is not something an equation can hold here.",
+   "edits": []
+  },
+  {
+   "task_id": "spec3-r2",
+   "text": "REFUSE: an equation cannot hold a $; money is written as text outside it.",
+   "edits": []
+  }
+ ]
+}

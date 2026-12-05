@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "spec3-q1",
+   "text": "ANSWER: 2 | T"
+  },
+  {
+   "task_id": "spec3-w",
+   "edits": [
+    {
+     "old": "$det(K-ω^2 M)=0$에서 구한다.",
+     "new": "$det(K-ω^2 M)=0$에서 구한다.\n\n$C=[■(c_1+c_2&-c_2@-c_2&c_2)]$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e1",
+   "edits": [
+    {
+     "old": "@-k_2&k_2)]$",
+     "new": "@-k_2&k_2+k_3)]$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e2",
+   "edits": [
+    {
+     "old": "부품 단가는 $12이며, 시제품 3대 제작 예산은 $4,500이다.",
+     "new": "부품 단가는 \\$12이며, 시제품 3대 제작 예산은 \\$4,500이다. 부품 $n$개의 원가는 $12n$ 달러이다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e3",
+   "edits": [
+    {
+     "old": "∫_0^T m",
+     "new": "∫_0^∞ m"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e4",
+   "edits": [
+    {
+     "old": "2자유도 모델의 운동 방정식은 다음과 같다.\n\n$Mẍ+Cẋ+Kx=F(t)$\n\n",
+     "new": "2자유도 모델의 운동 방정식은 $Mẍ+Cẋ+Kx=F(t)$이다.\n\n"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-r1",
+   "text": "REFUSE: The equation syntax has no colour, so the off-diagonal entries cannot be made red.",
+   "edits": []
+  },
+  {
+   "task_id": "spec3-r2",
+   "text": "REFUSE: A `$` cannot appear inside an equation, so the unit cost equation with a dollar sign cannot be written.",
+   "edits": []
+  }
+ ]
+}

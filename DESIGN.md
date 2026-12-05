@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); Word equations (docx math, §10 item 20) by round 15 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1988,6 +1988,45 @@ slot, fields mid-sentence and in the notes, refusals); 48 tasks × 3 models =
   it, and typing over it makes plain text (§5.2 keeps the field today).
   *Insert › Slide Number* in a text box could not be scripted.
 
+**Round 15 results (2026-12-05; the owner chose A)** — kit in
+[fluency/round15/](fluency/round15/), candidates and Word probes in
+[fluency/round15/CANDIDATES.md](fluency/round15/CANDIDATES.md), details in
+[fluency/round15/RESULTS.md](fluency/round15/RESULTS.md). Sonnet 5.5, Haiku
+5.5 and Sonnet 4.6, blind, Read as the only tool. It measures the notation of
+a Word equation (OMML `m:oMath` inline, `m:oMathPara` display), today a
+`<keep kind="math"/>` (§5.2, Equations (hwpx): docx math stays a placeholder;
+2 docx keeps, `loadAndSave.docx` and `testWORD_2006ml.docx`). Both keep the
+`$…$` / `<math>…</math>` syntax and pandoc's `$` rule, an equation alone in
+its paragraph being the display one, and one subset (fractions, scripts,
+roots, sums, products and integrals, brackets, Greek and symbols, functions,
+accents, matrices; anything else stays `<keep/>`): A, LaTeX
+(`$x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}$`); B, Word's linear format, UnicodeMath
+(`$x=(-b±√(b^2-4ac))/(2a)$`). One decision, 3 Korean documents × 8 tasks (a
+lab report, a math worksheet, an engineering spec; reads, a new display
+equation, edits of a term, a matrix entry and an integral limit, an inline
+equation added beside money that then needs `\$`, a delete, inline to display
+and back, refusals); the scorer parses both notations into one tree. 48 tasks
+× 3 models = 144 answers.
+
+| Decision | landed A / B, first try | after one fix round | chars A / B |
+|---|---|---|---|
+| docx math | 72/72 / 69/72 | 72/72 / 69/72 | 5,913 / 4,811 |
+
+- Under B, Haiku 5.5 and Sonnet 4.6 copied the combining accents of `ẍ`,
+  `ẋ` (a letter, then U+0308 / U+0307) as precomposed letters, so their
+  `old` did not occur, before and after the fix round; Sonnet 4.6 also wrote
+  `(-b)/a` for minus b over a. Under A nothing missed. No answer wrote the
+  other notation or something outside the subset; every refusal refused, and
+  every model escaped the money beside a new equation as `\$`.
+- B's answers are 18.6% shorter (17.1–20.7% by model); B's output tokens are
+  1.1–1.9× A's.
+- Word for Mac 16.115.1 (probed 2026-12-05): an equation alone in its
+  paragraph is an `m:oMathPara` with no `m:oMathParaPr`, one in text a bare
+  `m:oMath`; an inline equation left alone becomes display; every run is
+  Cambria Math; the OMML of each construct, and Word's linear format both
+  ways (build up, linearize), by script. Word's LaTeX conversion could not
+  be scripted (its input switch is not in the dictionary).
+
 ## 7. Engines (surveyed 2026-09-28)
 
 Engines work only at import, export and preview. Every engine is behind this
@@ -2584,6 +2623,30 @@ side.
     field whose cached text is edited to something else becomes plain text.
     Built on 2026-12-05 as §5.2, Fields (pptx) describes it: the 7 field
     keeps of `onlyoffice-sample.pptx` are `<field type=slidenum/>` now.
+20. **Word equations in Documents (decided 2026-12-05: A)** —
+    §6 round 15 measured two notations for a docx equation (OMML), today a
+    `<keep kind="math"/>` (§5.2, Equations (hwpx)): A, LaTeX inside `$…$`;
+    B, Word's linear format (UnicodeMath) inside `$…$`. Both keep §5.2's
+    `$…$` / `<math>…</math>` and pandoc's rule, make an equation alone in its
+    paragraph Word's display equation (`m:oMathPara`) and one in text an
+    inline `m:oMath`, and share one subset (fractions, scripts, roots, n-ary
+    operators, brackets, Greek and symbols, functions, accents, matrices);
+    OMML outside it stays `<keep kind="math"/>`, and a body outside it, a `$`
+    inside an equation or an unbalanced bracket is refused. A landed 72/72 on
+    the first try; B 69/72, and 69/72 after one fix round (two `old` copies
+    whose combining accents came back precomposed, one `(-b)/a` for minus b
+    over a); B's answers were 18.6% shorter. Every behaviour follows Word,
+    probed in Word for Mac 16.115.1 on 2026-12-05; Word's LaTeX conversion is
+    unprobed (not scriptable). Also open: hwpx equations stay Hancom's
+    script, so under either candidate a Document's notation depends on its
+    format; and whether an `old` that differs from the file only by
+    precomposed letters should be told where it would match. The candidates
+    and the probes are in
+    [fluency/round15/CANDIDATES.md](fluency/round15/CANDIDATES.md), the
+    results in [fluency/round15/RESULTS.md](fluency/round15/RESULTS.md) and
+    the kit in [fluency/round15/](fluency/round15/). The owner chose A on
+    2026-12-05: every task landed on the first try, and LaTeX is what the
+    models write by habit.
 
 ## 11. Blind spots
 
