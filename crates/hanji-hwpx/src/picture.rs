@@ -110,6 +110,22 @@ pub(crate) fn images(parts: &[Part]) -> HashMap<String, String> {
     out
 }
 
+/// The image a picture's `src` names, as a write finds it: an image of the
+/// package (`package`, as [`images`] gives them), else the host's file of
+/// that exact name.
+fn image_info(
+    parts: &[Part],
+    package: &HashMap<String, String>,
+    files: &Files,
+    src: &str,
+) -> Option<image::Info> {
+    if package.values().any(|s| s == src) {
+        package::get(parts, src).and_then(image::info)
+    } else {
+        files.get(src).and_then(|d| image::info(d))
+    }
+}
+
 /// Whether `(w, h)` in tenths of a point has the ratio `rw : rh`, within the
 /// rounding of one decimal (either number may be the one computed).
 fn keeps_ratio((w, h): (i64, i64), (rw, rh): (f64, f64)) -> bool {
@@ -318,6 +334,8 @@ pub(crate) fn room(
 pub struct Plan<'a> {
     parts: &'a [Part],
     files: &'a Files,
+    /// The package's images: manifest item id → `src`.
+    package: HashMap<String, String>,
     /// `src` → manifest item id.
     item: HashMap<String, String>,
     /// Manifest item id → `src`.
@@ -351,6 +369,7 @@ impl<'a> Plan<'a> {
         let mut plan = Plan {
             parts,
             files,
+            package: images(parts),
             item: HashMap::new(),
             src: HashMap::new(),
             added: vec![],
@@ -367,7 +386,7 @@ impl<'a> Plan<'a> {
                 }
             });
         }
-        let mut items: Vec<(String, String)> = images(parts).into_iter().collect();
+        let mut items: Vec<(String, String)> = plan.package.clone().into_iter().collect();
         items.sort();
         for (id, src) in items {
             plan.src.insert(id.clone(), src.clone());
@@ -434,16 +453,7 @@ impl<'a> Plan<'a> {
 
     /// The image `src` shows: its bytes' type and size.
     fn info(&self, src: &str) -> Option<image::Info> {
-        let item = self.item.get(src)?;
-        let part = self.src.get(item)?;
-        package::get(self.parts, part)
-            .and_then(image::info)
-            .or_else(|| {
-                self.added
-                    .iter()
-                    .find(|a| &a.0 == part)
-                    .and_then(|a| image::info(&a.1))
-            })
+        image_info(self.parts, &self.package, self.files, src)
     }
 
     fn item_of(&self, src: &str) -> Result<&str, String> {
