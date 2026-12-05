@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r15-doc-math-A-1",
+  "decision": "doc-math",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r15-doc-math-A-1.md",
+  "prompt_chars": 7311,
+  "seed_chars": 695,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r15-doc-math-B-1",
+  "decision": "doc-math",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r15-doc-math-B-1.md",
+  "prompt_chars": 7256,
+  "seed_chars": 640,
+  "n_tasks": 8,
+  "tasks": [
+   "report1-q1",
+   "report1-w",
+   "report1-e1",
+   "report1-e2",
+   "report1-e3",
+   "report1-e4",
+   "report1-e5",
+   "report1-r"
+  ]
+ },
+ {
+  "unit_id": "r15-doc-math-A-2",
+  "decision": "doc-math",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r15-doc-math-A-2.md",
+  "prompt_chars": 7514,
+  "seed_chars": 677,
+  "n_tasks": 8,
+  "tasks": [
+   "sheet2-q1",
+   "sheet2-w",
+   "sheet2-e1",
+   "sheet2-e2",
+   "sheet2-e3",
+   "sheet2-e4",
+   "sheet2-e5",
+   "sheet2-r"
+  ]
+ },
+ {
+  "unit_id": "r15-doc-math-B-2",
+  "decision": "doc-math",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r15-doc-math-B-2.md",
+  "prompt_chars": 7434,
+  "seed_chars": 597,
+  "n_tasks": 8,
+  "tasks": [
+   "sheet2-q1",
+   "sheet2-w",
+   "sheet2-e1",
+   "sheet2-e2",
+   "sheet2-e3",
+   "sheet2-e4",
+   "sheet2-e5",
+   "sheet2-r"
+  ]
+ },
+ {
+  "unit_id": "r15-doc-math-A-3",
+  "decision": "doc-math",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r15-doc-math-A-3.md",
+  "prompt_chars": 7474,
+  "seed_chars": 709,
+  "n_tasks": 8,
+  "tasks": [
+   "spec3-q1",
+   "spec3-w",
+   "spec3-e1",
+   "spec3-e2",
+   "spec3-e3",
+   "spec3-e4",
+   "spec3-r1",
+   "spec3-r2"
+  ]
+ },
+ {
+  "unit_id": "r15-doc-math-B-3",
+  "decision": "doc-math",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r15-doc-math-B-3.md",
+  "prompt_chars": 7396,
+  "seed_chars": 631,
+  "n_tasks": 8,
+  "tasks": [
+   "spec3-q1",
+   "spec3-w",
+   "spec3-e1",
+   "spec3-e2",
+   "spec3-e3",
+   "spec3-e4",
+   "spec3-r1",
+   "spec3-r2"
+  ]
+ }
+]

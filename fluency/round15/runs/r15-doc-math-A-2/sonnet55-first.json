@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "sheet2-q1",
+   "text": "ANSWER: 6 | k=1"
+  },
+  {
+   "task_id": "sheet2-w",
+   "edits": [
+    {
+     "old": "근의 개수를 말하시오.",
+     "new": "근의 개수를 말하시오.\n1. $x^2+4x+4=0$의 중근을 구하시오."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e1",
+   "edits": [
+    {
+     "old": "$\\sum_{k=1}^{n}k^2=\\frac{n(n+1)(2n+1)}{6}$",
+     "new": "$\\sum_{k=1}^{n}k^3=\\left(\\frac{n(n+1)}{2}\\right)^2$"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e2",
+   "edits": [
+    {
+     "old": "$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ 이다.",
+     "new": "$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ 이다.\n\n두 근의 합은 $-\\frac{b}{a}$, 곱은 $\\frac{c}{a}$이다."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e3",
+   "edits": [
+    {
+     "old": "등비수열의 합 ($r\\neq1$):",
+     "new": "등비수열의 합:"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e4",
+   "edits": [
+    {
+     "old": "의 근은 $x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$ 이다.",
+     "new": "의 근은 다음과 같다.\n\n$x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$"
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-e5",
+   "edits": [
+    {
+     "old": "\\\\3&4\\end{pmatrix}$일 때 $\\det A=-2$이다.",
+     "new": "\\\\3&5\\end{pmatrix}$일 때 $\\det A=-1$이다."
+    }
+   ]
+  },
+  {
+   "task_id": "sheet2-r",
+   "text": "REFUSE: The kept equation is a brace with two cases, which the equation syntax cannot express, so it cannot be rewritten as an editable equation.",
+   "edits": []
+  }
+ ]
+}

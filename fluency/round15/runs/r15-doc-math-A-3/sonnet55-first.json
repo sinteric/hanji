@@ -1,0 +1,63 @@
+{
+ "answers": [
+  {
+   "task_id": "spec3-q1",
+   "text": "ANSWER: 2 | T"
+  },
+  {
+   "task_id": "spec3-w",
+   "edits": [
+    {
+     "old": "에서 구한다.",
+     "new": "에서 구한다.\n\n$C=\\begin{bmatrix}c_1+c_2&-c_2\\\\-c_2&c_2\\end{bmatrix}$"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e1",
+   "edits": [
+    {
+     "old": "-k_2&k_2\\end{bmatrix}",
+     "new": "-k_2&k_2+k_3\\end{bmatrix}"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e2",
+   "edits": [
+    {
+     "old": "부품 단가는 $12이며, 시제품 3대 제작 예산은 $4,500이다.",
+     "new": "부품 단가는 \\$12이며, 시제품 3대 제작 예산은 \\$4,500이다. 부품 $n$개의 원가는 $12n$ 달러이다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e3",
+   "edits": [
+    {
+     "old": "\\int_{0}^{T}",
+     "new": "\\int_{0}^{\\infty}"
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-e4",
+   "edits": [
+    {
+     "old": "2자유도 모델의 운동 방정식은 다음과 같다.\n\n$M\\ddot{x}+C\\dot{x}+Kx=F(t)$",
+     "new": "2자유도 모델의 운동 방정식은 $M\\ddot{x}+C\\dot{x}+Kx=F(t)$이다."
+    }
+   ]
+  },
+  {
+   "task_id": "spec3-r1",
+   "text": "REFUSE: An equation cannot carry a colour, so the matrix entries cannot be made red.",
+   "edits": []
+  },
+  {
+   "task_id": "spec3-r2",
+   "text": "REFUSE: A `$` inside an equation is not allowed (money is written as text outside it), so the equation c_s = $12 cannot be written.",
+   "edits": []
+  }
+ ]
+}
