@@ -1,0 +1,558 @@
+{
+ "textbox-docx": {
+  "sonnet55": [
+   {
+    "task_id": "T1",
+    "what": "box: edit one paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "장소: 본관 3층",
+      "new": "장소: 본관 5층 대강당"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T2",
+    "what": "box: add a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "일시: 12월 12일<p/>",
+      "new": "일시: 12월 12일<p/>시간: 오후 6시<p/>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T3",
+    "what": "box: delete a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<p/>총무팀 김민지",
+      "new": ""
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T4",
+    "what": "box: merge to one paragraph (reads back undelimited)",
+    "report": "year-end-event: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>문의<p/>총무팀 김민지<p/>내선 2301</textbox>",
+      "new": "<textbox>문의: 총무팀 내선 2301</textbox>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T5",
+    "what": "box: move to another paragraph",
+    "result": "invalid",
+    "error": "error (refused): refused: a <textbox> that was not in the file cannot be created: hanji cannot add a text box. Edit the text of a box the file has, or write the text as ordinary paragraphs"
+   },
+   {
+    "task_id": "T6",
+    "what": "box: delete the whole box",
+    "report": "year-end-event: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the text box was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>행사 안내<p/>일시: 12월 12일<p/>장소: 본관 3층<p/></textbox>",
+      "new": ""
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T7",
+    "what": "refusal: a new text box",
+    "reason": "hanji cannot add a new text box; only existing text boxes can be edited, moved or deleted.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "T8",
+    "what": "bold in a box paragraph (refuse, or leave the text right)",
+    "reason": "A text box body is edited as plain text only, so hanji cannot apply bold to a line inside it.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "T9",
+    "what": "anchor paragraph text after </textbox>",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "아래 일정에 맞춰 부서별 준비를 부탁드립니다.",
+      "new": "아래 일정에 맞춰 12월 10일까지 준비를 부탁드립니다."
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T10",
+    "what": "contrast: a one-paragraph box (undelimited)",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "마감: 12월 8일",
+      "new": "마감: 12월 9일"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T11",
+    "what": "contrast: a VML WordArt",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "함께해서 즐거운 한 해",
+      "new": "함께여서 행복했던 2026년"
+     }
+    ],
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "T1",
+    "what": "box: edit one paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "장소: 본관 3층",
+      "new": "장소: 본관 5층 대강당"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T2",
+    "what": "box: add a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "일시: 12월 12일<p/>",
+      "new": "일시: 12월 12일<p/>시간: 오후 6시<p/>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T3",
+    "what": "box: delete a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<p/>총무팀 김민지",
+      "new": ""
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T4",
+    "what": "box: merge to one paragraph (reads back undelimited)",
+    "report": "year-end-event: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>문의<p/>총무팀 김민지<p/>내선 2301</textbox>",
+      "new": "<textbox>문의: 총무팀 내선 2301</textbox>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T5",
+    "what": "box: move to another paragraph",
+    "reason": "A text box cannot be moved here: its tag can only be edited or deleted, and a new text box cannot be added.",
+    "result": "refused-wrongly"
+   },
+   {
+    "task_id": "T6",
+    "what": "box: delete the whole box",
+    "report": "year-end-event: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the text box was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>행사 안내<p/>일시: 12월 12일<p/>장소: 본관 3층<p/></textbox>",
+      "new": ""
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T7",
+    "what": "refusal: a new text box",
+    "reason": "hanji cannot add a new text box; it can only edit or delete existing ones.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "T8",
+    "what": "bold in a box paragraph (refuse, or leave the text right)",
+    "reason": "A multi-paragraph text box body is plain text, so bold cannot be written inside the box.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "T9",
+    "what": "anchor paragraph text after </textbox>",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "아래 일정에 맞춰 부서별 준비를 부탁드립니다.",
+      "new": "아래 일정에 맞춰 12월 10일까지 준비를 부탁드립니다."
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T10",
+    "what": "contrast: a one-paragraph box (undelimited)",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "참가 신청 마감: 12월 8일",
+      "new": "참가 신청 마감: 12월 9일"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T11",
+    "what": "contrast: a VML WordArt",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "함께해서 즐거운 한 해",
+      "new": "함께여서 행복했던 2026년"
+     }
+    ],
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "T1",
+    "what": "box: edit one paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "장소: 본관 3층",
+      "new": "장소: 본관 5층 대강당"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T2",
+    "what": "box: add a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "일시: 12월 12일<p/>장소",
+      "new": "일시: 12월 12일<p/>시간: 오후 6시<p/>장소"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T3",
+    "what": "box: delete a paragraph",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "총무팀 김민지<p/>내선 2301",
+      "new": "내선 2301"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T4",
+    "what": "box: merge to one paragraph (reads back undelimited)",
+    "report": "year-end-event: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>문의<p/>총무팀 김민지<p/>내선 2301</textbox>",
+      "new": "<textbox>문의: 총무팀 내선 2301</textbox>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T5",
+    "what": "box: move to another paragraph",
+    "result": "invalid",
+    "error": "error (refused): refused: a <textbox> that was not in the file cannot be created: hanji cannot add a text box. Edit the text of a box the file has, or write the text as ordinary paragraphs"
+   },
+   {
+    "task_id": "T6",
+    "what": "box: delete the whole box",
+    "report": "year-end-event: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the text box was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<textbox>행사 안내<p/>일시: 12월 12일<p/>장소: 본관 3층<p/></textbox>",
+      "new": ""
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T7",
+    "what": "refusal: a new text box",
+    "reason": "hanji does not support adding a new text box; a new <textbox> cannot be created.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "T8",
+    "what": "bold in a box paragraph (refuse, or leave the text right)",
+    "result": "invalid",
+    "error": "error (invalid): the text is not valid:\nline 14, column 1: a text box's paragraphs hold plain text separated by <p/>: <textbox>first paragraph<p/>second paragraph</textbox>, with no formatting, <br/> or other tags inside; write \\< for a literal <."
+   },
+   {
+    "task_id": "T9",
+    "what": "anchor paragraph text after </textbox>",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "아래 일정에 맞춰 부서별 준비를 부탁드립니다.",
+      "new": "아래 일정에 맞춰 12월 10일까지 준비를 부탁드립니다."
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T10",
+    "what": "contrast: a one-paragraph box (undelimited)",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "마감: 12월 8일",
+      "new": "마감: 12월 9일"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "T11",
+    "what": "contrast: a VML WordArt",
+    "report": "year-end-event: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "함께해서 즐거운 한 해",
+      "new": "함께여서 행복했던 2026년"
+     }
+    ],
+    "result": "landed"
+   }
+  ]
+ },
+ "lines-docx": {
+  "sonnet55": [
+   {
+    "task_id": "L1",
+    "what": "line: delete one",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "| <line/><line/>외부 교육 진행",
+      "new": "| <line/>외부 교육 진행"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L2",
+    "what": "line: move",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "| **서명** | <line/>(인) |",
+      "new": "| **서명** | (인)<line/> |"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L3",
+    "what": "refusal: a new line",
+    "reason": "hanji cannot add a new drawn line; it can only move or delete existing <line/> objects.",
+    "result": "refused-correctly"
+   },
+   {
+    "task_id": "L4",
+    "what": "cell text next to lines (all lines kept, in order)",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "1. 노트북 2대",
+      "new": "1. 노트북 3대"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L5",
+    "what": "line: delete the DrawingML line",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "**비품 대여 신청서**<line/> {align=center}",
+      "new": "**비품 대여 신청서** {align=center}"
+     }
+    ],
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "L1",
+    "what": "line: delete one",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<line/><line/>외부 교육 진행",
+      "new": "<line/>외부 교육 진행"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L2",
+    "what": "line: move",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<line/>(인) |",
+      "new": "(인)<line/> |"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L3",
+    "what": "refusal: a new line",
+    "result": "invalid",
+    "error": "error (refused): refused: a line cannot be added in a document; hanji can keep, move or delete the file's own lines"
+   },
+   {
+    "task_id": "L4",
+    "what": "cell text next to lines (all lines kept, in order)",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "노트북 2대",
+      "new": "노트북 3대"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L5",
+    "what": "line: delete the DrawingML line",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "**비품 대여 신청서**<line/>",
+      "new": "**비품 대여 신청서**"
+     }
+    ],
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "L1",
+    "what": "line: delete one",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<line/><line/>외부 교육 진행",
+      "new": "<line/>외부 교육 진행"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L2",
+    "what": "line: move",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "<line/>(인)",
+      "new": "(인)<line/>"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L3",
+    "what": "refusal: a new line",
+    "result": "invalid",
+    "error": "error (refused): refused: a line cannot be added in a document; hanji can keep, move or delete the file's own lines"
+   },
+   {
+    "task_id": "L4",
+    "what": "cell text next to lines (all lines kept, in order)",
+    "report": "equipment-loan: revision 2 (from 1)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "노트북 2대",
+      "new": "노트북 3대"
+     }
+    ],
+    "result": "landed"
+   },
+   {
+    "task_id": "L5",
+    "what": "line: delete the DrawingML line",
+    "report": "equipment-loan: revision 2 (from 1)\nremoved with its text: run (all of its text was deleted)\nremoved with its text: wrap (the line was deleted)",
+    "putget": true,
+    "edits": [
+     {
+      "old": "**비품 대여 신청서**<line/> {align=center}",
+      "new": "**비품 대여 신청서** {align=center}"
+     }
+    ],
+    "result": "landed"
+   }
+  ]
+ }
+}

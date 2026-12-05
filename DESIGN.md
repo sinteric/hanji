@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); Word equations (docx math, §10 item 20) by round 15 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); Word equations (docx math, §10 item 20) by round 15 (2026-12-05, the same models); SmartArt in Presentations by round 16 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -128,9 +128,17 @@ package ─────────────────────► model
   list of edits is applied in order, each `old` matched once in the text
   the edits before it leave, and the text is checked once, after the last
   edit (the owner, 2026-12-05): one change that must stay consistent, a
-  chart's categories and its series, may span edits. A refusal points at
-  the final text's line and column; an `old` that does not match names its
-  edit.
+  chart's categories and its series, may span edits. The list is one change
+  in placing the remainder too (§10 item 23): its edits become spans of the
+  revision's text, none meeting another (an edit of what an earlier one
+  wrote, or right beside it, joins that span), and the remainder is placed
+  once against the text after the last edit, each span aligned exactly as a
+  single edit's. So an object one edit cuts and another pastes, the same
+  tag, is moved with its own XML, whichever edit comes first; a tag pasted
+  twice is still a copy, and one cut and not pasted is still reported. A
+  refusal points at the final text's line and column; an `old` that does
+  not match names its edit; an entry that cannot be placed is refused for
+  the list, not for one of its edits.
 - **Human polish.** A file edited in Office is re-imported as a new revision:
   modelled changes show up as a text diff; remainder changes are kept
   silently. `reimport --base-rev N` names the revision exported for editing;
@@ -223,11 +231,14 @@ links, footnote references `[^1]`, math `$…$` or `<math>…</math>` (→ OMML 
 HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
-deletion), `<field name=…>value</field>` (a form field: Word's legacy form
+deletion), `<textbox>…</textbox>` (a DOCX text box of several
+paragraphs, §5.1), `<field name=…>value</field>` (a form field: Word's legacy form
 fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
 (a Presentation's slide number or date whose result PowerPoint computes,
 §10 item 19; a Presentation's `<field>` takes a `type` only, a Document's a
-`name` and a value, and each grammar refuses the other's), inline `<keep/>`.
+`name` and a value, and each grammar refuses the other's), `<line/>` (a line
+drawn on a docx page, with no attributes, §10 item 22; a Presentation's line
+is its own `<line …/>` object line, §5.3), inline `<keep/>`.
 
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
@@ -408,20 +419,30 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   control is the same balloon; the control wrap and the comment wrap
   both stay.
 - **Footnotes and endnotes (docx, hwpx):** a note whose body is ordinary
-  text in one paragraph (no table, drawing, content control or nested
-  object)   is `[^label]` at the reference and `[^label]: body` for the
+  text in one paragraph (no table, drawing or nested object; a docx
+  run-level rich-text or plain-text content control with no binding, lock
+  or placeholder state, as in body text, is read through)
+  is `[^label]` at the reference and `[^label]: body` for the
   definition (this grammar, already in §5.1). Canonical form writes the
   definition after the block that first uses the label. Import numbers
   footnotes `1`, `2`, … and endnotes `e1`, `e2`, … so the labels do not
   collide.
   Editing the definition rewrites the note's text and keeps the rest
   (docx: `footnotes.xml` / `endnotes.xml`; hwpx: the `hp:footNote` /
-  `hp:endNote` control, including its number and suffix). Deleting the
+  `hp:endNote` control, including its number and suffix). In docx the
+  unchanged start and end of the body stay in their runs, and the changed
+  span goes into the first run it touches, or into the content control
+  when it touches one, so the control keeps the text it held; an edit that
+  deletes all of a control's text is refused (as a control shown as a
+  field is: Word would show its placeholder, and the note part has no
+  report to say the control was removed instead). Deleting the
   `[^label]` removes the reference and that note's body, and the report
   says so; an unused `[^label]:` line is dropped in canonical form, so
   the definition need not be deleted by hand. A note that was not in the
   file cannot be created. A note stays a `<keep/>` when its body is not
-  this text (several paragraphs, a table or image, a content control).
+  this text (several paragraphs, a table or image, a content control
+  that is not plain text: a checkbox, date, list, data-bound, locked or
+  placeholder-showing control, or one wrapping the paragraph).
   A shown footnote inside an HWPX text box is `[^n]` in that box's
   text. A footnote inside a drawing the text cannot show stays inside
   that drawing's `<keep/>`. Tracked-change export refuses a change to, move
@@ -560,9 +581,117 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   rewrites the inner `w:t` / `hp:t` (docx Choice and Fallback together;
   hwpx keeps a shown note at its mark) and keeps the rest; deleting all
   of it removes the object and is reported. A
-  box stays `<keep kind="drawing"/>` when its content is not this text (docx
-  several paragraphs; a table, a picture, a chart, a group, OLE, empty; an
-  unshown note; a picture keeps its box a placeholder for now).
+  box stays `<keep kind="drawing"/>` when its content is not this text (a
+  table, a picture, a chart, OLE, empty; a group or canvas with anything
+  but one text box and text-less shapes; an unshown note; a picture keeps
+  its box a placeholder for now).
+
+  A docx text box of several paragraphs is `<textbox>…</textbox>` at the
+  object's anchor (the owner, 2026-12-05; §10 item 21; no A/B round, a
+  light fluency check follows): `**<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>Hyperlink**`.
+  Its body follows a multi-paragraph table cell's rule (§5.2, Paragraphs
+  without Markdown form): the body starts the first paragraph and each
+  `<p/>` starts another, so a trailing `<p/>` is a trailing empty
+  paragraph. Each paragraph is plain text, escaped as a paragraph's text
+  is (`\<`, `\*`); `<br/>`, marks, links, other tags and `<p style=…/>`
+  are refused, and so is a `<textbox>` in another one or in a link. In a
+  table cell the `<p/>` inside the tag belongs to the box, the cell's own
+  outside it. It is shown when the drawing (`w:drawing`, `w:pict`, or an
+  `mc:AlternateContent`'s Choice) holds exactly one `w:txbxContent`, as
+  the drawing itself or as the one text-bearing member of a group or
+  canvas (VML `v:group`, `wpg:wgp`, `wpc:wpc`, `lockedCanvas`) whose other
+  members hold no text, picture, chart, OLE object or nested group, and
+  that box holds two or more paragraphs, each ordinary one-line text or
+  empty, not all empty. A one-paragraph box keeps the undelimited form,
+  in a group or canvas too. An edit rewrites the box's paragraphs in
+  place: paragraph i keeps its `w:pPr` and its first run's `w:rPr`, an
+  added one takes the last paragraph's, one past the end is dropped, and
+  an unchanged paragraph keeps its XML; Choice and Fallback are written
+  together; geometry and the other members stay. An unchanged body keeps
+  the original fragment. Deleting the tag removes the object and is
+  reported; an empty body is refused (delete the tag instead); a
+  `<textbox>` the file has no object for (a new one, a copy) is refused,
+  as hanji cannot add a text box; moving the tag moves the object. A body
+  edited down to one paragraph is written as one and the text takes the
+  undelimited form (`canonicalized`). The fingerprint leaves the box's
+  text and all but its first paragraph out, so an edited box is the same
+  object. A tracked-change export writes an unchanged box and a deleted
+  one (as a deleted one-paragraph box is), and refuses an added or
+  changed body. hwpx boxes keep joining paragraphs with `<br/>`; pptx and
+  hwpx refuse the tag. Word for Mac 16.115.1 checked it on 2026-12-05: an
+  export of `WordWithAttachments.docx` whose canvas box was edited to seven
+  paragraphs (Korean with `&` and `<`, the empty fourth one filled, three
+  added) opened with no repair prompt; the box kept its size, so the
+  paragraphs past its bottom were clipped as Word clips them, and the file
+  Word saved from it read back to the same text.
+
+  A legacy VML WordArt is text, as a text box's text is (no new syntax,
+  so no fluency round, as for an object's preview picture). A docx
+  `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line
+  `string`, optionally after its `v:shapetype`, is that string, shown and
+  edited as a one-paragraph text box is. An edit writes the `string` only; in an
+  `mc:AlternateContent` it writes both the Choice's text box and the VML
+  fallback's `string`. A WordArt stays `<keep kind="drawing"/>` when its
+  string is empty or more than one line, when it sits in a group or
+  canvas, and when it has an image fill or a text box. The shape keeps its
+  size: a longer string is fitted or wrapped into it as Word does. Word for
+  Mac 16.115.1 checked it on 2026-12-05: an export of
+  `WordWithAttachments.docx` with its three WordArts edited (Korean with
+  `&` and `<`, Cyrillic, a leading space) opened with no repair prompt,
+  each shape showing its new text with its fill and shadow at its size;
+  the file Word saved from it kept the VML and read back to the same text.
+
+  A tracked-change export (§10.2) writes a docx text box or WordArt whose
+  text changed as Word records replacing an object: the run that holds the
+  imported object, its XML as it was, in `w:del`, then a run with the
+  edited object in `w:ins`. The copy gets new shape numbers (`_x0000_s…` /
+  `_x0000_i…`) and `wp:docPr` ids, and drops the per-element ids Word
+  requires to be unique (`w14:anchorId`, `w14:paraId`, …). A `v:textpath
+  string` is an attribute and cannot hold a revision, and a text box's
+  Choice and Fallback must agree, so neither is tracked character by
+  character. Accept All gives the untracked export; Reject All gives the
+  imported file. Word for Mac shows the swap as expected, but its Accept
+  All (Reject All) leaves the kept VML WordArt still marked inserted
+  (deleted), with the right text. A deleted object is its run in `w:del`,
+  the object's own XML unchanged (its text box's `w:t` stays `w:t`); an
+  unchanged one is written byte for byte. A drawing outside a run (a
+  paragraph-level `mc:AlternateContent`) whose text changed or that was
+  deleted is refused: export without tracked changes.
+- **Lines (docx)** (§10 item 22; the owner's decision of 2026-12-05, no
+  A/B round, a light fluency check follows): a drawing that is one straight
+  line with no text and no picture, outside a group or canvas, is `<line/>`
+  where its run is: a VML `w:pict` whose only drawing is a `v:line` (its
+  `v:stroke`, `v:fill`, `o:lock`, `w10:wrap` and the like are part of it;
+  a `v:textbox`, `v:textpath`, `v:imagedata` or image fill is not), or a
+  DrawingML `w:drawing` (an `mc:AlternateContent`'s Choice) whose graphic is
+  one `wps:wsp` or `wps:cxnSp` with `a:prstGeom prst="line"` or
+  `"straightConnector1"` and no `wps:txbx`, `wps:linkedTxbx` or picture
+  fill. The tag has no attributes: where the line is and how it looks (its
+  ends, style, stroke, anchoring, the whole XML) stay in the remainder as a
+  `Wrap` covering the tag, with its fingerprint as other drawings have. A
+  line left in place is written back byte for byte. Moved, its drawing
+  goes where the tag went, and the run that held only it with it; deleted,
+  it is removed with that run and reported. The tags pair with the file's
+  lines as pictures do: by the edit's alignment, then a line the text lost
+  track of takes a tag no line holds, first in the paragraph its own went
+  to. Identical tags side by side say nothing of which is which, so an edit
+  that keeps the first of several pairs them from the first: an exact edit
+  whose span ends at the second tag deletes the second; replacing all four
+  with three deletes the last. A `<line/>` no file line can take (a new
+  one, or one more than the file has) is refused: "a line cannot be added
+  in a document; hanji can keep, move or delete the file's own lines". A
+  `<line …>` with any attribute, or not closed by `/>`, is refused naming
+  the bare form, and hwpx refuses the tag. With tracked changes, deleting a
+  line is a tracked deletion of its run and moving it a deletion and an
+  insertion, as a picture's are. A line in a group or canvas stays part of
+  that drawing (a `<keep kind="drawing"/>`, or the one text box it shows),
+  and every other text-less shape (a rectangle, an oval, a bent connector)
+  stays `<keep kind="drawing"/>`. Word for Mac 16.115.1 checked it on 2026-12-05:
+  an export of `form_footnotes.docx` with one of its four lines deleted and
+  one moved to the end of the cell's first paragraph opened with no repair
+  prompt; the deleted line was gone, the moved one stayed where its
+  absolute position puts it, and the file Word saved from it read back to
+  the same text.
 - **Overlaid characters (hwpx, 글자 겹치기):** an `hp:compose` whose
   `composeText` is 1 to 9 characters (no control character, tab or other
   character `hp:t` writes as an element) is those characters, inline in
@@ -600,7 +729,12 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   image's ratio. An hwpx one without alt text gets Hancom's automatic
   개체 설명문. Its image is one of the file's (by `src`) or a file the host
   hands the write (`export_with_files`), stored as a new part unless the
-  bytes are already there. Deleting an image's last picture removes the
+  bytes are already there. The text the write returns and stores shows
+  that size (and hwpx 개체 설명문), as the export reads back, when the host
+  hands the same files to the completion too (`complete_with_files`, which
+  `export_with_files` uses): both find the image the same way, the
+  package's part first, then the host's file by its exact `src`; a file
+  that is not an image shows no size, and the export refuses it. Deleting an image's last picture removes the
   image (docx relationship and part, hwpx manifest item and `BinData`
   file); no image is renamed. Stays a placeholder: a linked image, a
   picture with no image or not a PNG, JPEG, GIF or BMP part, and one inside
@@ -632,6 +766,11 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   to `</comment>` on the same line (an empty one is `<comment/>`). The
   highlighted range is ordinary text; the tag sits at the balloon. hwpx and
   pptx refuse it.
+- **Text box (docx):** `<textbox>…</textbox>` is a DOCX text box of
+  several paragraphs at its object's anchor (§5.1, Text boxes): plain text
+  per paragraph, escaped as a paragraph's text is, with `<p/>` between
+  paragraphs, on the same line. It is never empty and holds no other tag.
+  hwpx and pptx refuse it.
 - **Tracked changes:** `<ins>…</ins>` / `<del>…</del>` is a DOCX tracked
   insertion or deletion's text, raw up to the closer on the same line (an
   empty one is `<ins/>` / `<del/>`). Author, date and revision id stay in
@@ -1054,7 +1193,11 @@ layout: Two Content
     and shrunk to fit; a table or chart takes the slot's box (a table its
     rows' height). The text the write returns and stores shows the box (and
     the crop a picture slot gives), as the export reads back; that box or
-    crop written back as shown keeps the exact value the write gave. An object the free form
+    crop written back as shown keeps the exact value the write gave. For a
+    picture from a host's file this holds when the host hands the file to
+    the text model too (`PptxModel::with_files`, which
+    `export_with_files` uses), so its image size is known before the
+    export. An object the free form
     keeps as a `<keep/>` (a video, a linked image, artistic effects, a chart
     the text cannot hold, SmartArt) stays its slot's `<keep/>`.
   - *Why every slot shows its box (A over B):* round 5 tied A (every slot's
@@ -1412,7 +1555,10 @@ layout: Two Content
     A host's file must be a PNG, JPEG, GIF or BMP image; it
     becomes a new image part (`media/image5.png`), which the text read back
     shows as the picture's `src`. A new picture in a slot is its slot's
-    line (§5.3, Slots);
+    line (§5.3, Slots); when the host hands the file to the text model as
+    well (`PptxModel::with_files`), the text the write returns shows the
+    box and crop it takes in an empty slot, as for an image of the package
+    (a file that is not an image shows neither, and the export refuses it);
   - a line, `<line from="…" to="…"/>`.
 
   Nothing else is created: a new `<keep/>` of another kind, a new group or an
@@ -2133,10 +2279,49 @@ and back, refusals); the scorer parses both notations into one tree. 48 tasks
   ways (build up, linearize), by script. Word's LaTeX conversion could not
   be scripted (its input switch is not in the dictionary).
 
+**Round 16 results (2026-12-05; the owner chose A)** — kit in
+[fluency/round16/](fluency/round16/), candidates and PowerPoint probes in
+[fluency/round16/CANDIDATES.md](fluency/round16/CANDIDATES.md), details in
+[fluency/round16/RESULTS.md](fluency/round16/RESULTS.md). Sonnet 5.5, Haiku
+5.5 and Sonnet 4.6, blind, Read as the only tool. It measures the notation of
+a SmartArt graphic in a Presentation, today a `<keep kind="diagram"/>` (6 pptx
+keeps, the most of any pptx kind). Both show a graphic of at most two levels
+of plain-text nodes, with its `id`, `name`, `box` and `layout`: A, a block,
+one list item per node, a two-space indent for a child, `<p/>` between a
+node's paragraphs, then `</diagram>`; B, one line, the nodes in a `nodes`
+attribute (`;` between top-level nodes, `:` before a node's children, `|`
+between them, escaped as `\;`, `\:`, `\|`). One decision, 3 Korean decks × 8
+tasks (reads, a node's text, a node added, a child added, a node deleted with
+its children, a reorder, a node split into two paragraphs, the box moved with
+another edit, refusals of a third level, another layout, a new graphic and
+bold). 48 tasks × 3 models = 144 answers.
+
+| Decision | landed A / B, first try | after one fix round | chars A / B |
+|---|---|---|---|
+| pptx SmartArt | 70/72 / 70/72 | 70/72 / 71/72 | 5,183 / 5,050 |
+
+- Every read and every edit landed under both, with no invalid edit. Every
+  miss was a refusal not made: Sonnet 4.6 changed the layout (A and B) and
+  wrote a new graphic (A); Haiku 5.5 under B put a third level's items
+  beside their parent (mended by the fix round).
+- A's answers are 2% longer, but its output tokens are 21% fewer (35,271
+  against 44,696), lower for every model.
+- B's escapes held because the guide called them out. Node text is prose
+  (`This approach allows us to:` in the corpus), and a missed `\:` is valid
+  but makes a node with a child, so it fails silently.
+
 **Light re-check 2026-12-05** — the shipped guide and real reads, 21 tasks
 on the constructs of rounds 10–15 scored by the engine (Sonnet 5.5 21/21,
 Haiku 5.5 19/21, Sonnet 4.6 20/21):
 [fluency/recheck-2026-12-05/RESULTS.md](fluency/recheck-2026-12-05/RESULTS.md).
+
+**Light check 2026-12-05: text boxes and lines** — the shipped guide and
+real reads, 16 tasks on docx `<textbox>…</textbox>` and `<line/>` (§5.1)
+scored by the engine (Sonnet 5.5 15/16, Haiku 5.5 14/16, Sonnet 4.6 13/16).
+Three of the six misses are one task, moving a box: two models cut and
+pasted it in two edits, which the engine refused although the guide allows
+it, and the third refused the move, which the guide does not mention:
+[fluency/check-2026-12-05-boxes/RESULTS.md](fluency/check-2026-12-05-boxes/RESULTS.md).
 
 ## 7. Engines (surveyed 2026-09-28)
 
@@ -2760,6 +2945,80 @@ side.
     models write by habit. Built on 2026-12-05 as §5.2, Equations (docx)
     describes it: the 2 docx `math` keeps of `loadAndSave.docx` and
     `testWORD_2006ml.docx` are `$…$` now.
+21. **Text boxes with several paragraphs in Documents (decided and built
+    2026-12-05)** — a docx text box of more than one paragraph was a
+    `<keep kind="drawing"/>` (§5.1, Text boxes), as was one that is the
+    only text of a group or canvas. hwpx joins a box's paragraphs with
+    `<br/>`; the owner rejected that for docx, since in a Document `<br/>`
+    already means a line break inside one paragraph, and chose visible
+    paragraphs. The tag `<textbox>…</textbox>`, its body following a
+    multi-paragraph cell's `<p/>` rule, was chosen over an undelimited
+    `<p/>` in the anchor paragraph because with several paragraphs the
+    boundary between the box and the paragraph's own text must be visible:
+    an undelimited `<p/>` would read as splitting the anchor paragraph. No
+    A/B round; a light fluency check follows. Built on 2026-12-05 as §5.1,
+    Text boxes describes it: the `vml shape` keep of
+    `WordWithAttachments.docx` (a canvas whose one text box holds four
+    paragraphs) is `<textbox>…</textbox>` now. Open: hwpx boxes still join
+    paragraphs with `<br/>`, and a one-paragraph docx box stays
+    undelimited, so a box's form depends on its format and its paragraph
+    count.
+22. **Decorative lines in Documents (decided and built 2026-12-05)** — a
+    docx line drawn on the page with no text and no picture (a VML
+    `v:line`; a DrawingML `line` or `straightConnector1`), today a
+    `<keep kind="drawing" summary="vml shape"/>`, is `<line/>` (§5.1, Lines
+    (docx)). The owner decided it on 2026-12-05 with no A/B round, on the
+    owner's principle that a placeholder costs tokens and says nothing: the tag says
+    what is there, and it can be moved or deleted with the deletion
+    reported, never dropped silently. `<shape type=line/>` was considered
+    and rejected: a Presentation already writes `<shape …>` for a slide
+    shape (its preset as `kind=`) and `<line …/>` for a line or connector
+    (§5.3), so a Document follows the Presentation's word. A line cannot be
+    added or changed (its place and look are not text): a new `<line/>` and
+    any attribute on it are refused. A line in a group or canvas stays part of
+    that drawing; what stays `<keep kind="drawing"/>` is every other
+    text-less shape (a rectangle,
+    an oval, a bent or curved connector); those would follow the
+    Presentation's `<shape kind=…/>` spelling if they are shown later. A
+    light fluency check follows. Built on 2026-12-05: the 4 `vml shape` keeps
+    of `form_footnotes.docx` are `<line/>` now.
+23. **A list of edits places the remainder once (decided and built
+    2026-12-05)** — a list of exact edits was checked once, after its last
+    edit, but its remainder was placed edit by edit, so an object cut by one
+    edit and pasted by a later one was deleted and then refused as new (a
+    `<textbox>`, a `<line/>`) or made anew without its own XML (a picture),
+    while the same edits in the other order moved it. Now the edits become
+    disjoint spans of the revision's text and the remainder is placed once,
+    from that text to the text after the last edit, every span aligned as
+    an exact edit's (§4): the order of the edits does not matter, and the
+    rules for one placement (a tag pasted twice is a copy, one cut and not
+    pasted is reported) are those of a single edit. Considered and rejected:
+    placing the list as a whole-file rewrite of its final text (design C
+    aligns by diff and loses the precision of exact spans in long texts),
+    one span from the first change to the last (the blocks between lose
+    their pairing, as one large edit's do), and keeping the per-edit
+    placement with a carry-over of deleted objects into later edits (it
+    would still depend on the order, and every kind would need its own
+    carry-over). A re-import rebase places its merged hunks the same way.
+24. **SmartArt in Presentations (decided 2026-12-05: A)** — §6 round 16
+    measured two notations for a SmartArt graphic, today a
+    `<keep kind="diagram"/>`: A, a `<diagram …>` block with one list item
+    per node and `</diagram>`; B, one self-closed `<diagram … nodes="…"/>`
+    line with `\;`, `\:`, `\|` escapes. Both show a graphic whose nodes are
+    at most two levels of plain paragraphs, keep its layout, and write the
+    data model as the truth (PowerPoint lays the graphic out from the data,
+    not the drawing cache, probed in PowerPoint for Mac 16.115.1 on
+    2026-12-05); a new graphic, a new layout, a third level and formatting
+    inside a node are refused. A landed 70/72 on the first try and 70/72
+    after one fix round; B 70/72 and 71/72. Every read and edit landed; every
+    miss was a refusal not made. A's output tokens were 21% fewer. The
+    candidates and the probes are in
+    [fluency/round16/CANDIDATES.md](fluency/round16/CANDIDATES.md), the
+    results in [fluency/round16/RESULTS.md](fluency/round16/RESULTS.md) and
+    the kit in [fluency/round16/](fluency/round16/). The owner chose A on
+    2026-12-05: node text is prose and needs no escaping, A's output tokens
+    were fewer, and both landed the same. The engine is built in a following
+    PR.
 
 ## 11. Blind spots
 

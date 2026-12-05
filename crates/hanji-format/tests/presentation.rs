@@ -799,3 +799,16 @@ fn a_text_field_is_not_an_attribute_value() {
     );
     assert!(e.iter().any(|m| m.contains("a field is text")), "{e:?}");
 }
+
+#[test]
+fn a_documents_line_tag_is_not_slide_text() {
+    let text = format!("{FM}\nlayout: Blank\n<shape box=\"1 2 3 4\">a <line/> b</shape>\n");
+    let e = parse(&text).unwrap_err();
+    assert!(
+        e.iter()
+            .any(|d| d.message.contains("<line> is not a tag of this format")),
+        "{e:?}"
+    );
+    let line = format!("{FM}\nlayout: Blank\n<line from=\"0 0\" to=\"10 10\"/>\n");
+    assert_eq!(roundtrip(&line), line);
+}

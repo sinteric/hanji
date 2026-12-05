@@ -33,16 +33,16 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 21,
-    "keeps": 48
+    "with_keeps": 18,
+    "keeps": 38
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 7,
-      "keeps": 24
+      "with_keeps": 4,
+      "keeps": 14
     },
     {
       "format": "hwpx",
@@ -68,12 +68,6 @@
   ],
   "kinds": [
     {
-      "format": "docx",
-      "kind": "drawing",
-      "keeps": 11,
-      "files": 5
-    },
-    {
       "format": "hwpx",
       "kind": "table",
       "keeps": 7,
@@ -90,6 +84,12 @@
       "kind": "field",
       "keeps": 4,
       "files": 2
+    },
+    {
+      "format": "docx",
+      "kind": "drawing",
+      "keeps": 3,
+      "files": 3
     },
     {
       "format": "docx",
@@ -134,18 +134,6 @@
       "files": 1
     },
     {
-      "format": "docx",
-      "kind": "endnote",
-      "keeps": 1,
-      "files": 1
-    },
-    {
-      "format": "docx",
-      "kind": "footnote",
-      "keeps": 1,
-      "files": 1
-    },
-    {
       "format": "xlsx",
       "kind": "chart",
       "keeps": 1,
@@ -162,19 +150,14 @@
     {
       "path": "prototype/remainder/corpus/Bug54849.docx",
       "format": "docx",
-      "keeps": 2,
-      "kinds": {
-        "endnote": 1,
-        "footnote": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/WordWithAttachments.docx",
       "format": "docx",
-      "keeps": 4,
-      "kinds": {
-        "drawing": 4
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/delins.docx",
@@ -201,10 +184,8 @@
     {
       "path": "prototype/remainder/corpus/form_footnotes.docx",
       "format": "docx",
-      "keeps": 4,
-      "kinds": {
-        "drawing": 4
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/korean-report.docx",
