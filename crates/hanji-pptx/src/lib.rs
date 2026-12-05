@@ -14,6 +14,7 @@
 
 pub mod chart;
 pub mod deck;
+pub mod diagram;
 pub mod effects;
 pub mod export;
 mod field;
@@ -257,6 +258,7 @@ fn show_slot_object(h: &mut hanji_core::Head, slot: &deck::SlotInfo, rem: &Remai
         }
         Some(Place::Table(t)) => t.geom = Some(g),
         Some(Place::Chart(c)) => c.geom = Some(g),
+        Some(Place::Diagram(d)) => d.geom = Some(g),
         _ => {}
     }
 }
@@ -277,16 +279,19 @@ fn canonical_group(
         .filter(|e| e.kind == hanji_core::Kind::Shape && e.meta.tag == "p:grpSp")
     {
         let el = xml::fragment(&e.xml[0]);
-        let rels = import::rels_of(&rem.parts, e.meta.aux.get(1).map_or("", String::as_str));
-        let Some(st) = import::group_item(&el, &frame, &rels, sty) else {
+        let part = e.meta.aux.get(1).map_or("", String::as_str);
+        let rels = import::rels_of(&rem.parts, part);
+        let dg = diagram::diagrams_of(&rem.parts, part);
+        let Some(st) = import::group_item(&el, &frame, &rels, sty, Some(&dg)) else {
             continue;
         };
         if st.id != g.id || st.name != g.name || export::sig(&st.items) != export::sig(&g.items) {
             continue;
         }
         let mut after = el.clone();
-        export::apply_group(&mut after, g, &frame, &rels, sty).ok()?;
-        let c = shown_group(import::group_item(&after, &frame, &rels, sty)?);
+        export::apply_group(&mut after, g, &frame, &rels, sty, Some(&dg), &mut vec![]).ok()?;
+        let mut c = shown_group(import::group_item(&after, &frame, &rels, sty, Some(&dg))?);
+        written_diagrams(&mut c.items, &g.items);
         if out.as_ref().is_some_and(|o| *o != c) {
             return None;
         }
@@ -383,6 +388,23 @@ fn show_inherited(out: &mut [Block], rem: &Remainder, shell: &DeckShell) {
     }
 }
 
+/// A group's diagrams as written: their nodes are in their data parts,
+/// which a group's write leaves to the export.
+fn written_diagrams(read: &mut [fmt::SlideItem], written: &[fmt::SlideItem]) {
+    for (a, b) in read.iter_mut().zip(written) {
+        match (a, b) {
+            (fmt::SlideItem::Diagram(a), fmt::SlideItem::Diagram(b)) => {
+                a.nodes = b.nodes.clone();
+                a.layout = b.layout.clone();
+            }
+            (fmt::SlideItem::Group(a), fmt::SlideItem::Group(b)) => {
+                written_diagrams(&mut a.items, &b.items)
+            }
+            _ => {}
+        }
+    }
+}
+
 /// A group as its text reads: every number rounded as shown.
 fn shown_group(mut g: fmt::GroupItem) -> fmt::GroupItem {
     let r = |v: i64| fmt::shown_pt(v) * fmt::EMU_PER_PT;
@@ -403,6 +425,7 @@ fn shown_group(mut g: fmt::GroupItem) -> fmt::GroupItem {
                 p.geom = p.geom.map(|x| x.shown());
                 p.crop = p.crop.map(|c| c.shown());
             }
+            fmt::SlideItem::Diagram(d) => d.geom = d.geom.map(|x| x.shown()),
             fmt::SlideItem::Slot(_) => {}
             _ => {}
         }
@@ -570,6 +593,7 @@ impl PptxEngine {
             });
             imp.rels = import::rels_of(&parts, part);
             imp.charts = chart::charts_of(&parts, part);
+            imp.diagrams = diagram::diagrams_of(&parts, part);
             imp.slide(info, &roots[part], layout, notes)
                 .map_err(|e| pkg(format!("{part}: {e}")))?;
         }

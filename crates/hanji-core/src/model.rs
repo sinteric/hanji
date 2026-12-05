@@ -46,6 +46,8 @@ pub enum Place {
     Table(Box<fmt::TableItem>),
     /// A chart: its box, type, title and data.
     Chart(Box<fmt::ChartItem>),
+    /// A SmartArt graphic: its box, layout and nodes.
+    Diagram(Box<fmt::DiagramItem>),
 }
 
 impl Block {
