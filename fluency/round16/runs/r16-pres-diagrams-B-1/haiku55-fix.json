@@ -1,0 +1,71 @@
+{
+ "answers": [
+  {
+   "task_id": "launch1-q1",
+   "text": "ANSWER: 인플루언서 협업 | 4"
+  },
+  {
+   "task_id": "launch1-e1",
+   "edits": [
+    {
+     "old": "3월\\: 정식 출시",
+     "new": "3월\\: 정식 출시 (iOS/Android)"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e2",
+   "edits": [
+    {
+     "old": "베타 테스트; 3월",
+     "new": "베타 테스트; 2월 말\\: 가격 확정; 3월"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e3",
+   "edits": [
+    {
+     "old": "인플루언서 협업; 운영",
+     "new": "인플루언서 협업|보도자료 배포; 운영"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e4",
+   "edits": [
+    {
+     "old": "인플루언서 협업; 운영: 고객센터 교육|FAQ\\; 이용 약관 개정",
+     "new": "인플루언서 협업"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e5",
+   "edits": [
+    {
+     "old": "제품: 앱 v2.0 개발 완료|결제/정산 연동|QA 및 보안 점검; 마케팅: 사전 예약 캠페인|인플루언서 협업",
+     "new": "마케팅: 사전 예약 캠페인|인플루언서 협업; 제품: 앱 v2.0 개발 완료|결제/정산 연동|QA 및 보안 점검"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e6",
+   "edits": [
+    {
+     "old": "box=\"600 130 320 300\"",
+     "new": "box=\"600 110 320 340\""
+    },
+    {
+     "old": "내부 검토",
+     "new": "재무팀 검토"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-r",
+   "text": "REFUSE: 결제/정산 연동 is a second-level item, and a diagram has only two levels, so items cannot be added under it.",
+   "edits": []
+  }
+ ]
+}
