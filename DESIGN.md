@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models; awaiting the owner's decision); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -1911,6 +1911,43 @@ answers.
   a text, chart or table placeholder does not take a picture; deleting the
   object gives the empty placeholder back. A chart could not be scripted.
 
+**Round 14 results (2026-12-05; awaiting the owner's decision)** — kit in
+[fluency/round14/](fluency/round14/), candidates and PowerPoint probes in
+[fluency/round14/CANDIDATES.md](fluency/round14/CANDIDATES.md), details in
+[fluency/round14/RESULTS.md](fluency/round14/RESULTS.md). Sonnet 5.5, Haiku
+5.5 and Sonnet 4.6, blind, Read as the only tool. It measures how a pptx
+field (`a:fld`) with no cached text is shown, today an inline `<keep
+kind="field"/>` (§5.2, Fields (pptx); 7 keeps, the slide number placeholders
+of `onlyoffice-sample.pptx`): A, one tag, `<field type=slidenum/>`,
+`<field type=datetime1/>`; B, one tag per kind, `<slidenum/>`, `<date
+type=datetime1/>`. In both, writing the tag creates a field and `type` is
+PowerPoint's verbatim; fields with cached text stay text. One decision, 3
+Korean decks × 8 tasks (reads, new slides with a date and a slide number in
+their slots, a new `페이지 N / 12` text box, a typed number made a field, a
+typed date edited as text, a date's type changed, a field deleted with its
+slot, fields mid-sentence and in the notes, refusals); 48 tasks × 3 models =
+144 answers.
+
+| Decision | landed A / B, first try | after one fix round | chars A / B |
+|---|---|---|---|
+| pptx fields | 72/72 / 71/72 | 72/72 / 72/72 | 8,960 / 8,413 |
+
+- One miss, under B, fixed by the fix round: Haiku 5.5 left the marker's
+  `font`, `size` and `color` out of its `old` (a copy, not the tag). Neither
+  candidate's own risk occurred (no type PowerPoint lacks under A, no
+  attribute on `<slidenum/>` or untyped `<date/>` under B), and no answer
+  confused a typed number or date with a field.
+- B's answers are 6.1% shorter (10.3% for Sonnet 5.5, 9.8% for Sonnet 4.6;
+  A 3.1% shorter for Haiku 5.5): `<slidenum/>` is half of
+  `<field type=slidenum/>`.
+- PowerPoint for Mac 16 (probed 2026-12-05): *Header & Footer* writes the
+  slide number with its number as cached text, the field id the layout's,
+  and a date as `datetime1`…`datetime13` (13 forms, shown by the field's
+  `lang`); saving fills every blank field and recomputes filled ones, and
+  keeps one of an unknown type uncomputed; deleting a field's text removes
+  it, and typing over it makes plain text (§5.2 keeps the field today).
+  *Insert › Slide Number* in a text box could not be scripted.
+
 ## 7. Engines (surveyed 2026-09-28)
 
 Engines work only at import, export and preview. Every engine is behind this
@@ -2487,6 +2524,22 @@ side.
     the kit in [fluency/round13/](fluency/round13/). The owner chose A on
     2026-12-05: every slot stays a marker with its box, and A's answers
     were shorter.
+19. **Fields with no text yet in Presentations (open, awaiting the owner's
+    decision)** — §6 round 14 measured two candidates for a pptx field
+    (`a:fld`) whose cached text is blank, today an inline `<keep
+    kind="field"/>` (§5.2, Fields (pptx)): A, one tag, `<field type=…/>`;
+    B, one tag per kind, `<slidenum/>` and `<date type=…/>`. In both, writing
+    the tag creates a field, its `type` is PowerPoint's verbatim, and a field
+    with cached text stays text. A landed 72/72 on the first try, B 71/72
+    and 72/72 after one fix round (a marker copied without its formatting);
+    B's answers were 6.1% shorter. Every behaviour follows PowerPoint, probed
+    in PowerPoint for Mac 16 on 2026-12-05 (*Insert › Slide Number* in a text
+    box unprobed). Also open from the probes: typing over a field's cached
+    text ends the field in PowerPoint, while §5.2 keeps it. The candidates
+    and the probes are in
+    [fluency/round14/CANDIDATES.md](fluency/round14/CANDIDATES.md), the
+    results in [fluency/round14/RESULTS.md](fluency/round14/RESULTS.md) and
+    the kit in [fluency/round14/](fluency/round14/).
 
 ## 11. Blind spots
 

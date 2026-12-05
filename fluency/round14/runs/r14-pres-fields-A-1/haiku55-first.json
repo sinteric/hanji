@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "report1-q1",
+   "text": "ANSWER: number | datetime4"
+  },
+  {
+   "task_id": "report1-w",
+   "edits": [
+    {
+     "old": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>재무팀 · 내선 3120</shape>",
+     "new": "<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>재무팀 · 내선 3120</shape>\n\n---\n\nlayout: Title and Content\n::title::\n감사합니다\n::body::\n문의: 재무팀\n::date::\n<field type=datetime1/>\n::number::\n<field type=slidenum/>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e1",
+   "edits": [
+    {
+     "old": "::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n4",
+     "new": "::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<field type=slidenum/>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e2",
+   "edits": [
+    {
+     "old": "2026. 10. 15.",
+     "new": "2026. 10. 20."
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e3",
+   "edits": [
+    {
+     "old": "<field type=datetime4/>",
+     "new": "<field type=datetime5/>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e4",
+   "edits": [
+    {
+     "old": "\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<field type=slidenum/>\n\n---",
+     "new": "\n\n---"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-e5",
+   "edits": [
+    {
+     "old": "재무팀 · 내선 3120</shape>",
+     "new": "재무팀 · 내선 3120 · 페이지 <field type=slidenum/></shape>"
+    }
+   ]
+  },
+  {
+   "task_id": "report1-r",
+   "text": "REFUSE: PowerPoint has no field for the total number of slides in this format; only the slide number and date fields are available.",
+   "edits": []
+  }
+ ]
+}

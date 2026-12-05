@@ -1,0 +1,64 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="120 88 720 188" font="맑은 고딕" size=44pt color=tx1::
+2026년 3분기 실적 보고
+::subtitle box="120 284 720 130" font="맑은 고딕" size=24pt color=tx1::
+재무팀
+::date box="66 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+2026. 10. 15.
+<picture id="s5" name="Picture 4" box="828 20 112 40" src="media/image1.png" alt="회사 로고"/>
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+매출 요약
+::body box="66 144 828 343" font="맑은 고딕" size=24pt color=tx1::
+- 매출 1,240억 원 (전년 대비 8% 증가)
+- 영업이익 162억 원
+::footer box="318 500 324 29" font="맑은 고딕" size=12pt color=tx1::
+사내 한정
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<field type=slidenum/>
+::notes::
+지난 분기와 비교해 설명한다.
+
+---
+
+layout: Two Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+지역별 실적
+::left box="66 144 408 343" font="맑은 고딕" size=24pt color=tx1::
+- 국내 820억 원
+::right box="486 144 408 343" font="맑은 고딕" size=24pt color=tx1::
+- 해외 420억 원
+::footer box="318 500 324 29" font="맑은 고딕" size=12pt color=tx1::
+사내 한정
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<field type=slidenum/>
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+4분기 계획
+::body box="66 144 828 343" font="맑은 고딕" size=24pt color=tx1::
+- 신규 거래처 12곳 확보
+- 원가 3% 절감
+::date box="66 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+<field type=datetime4/>
+::number box="678 500 216 29" font="맑은 고딕" size=12pt color=tx1::
+4
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+문의
+<shape id="s3" name="TextBox 2" box="66 160 828 80" font="맑은 고딕" size=20pt color=tx1>재무팀 · 내선 3120</shape>

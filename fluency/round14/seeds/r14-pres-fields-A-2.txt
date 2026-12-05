@@ -1,0 +1,53 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="120 88 720 188" font="맑은 고딕" size=44pt color=tx1::
+스마트 텀블러 T-1 출시 계획
+::subtitle box="120 284 720 130" font="맑은 고딕" size=24pt color=tx1::
+상품기획팀 · 2026년 12월
+::footer box="318 500 324 29" font="맑은 고딕" size=12pt color=tx1::
+대외비
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+출시 일정
+<shape id="s3" name="TextBox 2" box="66 160 828 120" font="맑은 고딕" size=24pt color=tx1>1차 사전 판매: 12월 15일<p/>정식 출시: 2027년 1월 5일</shape>
+<shape id="s4" name="TextBox 3" box="780 500 150 29" font="맑은 고딕" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>
+
+---
+
+layout: Title and Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+가격 정책
+::body box="66 144 828 343" font="맑은 고딕" size=24pt color=tx1::
+- T-1 미니 29,000원
+- T-1 35,000원
+- T-1 맥스 42,000원
+<shape id="s4" name="TextBox 3" box="780 500 150 29" font="맑은 고딕" size=12pt color=tx1>페이지 3 / 12</shape>
+
+---
+
+layout: Two Content
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+경쟁사 비교
+::left box="66 144 408 343" font="맑은 고딕" size=24pt color=tx1::
+- T-1: 보온 12시간
+::right box="486 144 408 343" font="맑은 고딕" size=24pt color=tx1::
+- A사 제품: 보온 8시간
+<shape id="s5" name="TextBox 4" box="780 500 150 29" font="맑은 고딕" size=12pt color=tx1>페이지 <field type=slidenum/> / 12</shape>
+::notes::
+자료 기준일: 2026. 11. 30.
+
+---
+
+layout: Title Only
+::title box="66 29 828 104" font="맑은 고딕" size=36pt color=tx1::
+다음 단계
+<shape id="s3" name="TextBox 2" box="66 160 828 80" font="맑은 고딕" size=24pt color=tx1>최종 승인: 12월 10일</shape>

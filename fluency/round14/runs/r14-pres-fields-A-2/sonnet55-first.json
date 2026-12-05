@@ -1,0 +1,75 @@
+{
+ "answers": [
+  {
+   "task_id": "launch2-q1",
+   "text": "ANSWER: 출시 일정, 경쟁사 비교"
+  },
+  {
+   "task_id": "launch2-w",
+   "edits": [
+    {
+     "old": "최종 승인: 12월 10일</shape>",
+     "new": "최종 승인: 12월 10일</shape>\n\n---\n\nlayout: Title Only\n::title::\nQ&A\n<shape box=\"780 500 150 29\">페이지 <field type=slidenum/> / 12</shape>"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e1",
+   "edits": [
+    {
+     "old": "페이지 3 / 12",
+     "new": "페이지 <field type=slidenum/> / 12"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e2",
+   "edits": [
+    {
+     "old": "id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12",
+     "new": "id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 6"
+    },
+    {
+     "old": "페이지 3 / 12",
+     "new": "페이지 3 / 6"
+    },
+    {
+     "old": "id=\"s5\" name=\"TextBox 4\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 12",
+     "new": "id=\"s5\" name=\"TextBox 4\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field type=slidenum/> / 6"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e3",
+   "edits": [
+    {
+     "old": "출시 일정\n<shape id=\"s3\" name=\"TextBox 2\"",
+     "new": "출시 일정\n::date::\n<field type=datetime4/>\n<shape id=\"s3\" name=\"TextBox 2\""
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e4",
+   "edits": [
+    {
+     "old": "id=\"s4\" name=\"TextBox 3\" box=\"780 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field",
+     "new": "id=\"s4\" name=\"TextBox 3\" box=\"66 500 150 29\" font=\"맑은 고딕\" size=12pt color=tx1>페이지 <field"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-e5",
+   "edits": [
+    {
+     "old": "자료 기준일: 2026. 11. 30.",
+     "new": "자료 기준일: 2026. 11. 30.\n작성일: <field type=datetime1/>"
+    }
+   ]
+  },
+  {
+   "task_id": "launch2-r",
+   "text": "REFUSE: PowerPoint has no date field type that shows only the year; the closest, datetime6, shows the year and month.",
+   "edits": []
+  }
+ ]
+}

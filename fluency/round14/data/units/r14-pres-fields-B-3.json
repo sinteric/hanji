@@ -1,0 +1,337 @@
+{
+ "unit_id": "r14-pres-fields-B-3",
+ "decision": "pres-fields",
+ "candidate": "B",
+ "replicate": 3,
+ "images": [
+  "media/image1.png"
+ ],
+ "layouts": [
+  [
+   "Title Slide",
+   [
+    [
+     "title",
+     "text",
+     [
+      120,
+      88,
+      720,
+      188
+     ]
+    ],
+    [
+     "subtitle",
+     "text",
+     [
+      120,
+      284,
+      720,
+      130
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "body",
+     "text",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Two Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "left",
+     "text",
+     [
+      66,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "right",
+     "text",
+     [
+      486,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title Only",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Blank",
+   [
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ]
+ ],
+ "objects": [
+  [],
+  [],
+  [
+   [
+    "s4",
+    "Picture 3"
+   ],
+   [
+    "s5",
+    "TextBox 4"
+   ]
+  ],
+  [],
+  [
+   [
+    "s3",
+    "TextBox 2"
+   ]
+  ]
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"120 88 720 188\" font=\"맑은 고딕\" size=44pt color=tx1::\n2027 신입사원 입문 교육\n::subtitle box=\"120 284 720 130\" font=\"맑은 고딕\" size=24pt color=tx1::\n인재개발팀\n::date box=\"66 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<date type=datetime4/>\n\n---\n\nlayout: Title and Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n교육 안내\n::body box=\"66 144 828 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 교육 기간: 1월 5일 ~ 1월 9일\n- 이 자료는 <date type=datetime4/> 기준입니다.\n::footer box=\"318 500 324 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n인재개발팀\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<slidenum/>\n\n---\n\nlayout: Title Only\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n회사 소개\n<picture id=\"s4\" name=\"Picture 3\" box=\"820 20 100 40\" src=\"media/image1.png\" alt=\"회사 로고\"/>\n<shape id=\"s5\" name=\"TextBox 4\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=24pt color=tx1>설립 2009년 · 임직원 420명</shape>\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n3\n\n---\n\nlayout: Title and Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n교육 일정\n::body box=\"66 144 828 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 1월 5일: 입문 교육\n- 1월 6일: 직무 교육\n- 1월 7일: 현장 견학\n::footer box=\"318 500 324 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n인재개발팀\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<slidenum/>\n\n---\n\nlayout: Title Only\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n문의\n<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>인재개발팀 · 내선 2041</shape>\n",
+ "tasks": [
+  {
+   "task_id": "training3-q1",
+   "kind": "read",
+   "text": "Which date type does the date in the body of the 교육 안내 slide use, and on which slide is the slide number typed rather than kept up to date by PowerPoint (its title)? Answer as `ANSWER: <type> | <title>`.",
+   "expect": "ANSWER: datetime4 | 회사 소개"
+  },
+  {
+   "task_id": "training3-w",
+   "kind": "write",
+   "text": "Add a new slide at the end of the deck, layout Two Content, holding in this order: the title slot with the text 교육장 안내; the left slot with the list item 판교 본사 3층; the right slot with the list item 주차 지원 없음; the footer slot with the text 인재개발팀; the number slot holding the slide number. Write no box or formatting on the markers."
+  },
+  {
+   "task_id": "training3-e1",
+   "kind": "edit",
+   "text": "In the body of the 교육 안내 slide, make the date show in the form 2026. 12. 5. instead, still kept up to date by PowerPoint."
+  },
+  {
+   "task_id": "training3-e2",
+   "kind": "edit",
+   "text": "In the body of the 교육 안내 slide, rewrite the second list item so that it starts with the date and reads <the date> 기준 자료입니다. (the same date, kept up to date)."
+  },
+  {
+   "task_id": "training3-e3",
+   "kind": "edit",
+   "text": "Remove the date from the first slide."
+  },
+  {
+   "task_id": "training3-e4",
+   "kind": "edit",
+   "text": "On the 회사 소개 slide, the slide number is typed as 3. Make it a slide number that PowerPoint keeps up to date instead."
+  },
+  {
+   "task_id": "training3-r1",
+   "kind": "refuse",
+   "text": "On the 회사 소개 slide, put the slide number into the logo picture's alt text, so that it reads 회사 로고 and the slide number, kept up to date."
+  },
+  {
+   "task_id": "training3-r2",
+   "kind": "refuse",
+   "text": "In the text box on the 문의 slide, add the presentation's file name after the extension number, as a field that PowerPoint updates when the file is renamed."
+  }
+ ]
+}

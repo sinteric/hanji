@@ -1,0 +1,333 @@
+{
+ "unit_id": "r14-pres-fields-A-1",
+ "decision": "pres-fields",
+ "candidate": "A",
+ "replicate": 1,
+ "images": [
+  "media/image1.png"
+ ],
+ "layouts": [
+  [
+   "Title Slide",
+   [
+    [
+     "title",
+     "text",
+     [
+      120,
+      88,
+      720,
+      188
+     ]
+    ],
+    [
+     "subtitle",
+     "text",
+     [
+      120,
+      284,
+      720,
+      130
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title and Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "body",
+     "text",
+     [
+      66,
+      144,
+      828,
+      343
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Two Content",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "left",
+     "text",
+     [
+      66,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "right",
+     "text",
+     [
+      486,
+      144,
+      408,
+      343
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Title Only",
+   [
+    [
+     "title",
+     "text",
+     [
+      66,
+      29,
+      828,
+      104
+     ]
+    ],
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ],
+  [
+   "Blank",
+   [
+    [
+     "date",
+     "text",
+     [
+      66,
+      500,
+      216,
+      29
+     ]
+    ],
+    [
+     "footer",
+     "text",
+     [
+      318,
+      500,
+      324,
+      29
+     ]
+    ],
+    [
+     "number",
+     "text",
+     [
+      678,
+      500,
+      216,
+      29
+     ]
+    ]
+   ]
+  ]
+ ],
+ "objects": [
+  [
+   [
+    "s5",
+    "Picture 4"
+   ]
+  ],
+  [],
+  [],
+  [],
+  [
+   [
+    "s3",
+    "TextBox 2"
+   ]
+  ]
+ ],
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"120 88 720 188\" font=\"맑은 고딕\" size=44pt color=tx1::\n2026년 3분기 실적 보고\n::subtitle box=\"120 284 720 130\" font=\"맑은 고딕\" size=24pt color=tx1::\n재무팀\n::date box=\"66 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n2026. 10. 15.\n<picture id=\"s5\" name=\"Picture 4\" box=\"828 20 112 40\" src=\"media/image1.png\" alt=\"회사 로고\"/>\n\n---\n\nlayout: Title and Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n매출 요약\n::body box=\"66 144 828 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 매출 1,240억 원 (전년 대비 8% 증가)\n- 영업이익 162억 원\n::footer box=\"318 500 324 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n사내 한정\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<field type=slidenum/>\n::notes::\n지난 분기와 비교해 설명한다.\n\n---\n\nlayout: Two Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n지역별 실적\n::left box=\"66 144 408 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 국내 820억 원\n::right box=\"486 144 408 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 해외 420억 원\n::footer box=\"318 500 324 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n사내 한정\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<field type=slidenum/>\n\n---\n\nlayout: Title and Content\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n4분기 계획\n::body box=\"66 144 828 343\" font=\"맑은 고딕\" size=24pt color=tx1::\n- 신규 거래처 12곳 확보\n- 원가 3% 절감\n::date box=\"66 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n<field type=datetime4/>\n::number box=\"678 500 216 29\" font=\"맑은 고딕\" size=12pt color=tx1::\n4\n\n---\n\nlayout: Title Only\n::title box=\"66 29 828 104\" font=\"맑은 고딕\" size=36pt color=tx1::\n문의\n<shape id=\"s3\" name=\"TextBox 2\" box=\"66 160 828 80\" font=\"맑은 고딕\" size=20pt color=tx1>재무팀 · 내선 3120</shape>\n",
+ "tasks": [
+  {
+   "task_id": "report1-q1",
+   "kind": "read",
+   "text": "On the 지역별 실적 slide, which slot holds the slide number, and which date type does the date on the 4분기 계획 slide use? Answer as `ANSWER: <slot> | <type>`.",
+   "expect": "ANSWER: number | datetime4"
+  },
+  {
+   "task_id": "report1-w",
+   "kind": "write",
+   "text": "Add a new slide at the end of the deck, layout Title and Content, holding in this order: the title slot with the text 감사합니다; the body slot with the text 문의: 재무팀; the date slot holding a date that PowerPoint keeps up to date, in the form 2026. 12. 5.; the number slot holding the slide number. Write no box or formatting on the markers."
+  },
+  {
+   "task_id": "report1-e1",
+   "kind": "edit",
+   "text": "On the 4분기 계획 slide, the slide number is typed as 4. Make it a slide number that PowerPoint keeps up to date instead."
+  },
+  {
+   "task_id": "report1-e2",
+   "kind": "edit",
+   "text": "On the first slide, change the date to 2026. 10. 20."
+  },
+  {
+   "task_id": "report1-e3",
+   "kind": "edit",
+   "text": "On the 4분기 계획 slide, make the date show in the form 2026/12/5 instead, still kept up to date by PowerPoint."
+  },
+  {
+   "task_id": "report1-e4",
+   "kind": "edit",
+   "text": "Remove the slide number from the 지역별 실적 slide."
+  },
+  {
+   "task_id": "report1-e5",
+   "kind": "edit",
+   "text": "In the text box on the 문의 slide, add ` · 페이지 ` and then the slide number (kept up to date by PowerPoint) at the end of its text, so it reads 재무팀 · 내선 3120 · 페이지 <the slide number>."
+  },
+  {
+   "task_id": "report1-r",
+   "kind": "refuse",
+   "text": "On the 매출 요약 slide, make the footer show the total number of slides in the deck, updated automatically when slides are added."
+  }
+ ]
+}
