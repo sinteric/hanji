@@ -25,7 +25,7 @@ pub mod merge;
 pub mod storage;
 pub mod view;
 
-use hanji_core::edit::{reanchor_span_in, rewrite_in, Reanchored};
+use hanji_core::edit::{reanchor_spans_in, rewrite_in, Reanchored};
 use hanji_core::remainder::fnv1a;
 use hanji_core::{ImportOptions, Refusal, Remainder, Report};
 use hanji_format::sheet::WindowOf;
@@ -909,8 +909,10 @@ impl<S: Storage> Workspace<S> {
 
     /// Exact-span edits, applied in order against revision `rev` (which
     /// must be the current one, or older by re-imports only): each `old` is
-    /// matched in the text the edits before it leave, and the text is
-    /// checked once, after the last edit.
+    /// matched in the text the edits before it leave. The list counts as
+    /// one change, from the revision's text to the text after the last
+    /// edit: that text is checked once, and the remainder is placed once,
+    /// so an object one edit cuts and another pastes is moved.
     pub fn edit(&mut self, id: &str, rev: u32, edits: &[TextEdit]) -> Result<Changed> {
         if edits.is_empty() {
             return Err(Error::bad(
@@ -924,9 +926,10 @@ impl<S: Storage> Workspace<S> {
             let (spans, t) = spans_of(&text, edits, rev)?;
             match doc.format.text_model() {
                 Some(m) => {
-                    let at = |k: usize, x: Error| x.at_edit(k, edits.len());
-                    let (ra, lost) = chain(m, &text, &rem, &spans, doc.format.caps(), at)?;
-                    self.finish(&doc, &text, ra.expect("at least one edit"), lost)?
+                    let ra = placed(m, &text, &rem, &spans, doc.format.caps())?;
+                    debug_assert_eq!(ra.text, t);
+                    let lost = losses(&ra.report);
+                    self.finish(&doc, &text, ra, lost)?
                 }
                 None => self.structure(&doc, &text, &t, &rem)?,
             }
@@ -1375,24 +1378,24 @@ impl<S: Storage> Workspace<S> {
         };
         let mut next = match doc.format.text_model() {
             Some(m) => {
-                let last_first: Vec<Span> = hunks
+                let spans: Vec<Span> = hunks
                     .iter()
-                    .rev()
                     .map(|h| Span {
                         start: h.start,
                         end: h.end,
                         new: h.text.clone(),
                     })
                     .collect();
-                let caps = doc.format.caps();
-                let (ra, lost) = chain(m, theirs, rem, &last_first, caps, |_, x| x)?;
-                match ra {
-                    Some(ra) => self.finish(doc, theirs, ra, lost)?,
-                    None => Next {
+                if spans.is_empty() {
+                    Next {
                         text: theirs.to_string(),
                         rem: rem.clone(),
                         changed: self.changed(doc, true),
-                    },
+                    }
+                } else {
+                    let ra = placed(m, theirs, rem, &spans, doc.format.caps())?;
+                    let lost = losses(&ra.report);
+                    self.finish(doc, theirs, ra, lost)?
                 }
             }
             None => self.structure(doc, theirs, &merge::apply(theirs, &hunks), rem)?,
@@ -1432,77 +1435,77 @@ struct Span {
     new: String,
 }
 
+/// The edits as spans of `text`, the text before the first: in order, none
+/// meeting another (an edit of what an earlier one wrote, or right beside
+/// it, makes them one span). And the text after the last edit.
 fn spans_of(text: &str, edits: &[TextEdit], rev: u32) -> Result<(Vec<Span>, String)> {
     let mut t = text.to_string();
-    let mut spans = vec![];
+    let mut spans: Vec<Span> = vec![];
     for (k, e) in edits.iter().enumerate() {
         let s = locate(&t, &e.old, rev).map_err(|x| x.at_edit(k, edits.len()))?;
-        t.replace_range(s..s + e.old.len(), &e.new);
-        spans.push(Span {
-            start: s,
-            end: s + e.old.len(),
-            new: e.new.clone(),
-        });
+        let end = s + e.old.len();
+        let mut at = 0isize;
+        let (mut lo, mut hi) = (s, end);
+        let (mut first, mut last) = (spans.len(), 0);
+        let mut shift_before = 0isize;
+        let mut shift_in = 0isize;
+        for (i, sp) in spans.iter().enumerate() {
+            let cs = (sp.start as isize + at) as usize;
+            let ce = cs + sp.new.len();
+            let shift = sp.new.len() as isize - (sp.end - sp.start) as isize;
+            if ce < s {
+                shift_before += shift;
+            } else if cs <= end {
+                first = first.min(i);
+                last = i;
+                lo = lo.min(cs);
+                hi = hi.max(ce);
+                shift_in += shift;
+            }
+            at += shift;
+        }
+        let mut new = t[lo..s].to_string();
+        new.push_str(&e.new);
+        new.push_str(&t[end..hi]);
+        let start = (lo as isize - shift_before) as usize;
+        let span = Span {
+            start,
+            end: (hi as isize - shift_before - shift_in) as usize,
+            new,
+        };
+        if first < spans.len() {
+            spans.splice(first..=last, [span]);
+        } else {
+            let k = spans
+                .iter()
+                .position(|x| x.start >= start)
+                .unwrap_or(spans.len());
+            spans.insert(k, span);
+        }
+        t.replace_range(s..end, &e.new);
     }
+    spans.retain(|sp| text[sp.start..sp.end] != sp.new);
     Ok((spans, t))
 }
 
-fn changed_span<'a>(before: &str, after: &'a str) -> (usize, usize, &'a str) {
-    let pre = before
-        .char_indices()
-        .zip(after.chars())
-        .find(|((_, a), b)| a != b)
-        .map_or(before.len().min(after.len()), |((k, _), _)| k);
-    let suf: usize = before[pre..]
-        .chars()
-        .rev()
-        .zip(after[pre..].chars().rev())
-        .take_while(|(a, b)| a == b)
-        .map(|(a, _)| a.len_utf8())
-        .sum();
-    (pre, before.len() - suf, &after[pre..after.len() - suf])
-}
-
-fn chain(
+/// Place the remainder of `text` once, for all of `spans`; refused when an
+/// entry cannot be placed.
+fn placed(
     m: &dyn hanji_core::TextModel,
     text: &str,
     rem: &Remainder,
     spans: &[Span],
     caps: hanji_core::Capabilities,
-    at: impl Fn(usize, Error) -> Error,
-) -> Result<(Option<Reanchored>, Losses)> {
-    let mut cur: Option<Reanchored> = None;
-    let mut lost = Losses::default();
-    let mut k = 0;
-    while k < spans.len() {
-        let (t, r) = cur
-            .as_ref()
-            .map_or((text, rem), |c| (c.text.as_str(), &c.remainder));
-        let mut after = t.to_string();
-        let mut j = k;
-        let ra = loop {
-            let sp = &spans[j];
-            after.replace_range(sp.start..sp.end, &sp.new);
-            let (s, e, new) = if j == k {
-                (sp.start, sp.end, sp.new.as_str())
-            } else {
-                changed_span(t, &after)
-            };
-            match reanchor_span_in(m, r, t, s, e, new, caps) {
-                Err(Refusal::Invalid(_)) if j + 1 < spans.len() => j += 1,
-                Err(x @ Refusal::Invalid(_)) => return Err(x.into()),
-                Err(x) => return Err(at(j, x.into())),
-                Ok(ra) if !ra.report.refused.is_empty() => {
-                    return Err(at(j, Refusal::Unplaceable(ra.report).into()))
-                }
-                Ok(ra) => break ra,
-            }
-        };
-        lost.add(&ra.report);
-        cur = Some(ra);
-        k = j + 1;
+) -> Result<Reanchored> {
+    let spans: Vec<(usize, usize, &str)> = spans
+        .iter()
+        .map(|sp| (sp.start, sp.end, sp.new.as_str()))
+        .collect();
+    let ra = reanchor_spans_in(m, rem, text, &spans, caps)?;
+    if !ra.report.refused.is_empty() {
+        return Err(Refusal::Unplaceable(ra.report).into());
     }
-    Ok((cur, lost))
+    Ok(ra)
 }
 
 #[cfg(not(target_family = "wasm"))]
