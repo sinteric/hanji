@@ -90,6 +90,15 @@
   text the write stores, as its export reads back (DESIGN.md §5.3 Slots):
   PutGet held only after an export before. That box or crop written back
   as shown keeps the exact value the write gave.
+- Fix a pptx picture whose `src` names a new image file on disk showing
+  its box and crop only after export: written bare into an empty slot, it
+  read back without the box a content slot centres it in, or the crop a
+  picture slot fills with, because the text model knew only the package's
+  images. `PptxModel::with_files(&files)` (a new `PptxModelWithFiles`
+  text model) resolves with the files the host hands the write, so the
+  text it returns shows the box and crop the export gives, exact when
+  written back as shown; `PptxEngine::export_with_files` resolves through
+  it (DESIGN.md §5.3). The store and CLI do not hand files over yet.
 - The edit report names a pptx field replaced by text,
   `replaced by text: field type=datetime1 (…)` (`Changed::replaced`,
   `Report::replaced`), instead of `removed with its text: wrap (…)`.
