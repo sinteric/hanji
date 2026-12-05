@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Show a docx footnote or endnote whose text is partly inside a plain
+  run-level content control (no binding, lock, list or placeholder state)
+  as `[^n]` with its text, instead of `<keep kind="footnote"/>` (DESIGN.md
+  §5.2 Footnotes; Bug54849.docx's footnote and endnote). Editing any note
+  body now keeps its unchanged start and end in their runs, so their
+  formatting stays, and puts the changed span into the control when it
+  touches one; an edit that deletes all of a control's text is refused.
+
 - Fix two whole-text writes (`hanji write`) that an exact edit of the
   same change got right (DESIGN.md §5.1 Text boxes). A paragraph whose
   text is all replaced, and that no other new paragraph takes, is the

@@ -39,11 +39,11 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          5 |    16 |
+| docx   |    13 |      0 |          4 |    14 |
 | hwpx   |    16 |      0 |          6 |    14 |
 | pptx   |    27 |      0 |          6 |     9 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         20 |    43 |
+| all    |   102 |      0 |         19 |    41 |
 
 ## By kind, most first
 
@@ -61,8 +61,6 @@ date.
 | hwpx   | drawing         |     2 |     2 |
 | hwpx   | form-control    |     2 |     1 |
 | xlsx   | pivot-table     |     2 |     1 |
-| docx   | endnote         |     1 |     1 |
-| docx   | footnote        |     1 |     1 |
 | xlsx   | chart           |     1 |     1 |
 | xlsx   | merged-cells    |     1 |     1 |
 
@@ -70,7 +68,7 @@ date.
 
 | file                                                                 | format | keeps | kinds |
 | -------------------------------------------------------------------- | ------ | ----: | ----- |
-| `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     2 | endnote 1, footnote 1 |
+| `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     0 | |
 | `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     0 | |
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
 | `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |

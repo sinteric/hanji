@@ -33,16 +33,16 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 20,
-    "keeps": 43
+    "with_keeps": 19,
+    "keeps": 41
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 5,
-      "keeps": 16
+      "with_keeps": 4,
+      "keeps": 14
     },
     {
       "format": "hwpx",
@@ -140,18 +140,6 @@
       "files": 1
     },
     {
-      "format": "docx",
-      "kind": "endnote",
-      "keeps": 1,
-      "files": 1
-    },
-    {
-      "format": "docx",
-      "kind": "footnote",
-      "keeps": 1,
-      "files": 1
-    },
-    {
       "format": "xlsx",
       "kind": "chart",
       "keeps": 1,
@@ -168,11 +156,8 @@
     {
       "path": "prototype/remainder/corpus/Bug54849.docx",
       "format": "docx",
-      "keeps": 2,
-      "kinds": {
-        "endnote": 1,
-        "footnote": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/WordWithAttachments.docx",

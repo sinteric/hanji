@@ -419,20 +419,30 @@ is its own `<line …/>` object line, §5.3), inline `<keep/>`.
   control is the same balloon; the control wrap and the comment wrap
   both stay.
 - **Footnotes and endnotes (docx, hwpx):** a note whose body is ordinary
-  text in one paragraph (no table, drawing, content control or nested
-  object)   is `[^label]` at the reference and `[^label]: body` for the
+  text in one paragraph (no table, drawing or nested object; a docx
+  run-level rich-text or plain-text content control with no binding, lock
+  or placeholder state, as in body text, is read through)
+  is `[^label]` at the reference and `[^label]: body` for the
   definition (this grammar, already in §5.1). Canonical form writes the
   definition after the block that first uses the label. Import numbers
   footnotes `1`, `2`, … and endnotes `e1`, `e2`, … so the labels do not
   collide.
   Editing the definition rewrites the note's text and keeps the rest
   (docx: `footnotes.xml` / `endnotes.xml`; hwpx: the `hp:footNote` /
-  `hp:endNote` control, including its number and suffix). Deleting the
+  `hp:endNote` control, including its number and suffix). In docx the
+  unchanged start and end of the body stay in their runs, and the changed
+  span goes into the first run it touches, or into the content control
+  when it touches one, so the control keeps the text it held; an edit that
+  deletes all of a control's text is refused (as a control shown as a
+  field is: Word would show its placeholder, and the note part has no
+  report to say the control was removed instead). Deleting the
   `[^label]` removes the reference and that note's body, and the report
   says so; an unused `[^label]:` line is dropped in canonical form, so
   the definition need not be deleted by hand. A note that was not in the
   file cannot be created. A note stays a `<keep/>` when its body is not
-  this text (several paragraphs, a table or image, a content control).
+  this text (several paragraphs, a table or image, a content control
+  that is not plain text: a checkbox, date, list, data-bound, locked or
+  placeholder-showing control, or one wrapping the paragraph).
   A shown footnote inside an HWPX text box is `[^n]` in that box's
   text. A footnote inside a drawing the text cannot show stays inside
   that drawing's `<keep/>`. Tracked-change export refuses a change to, move
