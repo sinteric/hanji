@@ -1,8 +1,10 @@
+mod review;
+
 use std::collections::BTreeMap;
 
 use hanji_core::edit::{edit_in, rewrite_in, Reanchored};
 use hanji_core::{Capabilities, DocumentModel, Engine, ImportOptions, Kind, Part, Remainder};
-use hanji_docx::DocxEngine;
+use hanji_docx::{DocxEngine, ExportOptions, History, Reviewer};
 use hanji_package::package;
 
 const CAPS: Capabilities = Capabilities::DOCUMENT;
@@ -139,4 +141,100 @@ fn deleting_all_of_a_wordart_removes_it_and_reports_it() {
     let doc = document(&parts);
     assert_eq!(wordarts(&doc).len(), 2);
     assert!(!doc.contains("Мой текст здесь"));
+}
+
+const AUTHOR: &str = "hanji";
+
+/// Exact edits as a tracked export, with Accept All reading back as the
+/// untracked export and Reject All as the imported file; the exported and
+/// imported documents.
+fn tracked(edits: &[(&str, &str)]) -> (String, String) {
+    let pkg = corpus("WordWithAttachments.docx");
+    let source = document(&package::read(&pkg).unwrap());
+    let (text, rem) = open(&pkg);
+    let mut h = History::new(&text, &rem).unwrap();
+    for (old, new) in edits {
+        let e = hanji_core::edit(h.remainder(), h.text(), old, new, CAPS)
+            .unwrap_or_else(|e| panic!("{e}"));
+        h.push(&e).unwrap();
+    }
+    let t = h.text().to_string();
+    let opts = ExportOptions::tracked(Reviewer::new(AUTHOR, "2026-12-05T00:00:00Z"));
+    let out = DocxEngine
+        .export_with(&t, h.remainder(), &opts, Some(&h))
+        .unwrap();
+    assert!(review::count(&out, AUTHOR) > 0);
+    let untracked = DocxEngine.export(&t, h.remainder()).unwrap();
+    let accepted = review::resolve(&out, AUTHOR, true).unwrap();
+    assert_eq!(open(&accepted).0, open(&untracked).0, "accept all");
+    let rejected = review::resolve(&out, AUTHOR, false).unwrap();
+    assert_eq!(open(&rejected).0, text, "reject all");
+    (document(&package::read(&out).unwrap()), source)
+}
+
+fn run_of<'a>(doc: &'a str, pict: &str) -> &'a str {
+    let at = doc.find(pict).unwrap_or_else(|| panic!("{pict} in {doc}"));
+    let a = doc[..at].rfind("<w:r ").unwrap();
+    let b = at + doc[at..].find("</w:r>").unwrap() + 6;
+    &doc[a..b]
+}
+
+fn revision<'a>(doc: &'a str, name: &str) -> Vec<&'a str> {
+    let open = format!("<w:{name} ");
+    let close = format!("</w:{name}>");
+    doc.match_indices(&open)
+        .map(|(a, _)| &doc[a..a + doc[a..].find(&close).unwrap() + close.len()])
+        .collect()
+}
+
+#[test]
+fn a_tracked_wordart_edit_deletes_the_object_and_inserts_the_edited_one() {
+    let (doc, source) = tracked(&[("My Text Here", "My Text There")]);
+    assert!(!doc.contains("HereThere"), "{doc}");
+    let original = run_of(&source, wordarts(&source)[0]);
+    let dels = revision(&doc, "del");
+    let inss = revision(&doc, "ins");
+    assert_eq!((dels.len(), inss.len()), (1, 1), "{dels:?} {inss:?}");
+    assert!(
+        dels[0].ends_with(&format!("{original}</w:del>")),
+        "{}",
+        dels[0]
+    );
+    let ins = inss[0];
+    assert!(
+        doc.contains(&format!("{}{ins}", dels[0])),
+        "the insertion follows the deletion"
+    );
+    let edited = original.replace("string=\"My Text Here\"", "string=\"My Text There\"");
+    assert_eq!(
+        ins[ins.find("<w:r ").unwrap()..ins.len() - "</w:ins>".len()],
+        edited.replace("id=\"_x0000_i1027\"", "id=\"_x0000_i1034\""),
+    );
+    assert_eq!(doc.matches("id=\"_x0000_i1027\"").count(), 1, "{doc}");
+    assert_eq!(wordarts(&doc)[2..], wordarts(&source)[1..]);
+}
+
+#[test]
+fn an_unchanged_wordart_stays_byte_for_byte_in_a_tracked_export() {
+    let (doc, source) = tracked(&[("take in the darkness", "take into the darkness")]);
+    let before = wordarts(&source);
+    assert_eq!(wordarts(&doc), before);
+    for w in before {
+        assert_eq!(run_of(&doc, w), run_of(&source, w));
+    }
+    assert_eq!(revision(&doc, "ins").len(), 1, "{doc}");
+}
+
+#[test]
+fn a_deleted_wordart_is_a_tracked_deletion_of_its_run() {
+    let (doc, source) = tracked(&[("Мой текст здесь {align=center size=10pt}", "<p/>")]);
+    let original = run_of(&source, wordarts(&source)[1]);
+    let dels = revision(&doc, "del");
+    assert!(
+        dels.iter()
+            .any(|d| d.ends_with(&format!("{original}</w:del>"))),
+        "{dels:?}"
+    );
+    assert!(revision(&doc, "ins").is_empty(), "{doc}");
+    assert_eq!(wordarts(&doc), wordarts(&source));
 }

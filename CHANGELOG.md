@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Fix the tracked-change export of an edited docx WordArt or text box
+  (DESIGN.md §5.1 Text boxes): the merged revision put the deleted and the
+  inserted characters in the one drawing, so a WordArt's `v:textpath
+  string` read old and new text run together (`My Text HereThere`) and a
+  text box's `w:t` likewise, followed by empty `w:del` / `w:ins` runs. Now
+  the run with the imported object is a `w:del`, its XML as it was, and a
+  run with the edited object, with new shape numbers and `wp:docPr` ids,
+  follows as a `w:ins`, as Word records replacing an object; Accept All
+  gives the untracked export and Reject All the imported file. A deleted
+  text box keeps its inner `w:t` (it was rewritten to `w:delText`), and a
+  changed or deleted drawing outside a run is refused instead of written
+  untracked.
 - A list of edits (`edit --edits`) places the remainder once, from the
   revision's text to the text after its last edit (DESIGN.md §4, §10 item
   23), as it was already checked once: an object one edit cuts and another

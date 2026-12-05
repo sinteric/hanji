@@ -630,6 +630,23 @@ is its own `<line …/>` object line, §5.3), inline `<keep/>`.
   `&` and `<`, Cyrillic, a leading space) opened with no repair prompt,
   each shape showing its new text with its fill and shadow at its size;
   the file Word saved from it kept the VML and read back to the same text.
+
+  A tracked-change export (§10.2) writes a docx text box or WordArt whose
+  text changed as Word records replacing an object: the run that holds the
+  imported object, its XML as it was, in `w:del`, then a run with the
+  edited object in `w:ins`. The copy gets new shape numbers (`_x0000_s…` /
+  `_x0000_i…`) and `wp:docPr` ids, and drops the per-element ids Word
+  requires to be unique (`w14:anchorId`, `w14:paraId`, …). A `v:textpath
+  string` is an attribute and cannot hold a revision, and a text box's
+  Choice and Fallback must agree, so neither is tracked character by
+  character. Accept All gives the untracked export; Reject All gives the
+  imported file. Word for Mac shows the swap as expected, but its Accept
+  All (Reject All) leaves the kept VML WordArt still marked inserted
+  (deleted), with the right text. A deleted object is its run in `w:del`,
+  the object's own XML unchanged (its text box's `w:t` stays `w:t`); an
+  unchanged one is written byte for byte. A drawing outside a run (a
+  paragraph-level `mc:AlternateContent`) whose text changed or that was
+  deleted is refused: export without tracked changes.
 - **Lines (docx)** (§10 item 22; the owner's decision of 2026-12-05, no
   A/B round, a light fluency check follows): a drawing that is one straight
   line with no text and no picture, outside a group or canvas, is `<line/>`
