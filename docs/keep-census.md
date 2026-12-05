@@ -39,18 +39,17 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          7 |    32 |
+| docx   |    13 |      0 |          7 |    24 |
 | hwpx   |    16 |      0 |          6 |    14 |
 | pptx   |    27 |      0 |          6 |     9 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         22 |    59 |
+| all    |   102 |      0 |         22 |    51 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
 | docx   | drawing         |    11 |     5 |
-| docx   | object          |     8 |     2 |
 | hwpx   | table           |     7 |     3 |
 | pptx   | diagram         |     6 |     3 |
 | docx   | field           |     4 |     2 |
@@ -72,7 +71,7 @@ date.
 | file                                                                 | format | keeps | kinds |
 | -------------------------------------------------------------------- | ------ | ----: | ----- |
 | `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     2 | endnote 1, footnote 1 |
-| `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     9 | drawing 4, object 5 |
+| `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     4 | drawing 4 |
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
 | `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |
 | `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |
@@ -82,7 +81,7 @@ date.
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |    11 | content-control 2, drawing 1, field 2, object 3, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |     8 | content-control 2, drawing 1, field 2, table 1, tracked-move 2 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |

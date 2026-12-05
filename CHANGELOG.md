@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Show a docx embedded object's preview picture as a picture,
+  `![](media/image3.emf){width=355.5pt height=124.5pt}` (DESIGN.md §5.2
+  Pictures; the owner's decision, no new syntax): once §8 has removed the
+  `o:OLEObject`, a `w:object` left with one VML picture of the package
+  (an optional `v:shapetype`, a `v:shape` holding only `v:imagedata
+  r:id`) is edited as any Document picture. Its size is the shape style's
+  width and height, its alt text `v:shape alt`. Left as shown, it is
+  written back byte for byte. As Word does: a new size rewrites the
+  style's width and height, keeps its other declarations and `w:dxaOrig` /
+  `w:dyaOrig` (the object's original size), and keeps the aspect ratio
+  (`o:lock aspectratio`, else Word's picture frame type); a new `src`
+  points `v:imagedata r:id` at another of the file's images; deleting it
+  drops the image no picture uses any more. A tracked export deletes one
+  as it deletes a picture. A new picture is still a DrawingML one. An
+  object with anything else (the OLE object in a raw import, extra VML,
+  a linked image, no image) stays `<keep kind="object"/>`. Word for Mac
+  opened a resized object picture with new alt text at its new size, with
+  no repair prompt, and kept `w:dxaOrig` / `w:dyaOrig` when it resized an
+  object itself. Corpus keeps: 59 → 51 (docx `object` 8 → 0;
+  `WordWithAttachments.docx` 9 → 4, `testWORD_2006ml.docx` 11 → 8).
 - Show a Word equation (OMML) as LaTeX inside `$…$` / `<math>…</math>`
   (DESIGN.md §5.2 Equations (docx), §10 item 20, round 15 A): alone in its
   paragraph it is Word's display equation (`m:oMathPara`), inside a
