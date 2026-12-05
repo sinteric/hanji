@@ -46,6 +46,14 @@ Per-task landed (first try, three seeds; L landed, x missed, r wrong refusal):
   guide called them out, and a missed `\:` is valid but wrong (it makes a node with a child), so it fails
   silently.
 
-### Decision
+### Decision: A, a block
 
-Awaiting the owner.
+The owner chose A on 2026-12-05: a SmartArt graphic is a `<diagram id="…" name="…" box="…" layout=…>` block, one
+list item per node, a two-space indent for a child, `<p/>` between a node's paragraphs, then `</diagram>`.
+
+- **A needs no escaping**: node text is prose, and under B a missed `\:` is valid but wrong, so it fails silently.
+- **A's output tokens were 21% fewer**, lower for every model.
+- **Both landed the same**: 70 of 72 on the first try, every read and edit landed, and every miss was a refusal
+  not made.
+
+A new layout and a new graphic stay refused for now. The models tried both, so the scope may be revisited.
