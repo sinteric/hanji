@@ -1,0 +1,31 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" space-after=8pt line-spacing=107.92% font="맑은 고딕" size=11pt color=#000000/>
+<style name="heading 1" space-before=12pt space-after=6pt size=18pt bold/>
+<style name="heading 2" space-before=12pt space-after=6pt size=16pt bold/>
+
+# 2026년 3분기 사업 실적 보고
+
+## 1. 개요
+
+3분기 매출은 전년 동기 대비 12% 증가한 152억 원을 기록하였다.
+
+## 2. 분기별 매출
+
+| 구분 | 1분기 | 2분기 | 3분기 |
+|---|---|---|---|
+| 국내 | 98 | 104 | 118 |
+| 해외 | 27 | 30 | 34 |
+
+<chart width=432pt height=252pt type=column title="분기별 매출(억 원)" categories="1분기|2분기" series="국내: 98|104; 해외: 27|30"/>
+
+## 3. 성장률 산출
+
+연평균 성장률은 $r=\left(\frac{V_n}{V_0}\right)^{1/n}-1$ 로 계산한다.
+
+2년 뒤의 예상 매출은 다음 식으로 구한다.
+
+$A=P(1+r)^2$

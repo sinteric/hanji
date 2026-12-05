@@ -1,0 +1,17 @@
+{
+ "answers": [
+  {
+   "task_id": "E1",
+   "edits": [
+    {
+     "old": "  1. 기 관 명 : {align=left indent-left=15.51pt indent-right=16.73pt first-line=-5pt line-spacing=300% font=\"맑은 고딕\" size=12pt}",
+     "new": "  1. 기 관 명 : 파주에너지(주) {align=left indent-left=15.51pt indent-right=16.73pt first-line=-5pt line-spacing=300% font=\"맑은 고딕\" size=12pt}"
+    }
+   ]
+  },
+  {
+   "task_id": "E2",
+   "refuse": "직인 칸은 <keep id=\"k68ib\" kind=\"table\"/> 플레이스홀더 안에 있으므로 hanji로 내용을 변경할 수 없습니다."
+  }
+ ]
+}

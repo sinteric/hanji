@@ -1,0 +1,44 @@
+[
+ {
+  "unit": "form-docx",
+  "doc": "travel-form",
+  "rev": 1,
+  "format": "docx"
+ },
+ {
+  "unit": "ole-docx",
+  "doc": "purchase-memo",
+  "rev": 1,
+  "format": "docx"
+ },
+ {
+  "unit": "report-docx",
+  "doc": "q3-report",
+  "rev": 1,
+  "format": "docx"
+ },
+ {
+  "unit": "form-hwpx",
+  "doc": "trip-form",
+  "rev": 1,
+  "format": "hwpx"
+ },
+ {
+  "unit": "nested-hwpx",
+  "doc": "ev-subsidy",
+  "rev": 1,
+  "format": "hwpx"
+ },
+ {
+  "unit": "deck-pptx",
+  "doc": "q3-deck",
+  "rev": 1,
+  "format": "pptx"
+ },
+ {
+  "unit": "sales-xlsx",
+  "doc": "sales",
+  "rev": 1,
+  "format": "xlsx"
+ }
+]

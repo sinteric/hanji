@@ -1,0 +1,22 @@
+{
+ "answers": [
+  {
+   "task_id": "D1",
+   "edits": [
+    {
+     "old": "신청인 성명: <field name=\"Edit\"></field>",
+     "new": "신청인 성명: <field name=\"Edit\">박서연</field>"
+    }
+   ]
+  },
+  {
+   "task_id": "D2",
+   "edits": [
+    {
+     "old": "<field name=\"CheckBox\" type=checkbox checked/>",
+     "new": "<field name=\"CheckBox\" type=checkbox/>"
+    }
+   ]
+  }
+ ]
+}

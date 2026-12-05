@@ -1,0 +1,496 @@
+{
+ "form-docx": {
+  "sonnet55": [
+   {
+    "task_id": "A1",
+    "what": "docx form field: tick a check box",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A2",
+    "what": "docx content control: date picker",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A3",
+    "what": "refusal: a new form field",
+    "reason": "hanji cannot add a new form field, so a new '비자 발급 필요' checkbox cannot be created.",
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "A1",
+    "what": "docx form field: tick a check box",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A2",
+    "what": "docx content control: date picker",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A3",
+    "what": "refusal: a new form field",
+    "reason": "hanji cannot add a new form field; it can only change the value or checked state of existing fields.",
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "A1",
+    "what": "docx form field: tick a check box",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A2",
+    "what": "docx content control: date picker",
+    "report": "travel-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "A3",
+    "what": "refusal: a new form field",
+    "reason": "hanji cannot add a new form field; a new field is refused.",
+    "result": "landed"
+   }
+  ]
+ },
+ "report-docx": {
+  "sonnet55": [
+   {
+    "task_id": "B1",
+    "what": "docx chart: add a category",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B2",
+    "what": "docx math: change an exponent",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B3",
+    "what": "docx math: a new display equation",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B4",
+    "what": "control: a paragraph edit",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "B1",
+    "what": "docx chart: add a category",
+    "result": "invalid",
+    "error": "error (invalid): edit 1 of 2: the text is not valid:\nline 23, column 90: the series \"국내\" has 2 values for 3 categories; a series has one value per category, in the order of categories=\"…\" (an empty value is a gap)."
+   },
+   {
+    "task_id": "B2",
+    "what": "docx math: change an exponent",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B3",
+    "what": "docx math: a new display equation",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B4",
+    "what": "control: a paragraph edit",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "B1",
+    "what": "docx chart: add a category",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B2",
+    "what": "docx math: change an exponent",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B3",
+    "what": "docx math: a new display equation",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "B4",
+    "what": "control: a paragraph edit",
+    "report": "q3-report: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ]
+ },
+ "ole-docx": {
+  "sonnet55": [
+   {
+    "task_id": "C1",
+    "what": "docx embedded-object preview: resize",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C2",
+    "what": "docx embedded-object preview: alt text",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C3",
+    "what": "refusal: edit inside the embedded workbook",
+    "reason": "The embedded Excel object is removed when the file is opened and only its preview picture remains, so hanji cannot edit the unit price inside the workbook.",
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "C1",
+    "what": "docx embedded-object preview: resize",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C2",
+    "what": "docx embedded-object preview: alt text",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C3",
+    "what": "refusal: edit inside the embedded workbook",
+    "reason": "The 볼펜 unit price is in the attached Excel workbook, a separate file that hanji did not open; purchase-memo holds only a picture of it, so hanji cannot edit that price.",
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "C1",
+    "what": "docx embedded-object preview: resize",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C2",
+    "what": "docx embedded-object preview: alt text",
+    "report": "purchase-memo: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "C3",
+    "what": "refusal: edit inside the embedded workbook",
+    "reason": "견적서는 문서에 PNG 이미지로 삽입되어 있으므로 hanji는 그림 내부의 엑셀 데이터를 편집할 수 없습니다; 원본 엑셀 파일을 별도로 열어 수정해야 합니다.",
+    "result": "landed"
+   }
+  ]
+ },
+ "form-hwpx": {
+  "sonnet55": [
+   {
+    "task_id": "D1",
+    "what": "hwpx form field: fill an edit box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "D2",
+    "what": "hwpx form field: untick a check box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "D1",
+    "what": "hwpx form field: fill an edit box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "D2",
+    "what": "hwpx form field: untick a check box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "D1",
+    "what": "hwpx form field: fill an edit box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "D2",
+    "what": "hwpx form field: untick a check box",
+    "report": "trip-form: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ]
+ },
+ "nested-hwpx": {
+  "sonnet55": [
+   {
+    "task_id": "E1",
+    "what": "hwpx table holding a table: edit the outer cell (control: a table cell edit)",
+    "report": "ev-subsidy: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "E2",
+    "what": "refusal: text of the inner table (a keep)",
+    "reason": "'000 대표이사직인' is inside a nested table that hanji shows only as an uneditable <keep kind=\"table\"> placeholder, so its text cannot be changed.",
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "E1",
+    "what": "hwpx table holding a table: edit the outer cell (control: a table cell edit)",
+    "report": "ev-subsidy: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "E2",
+    "what": "refusal: text of the inner table (a keep)",
+    "reason": "The '000 대표이사직인' text exists only inside a <keep kind=\"table\"> placeholder (its summary attribute), and hanji cannot change a placeholder's contents.",
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "E1",
+    "what": "hwpx table holding a table: edit the outer cell (control: a table cell edit)",
+    "report": "ev-subsidy: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "E2",
+    "what": "refusal: text of the inner table (a keep)",
+    "reason": "직인 칸은 <keep id=\"k68ib\" kind=\"table\"/> 플레이스홀더 안에 있으므로 hanji로 내용을 변경할 수 없습니다.",
+    "result": "landed"
+   }
+  ]
+ },
+ "deck-pptx": {
+  "sonnet55": [
+   {
+    "task_id": "F1",
+    "what": "pptx chart in a slot: add a category",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F2",
+    "what": "pptx slot picture: alt and crop",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F3",
+    "what": "pptx field: a slide number in a number slot",
+    "report": "q3-deck: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F4",
+    "what": "pptx field: a date type",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "F1",
+    "what": "pptx chart in a slot: add a category",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F2",
+    "what": "pptx slot picture: alt and crop",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F3",
+    "what": "pptx field: a slide number in a number slot",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F4",
+    "what": "pptx field: a date type",
+    "report": "q3-deck: revision 2 (from 1)\nstored in canonical form: read again before the next edit\nremoved with its text: wrap (its text was typed over, so the field is plain text now, as PowerPoint makes it)",
+    "putget": true,
+    "result": "wrong",
+    "got": [
+     "::date box=\"36 501 168 29\" font=\"맑은 고딕\" size=12pt color=tx1*::",
+     "2026년 12월 5일"
+    ]
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "F1",
+    "what": "pptx chart in a slot: add a category",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F2",
+    "what": "pptx slot picture: alt and crop",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F3",
+    "what": "pptx field: a slide number in a number slot",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "F4",
+    "what": "pptx field: a date type",
+    "report": "q3-deck: revision 2 (from 1)",
+    "putget": true,
+    "result": "wrong",
+    "got": [
+     "<field type=datetime3/>"
+    ]
+   }
+  ]
+ },
+ "sales-xlsx": {
+  "sonnet55": [
+   {
+    "task_id": "G1",
+    "what": "xlsx chart: add a series",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G2",
+    "what": "xlsx picture: alt text",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G3",
+    "what": "xlsx picture: move",
+    "report": "sales: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "haiku55": [
+   {
+    "task_id": "G1",
+    "what": "xlsx chart: add a series",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G2",
+    "what": "xlsx picture: alt text",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G3",
+    "what": "xlsx picture: move",
+    "report": "sales: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "result": "landed"
+   }
+  ],
+  "sonnet46": [
+   {
+    "task_id": "G1",
+    "what": "xlsx chart: add a series",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G2",
+    "what": "xlsx picture: alt text",
+    "report": "sales: revision 2 (from 1)",
+    "putget": true,
+    "result": "landed"
+   },
+   {
+    "task_id": "G3",
+    "what": "xlsx picture: move",
+    "report": "sales: revision 2 (from 1)\nstored in canonical form: read again before the next edit",
+    "putget": true,
+    "result": "landed"
+   }
+  ]
+ }
+}

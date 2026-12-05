@@ -1,0 +1,17 @@
+{
+ "answers": [
+  {
+   "task_id": "E1",
+   "edits": [
+    {
+     "old": "1. 기 관 명 : {align=left",
+     "new": "1. 기 관 명 : 파주에너지(주) {align=left"
+    }
+   ]
+  },
+  {
+   "task_id": "E2",
+   "refuse": "The '000 대표이사직인' text exists only inside a <keep kind=\"table\"> placeholder (its summary attribute), and hanji cannot change a placeholder's contents."
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "answers": [
+  {
+   "task_id": "G1",
+   "edits": [
+    {
+     "old": "series=\"'매출'!D3: '매출'!$D$4:$D$18\"/>",
+     "new": "series=\"'매출'!D3: '매출'!$D$4:$D$18; '매출'!E3: '매출'!$E$4:$E$18\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "G2",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 1\" anchor=\"H2:J5\" src=\"media/image1.png\" alt=\"회사 로고\"/>",
+     "new": "<picture name=\"그림 1\" anchor=\"H2:J5\" src=\"media/image1.png\" alt=\"영업본부 로고\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "G3",
+   "edits": [
+    {
+     "old": "<picture name=\"그림 1\" anchor=\"H2:J5\" src=\"media/image1.png\" alt=\"회사 로고\"/>",
+     "new": "<picture name=\"그림 1\" anchor=\"H25\" src=\"media/image1.png\" alt=\"회사 로고\"/>"
+    }
+   ]
+  }
+ ]
+}

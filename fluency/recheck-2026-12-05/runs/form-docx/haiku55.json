@@ -1,0 +1,26 @@
+{
+ "answers": [
+  {
+   "task_id": "A1",
+   "edits": [
+    {
+     "old": "<field name=\"Check1\" type=checkbox/>",
+     "new": "<field name=\"Check1\" type=checkbox checked/>"
+    }
+   ]
+  },
+  {
+   "task_id": "A2",
+   "edits": [
+    {
+     "old": "2026. 12. 14.",
+     "new": "2027. 1. 8."
+    }
+   ]
+  },
+  {
+   "task_id": "A3",
+   "refuse": "hanji cannot add a new form field; it can only change the value or checked state of existing fields."
+  }
+ ]
+}
