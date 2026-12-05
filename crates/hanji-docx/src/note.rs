@@ -1,8 +1,10 @@
 //! DOCX footnotes and endnotes whose body is ordinary text in one paragraph:
 //! shown as `[^label]` at the reference and `[^label]: body` for the
 //! definition (DESIGN.md §5.1). Separator and continuation notices stay in
-//! the note parts; notes that hold a table, drawing, content control or
-//! several paragraphs stay `<keep/>`.
+//! the note parts; notes that hold a table, a drawing, several paragraphs
+//! or a content control other than a plain rich-text or plain-text one stay
+//! `<keep/>`. Editing a body keeps the unchanged start and end in their
+//! runs; an edit that would empty a content control is refused.
 
 use std::collections::{HashMap, HashSet};
 
@@ -15,8 +17,6 @@ use hanji_package::xml::{self, Element, Node};
 const FOOTNOTES: &str = "word/footnotes.xml";
 const ENDNOTES: &str = "word/endnotes.xml";
 
-/// Locals a shown note body may hold. Anything else (a table, a drawing, a
-/// content control, nested notes) stays a placeholder.
 const SHOWN: &[&str] = &[
     "footnote",
     "endnote",
@@ -72,6 +72,16 @@ const SHOWN: &[&str] = &[
     "lastRenderedPageBreak",
 ];
 
+const CONTROL_PR: &[&str] = &[
+    "id",
+    "alias",
+    "tag",
+    "placeholder",
+    "docPart",
+    "text",
+    "rPr",
+];
+
 /// Note ids whose body the text can show, mapped to that body. Key is
 /// (`"footnote"` / `"endnote"`, `w:id`).
 pub fn shown(parts: &[Part]) -> HashMap<(String, String), String> {
@@ -101,13 +111,7 @@ fn shown_body(n: &Element) -> Option<String> {
     if paras.len() != 1 {
         return None;
     }
-    let mut ok = true;
-    n.walk(&mut |e| {
-        if !SHOWN.contains(&e.local()) {
-            ok = false;
-        }
-    });
-    if !ok {
+    if !fits(n, false) {
         return None;
     }
     let body = n.text_of(&["w:t"]);
@@ -115,6 +119,33 @@ fn shown_body(n: &Element) -> Option<String> {
         return None;
     }
     Some(body)
+}
+
+fn fits(e: &Element, inline: bool) -> bool {
+    if e.local() == "sdt" {
+        return control_fits(e);
+    }
+    if inline && matches!(e.local(), "p" | "pPr") {
+        return false;
+    }
+    SHOWN.contains(&e.local()) && e.elements().all(|c| fits(c, inline))
+}
+
+fn control_fits(sdt: &Element) -> bool {
+    sdt.elements().all(|c| match c.local() {
+        "sdtPr" => c.elements().all(|p| {
+            if p.local() == "rPr" {
+                p.elements().all(|x| fits(x, true))
+            } else {
+                let mut ok = true;
+                p.walk(&mut |x| ok &= CONTROL_PR.contains(&x.local()) && x.local() != "rPr");
+                ok
+            }
+        }),
+        "sdtEndPr" => c.elements().all(|p| p.local() == "rPr" && fits(p, true)),
+        "sdtContent" => c.elements().all(|x| fits(x, true)),
+        _ => false,
+    })
 }
 
 /// Rewrite `footnotes.xml` / `endnotes.xml` from the live remainder: update
@@ -177,7 +208,7 @@ fn apply_part(
         }
         if let Some(body) = bodies.get(&id) {
             if c.text_of(&["w:t"]) != *body {
-                set_body(&mut c, body);
+                set_body(&mut c, body).map_err(|e| format!("{local} {id}: {e}"))?;
                 changed = true;
             }
         }
@@ -229,10 +260,10 @@ fn shown_bodies(blocks: &[Block], entries: &[Entry], tag: &str) -> HashMap<Strin
     out
 }
 
-fn set_body(note: &mut Element, body: &str) {
-    let mut used = false;
-    set_t(note, body, &mut used);
-    if !used {
+fn set_body(note: &mut Element, body: &str) -> Result<(), String> {
+    let mut slots = vec![];
+    collect(note, &mut vec![], &mut 0, &mut slots);
+    if slots.is_empty() {
         let mut t = Element::new("w:t");
         if needs_preserve(body) {
             t.set("xml:space", "preserve");
@@ -241,24 +272,129 @@ fn set_body(note: &mut Element, body: &str) {
         let mut r = Element::new("w:r");
         r.children.push(Node::El(t));
         note.children.push(Node::El(r));
+        return Ok(());
+    }
+    let new = spread(&slots, body);
+    let controls: std::collections::BTreeSet<usize> =
+        slots.iter().flat_map(|s| s.controls.clone()).collect();
+    for c in controls {
+        let inside = |i: &usize| slots[*i].controls.contains(&c);
+        let had: String = (0..slots.len())
+            .filter(inside)
+            .map(|i| slots[i].text.as_str())
+            .collect();
+        if !had.is_empty() && (0..slots.len()).filter(inside).all(|i| new[i].is_empty()) {
+            return Err(format!(
+                "the edit deletes all of the text of a content control in the note \
+                 (\"{had}\"); emptying it would show Word's placeholder: keep some of its \
+                 text, or delete the note"
+            ));
+        }
+    }
+    let mut at = 0;
+    put_t(note, &new, &mut at);
+    Ok(())
+}
+
+struct Slot {
+    text: String,
+    controls: Vec<usize>,
+}
+
+fn collect(e: &Element, open: &mut Vec<usize>, seen: &mut usize, out: &mut Vec<Slot>) {
+    if e.is("w:t") {
+        out.push(Slot {
+            text: e.text_of(&["w:t"]),
+            controls: open.clone(),
+        });
+        return;
+    }
+    let sdt = e.local() == "sdt";
+    if sdt {
+        open.push(*seen);
+        *seen += 1;
+    }
+    for c in e.elements() {
+        collect(c, open, seen, out);
+    }
+    if sdt {
+        open.pop();
     }
 }
 
-fn set_t(e: &mut Element, body: &str, used: &mut bool) {
-    if e.local() == "t" {
-        if !*used {
-            e.children = vec![Node::Text(xml::escape_text(body))];
-            if needs_preserve(body) && e.attr("xml:space").is_none() {
-                e.set("xml:space", "preserve");
+fn spread(slots: &[Slot], body: &str) -> Vec<String> {
+    let old: String = slots.iter().map(|s| s.text.as_str()).collect();
+    let pre = common(old.chars(), body.chars());
+    let a = old.chars().take(pre).map(char::len_utf8).sum::<usize>();
+    let room = old[a..].chars().count().min(body[a..].chars().count());
+    let post = common(old[a..].chars().rev(), body[a..].chars().rev()).min(room);
+    let tail = |s: &str| {
+        s.chars()
+            .rev()
+            .take(post)
+            .map(char::len_utf8)
+            .sum::<usize>()
+    };
+    let b = old.len() - tail(&old);
+    let insert = &body[a..body.len() - tail(body)];
+    let mut ranges = vec![];
+    let mut start = 0;
+    for s in slots {
+        ranges.push((start, start + s.text.len()));
+        start += s.text.len();
+    }
+    let touched: Vec<usize> = (0..slots.len())
+        .filter(|&i| {
+            let (s, e) = ranges[i];
+            if a < b {
+                s < b && e > a
+            } else {
+                s <= a && a <= e
             }
-            *used = true;
+        })
+        .collect();
+    let target = touched
+        .iter()
+        .copied()
+        .find(|&i| !slots[i].controls.is_empty())
+        .or(touched.first().copied())
+        .unwrap_or(0);
+    ranges
+        .iter()
+        .enumerate()
+        .map(|(i, &(s, e))| {
+            let t = &old[s..e];
+            let head = &t[..a.clamp(s, e) - s];
+            let rest = &t[b.clamp(s, e) - s..];
+            if i == target {
+                format!("{head}{insert}{rest}")
+            } else {
+                format!("{head}{rest}")
+            }
+        })
+        .collect()
+}
+
+fn common(x: impl Iterator<Item = char>, y: impl Iterator<Item = char>) -> usize {
+    x.zip(y).take_while(|(p, q)| p == q).count()
+}
+
+fn put_t(e: &mut Element, new: &[String], at: &mut usize) {
+    if e.is("w:t") {
+        let body = &new[*at];
+        e.children = if body.is_empty() {
+            vec![]
         } else {
-            e.children.clear();
+            vec![Node::Text(xml::escape_text(body))]
+        };
+        if needs_preserve(body) && e.attr("xml:space").is_none() {
+            e.set("xml:space", "preserve");
         }
+        *at += 1;
         return;
     }
     for c in e.elements_mut() {
-        set_t(c, body, used);
+        put_t(c, new, at);
     }
 }
 
