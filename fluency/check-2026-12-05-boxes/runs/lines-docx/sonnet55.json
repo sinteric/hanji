@@ -1,0 +1,44 @@
+{
+ "answers": [
+  {
+   "task_id": "L1",
+   "edits": [
+    {
+     "old": "| <line/><line/>외부 교육 진행",
+     "new": "| <line/>외부 교육 진행"
+    }
+   ]
+  },
+  {
+   "task_id": "L2",
+   "edits": [
+    {
+     "old": "| **서명** | <line/>(인) |",
+     "new": "| **서명** | (인)<line/> |"
+    }
+   ]
+  },
+  {
+   "task_id": "L3",
+   "refuse": "hanji cannot add a new drawn line; it can only move or delete existing <line/> objects."
+  },
+  {
+   "task_id": "L4",
+   "edits": [
+    {
+     "old": "1. 노트북 2대",
+     "new": "1. 노트북 3대"
+    }
+   ]
+  },
+  {
+   "task_id": "L5",
+   "edits": [
+    {
+     "old": "**비품 대여 신청서**<line/> {align=center}",
+     "new": "**비품 대여 신청서** {align=center}"
+    }
+   ]
+  }
+ ]
+}

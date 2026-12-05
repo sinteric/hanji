@@ -2218,6 +2218,14 @@ on the constructs of rounds 10–15 scored by the engine (Sonnet 5.5 21/21,
 Haiku 5.5 19/21, Sonnet 4.6 20/21):
 [fluency/recheck-2026-12-05/RESULTS.md](fluency/recheck-2026-12-05/RESULTS.md).
 
+**Light check 2026-12-05: text boxes and lines** — the shipped guide and
+real reads, 16 tasks on docx `<textbox>…</textbox>` and `<line/>` (§5.1)
+scored by the engine (Sonnet 5.5 15/16, Haiku 5.5 14/16, Sonnet 4.6 13/16).
+Three of the six misses are one task, moving a box: two models cut and
+pasted it in two edits, which the engine refused although the guide allows
+it, and the third refused the move, which the guide does not mention:
+[fluency/check-2026-12-05-boxes/RESULTS.md](fluency/check-2026-12-05-boxes/RESULTS.md).
+
 ## 7. Engines (surveyed 2026-09-28)
 
 Engines work only at import, export and preview. Every engine is behind this
