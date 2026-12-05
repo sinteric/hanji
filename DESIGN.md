@@ -1035,7 +1035,11 @@ layout: Two Content
     and shrunk to fit; a table or chart takes the slot's box (a table its
     rows' height). The text the write returns and stores shows the box (and
     the crop a picture slot gives), as the export reads back; that box or
-    crop written back as shown keeps the exact value the write gave. An object the free form
+    crop written back as shown keeps the exact value the write gave. For a
+    picture from a host's file this holds when the host hands the file to
+    the text model too (`PptxModel::with_files`, which
+    `export_with_files` uses), so its image size is known before the
+    export. An object the free form
     keeps as a `<keep/>` (a video, a linked image, artistic effects, a chart
     the text cannot hold, SmartArt) stays its slot's `<keep/>`.
   - *Why every slot shows its box (A over B):* round 5 tied A (every slot's
@@ -1393,7 +1397,10 @@ layout: Two Content
     A host's file must be a PNG, JPEG, GIF or BMP image; it
     becomes a new image part (`media/image5.png`), which the text read back
     shows as the picture's `src`. A new picture in a slot is its slot's
-    line (§5.3, Slots);
+    line (§5.3, Slots); when the host hands the file to the text model as
+    well (`PptxModel::with_files`), the text the write returns shows the
+    box and crop it takes in an empty slot, as for an image of the package
+    (a file that is not an image shows neither, and the export refuses it);
   - a line, `<line from="…" to="…"/>`.
 
   Nothing else is created: a new `<keep/>` of another kind, a new group or an

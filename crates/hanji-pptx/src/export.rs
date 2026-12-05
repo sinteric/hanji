@@ -81,7 +81,7 @@ fn group(blocks: &[Block]) -> Result<Vec<SlideG<'_>>, String> {
 /// them (§5.3: a picture from a file).
 pub type Files = BTreeMap<String, Vec<u8>>;
 
-static NO_FILES: Files = BTreeMap::new();
+pub(crate) static NO_FILES: Files = BTreeMap::new();
 
 pub(crate) fn image_info(
     parts: &[Part],
