@@ -45,6 +45,7 @@ struct Objects<'b, 'e> {
     symbols: &'b [&'e Entry],
     pictures: &'b [&'e Entry],
     charts: &'b [&'e Entry],
+    lines: &'b [&'e Entry],
     path: &'b [usize],
 }
 
@@ -627,6 +628,7 @@ impl<'a> Exporter<'a> {
             .collect();
         let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
         let charts: Vec<&Entry> = wraps.iter().copied().filter(|e| is_chart(e)).collect();
+        let lines: Vec<&Entry> = wraps.iter().copied().filter(|e| is_line(e)).collect();
         let maths: BTreeMap<usize, Option<&Entry>> = p
             .units
             .iter()
@@ -670,6 +672,7 @@ impl<'a> Exporter<'a> {
                 || is_symbol(w)
                 || is_picture(w)
                 || is_chart(w)
+                || is_line(w)
                 || crate::math::is_math(w)
             {
                 continue;
@@ -812,6 +815,7 @@ impl<'a> Exporter<'a> {
                 || is_symbol(w)
                 || is_picture(w)
                 || is_chart(w)
+                || is_line(w)
                 || is_form_field(w)
                 || crate::math::is_math(w)
             {
@@ -994,6 +998,7 @@ impl<'a> Exporter<'a> {
                             symbols: &symbols,
                             pictures: &pictures,
                             charts: &charts,
+                            lines: &lines,
                             path,
                         },
                     )?;
@@ -1068,6 +1073,7 @@ impl<'a> Exporter<'a> {
             symbols,
             pictures,
             charts,
+            lines,
             path,
         } = *objs;
         let (a, b, own) = seg;
@@ -1202,6 +1208,13 @@ impl<'a> Exporter<'a> {
                             .new_drawing(pic, crate::picture::room(self.entries, &path.to_vec()))?,
                     };
                     r.children.push(node(fragment(&x)));
+                }
+                Atom::Line => {
+                    flush(&mut buf, &mut r, &mut tcount);
+                    let w = lines.iter().find(|w| w.start == Some(c)).ok_or(
+                        "a line cannot be added in a document; hanji can keep, move or delete the file's own lines",
+                    )?;
+                    r.children.push(node(fragment(&w.xml[0])));
                 }
                 Atom::Chart(ch) => {
                     flush(&mut buf, &mut r, &mut tcount);

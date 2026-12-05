@@ -37,7 +37,7 @@ use hanji_format::{Atom, Cell, CellPara, Inline, Marks, Props, Unit};
 use crate::export::{with_marks, Exporter};
 use crate::numbering::Numbering;
 use crate::ooxml::{
-    insert_ordered, is_block_sdt, is_comment, is_note, is_revision, is_shown_field,
+    insert_ordered, is_block_sdt, is_comment, is_line, is_note, is_revision, is_shown_field,
     is_spanning_field, remove_child, PPR_ORDER,
 };
 use crate::xml::{self, fragment, Element, Node, Scope};
@@ -1788,6 +1788,15 @@ impl<'a> Merge<'a> {
                             .into());
                     }
                     (x.path, x.start, x.end) = (p, Some(a), Some(b + 1));
+                }
+                Kind::Wrap if is_line(e) => {
+                    let Some((p, a)) = self.old_pos(&e.path, e.start.unwrap()) else {
+                        continue;
+                    };
+                    if self.units[&p].get(a).is_none_or(|u| u.st != St::Del) {
+                        continue;
+                    }
+                    (x.path, x.start, x.end) = (p, Some(a), Some(a + 1));
                 }
                 _ => continue,
             }

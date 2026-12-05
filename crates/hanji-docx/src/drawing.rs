@@ -232,6 +232,98 @@ fn one_para_boxes(inl: &mut Inline, path: &[usize], rem: &mut Remainder) {
     }
 }
 
+/// Whether a run's drawing is a single straight line with no text and no
+/// picture, outside any group or canvas: a VML `w:pict` holding one
+/// `v:line`, or a DrawingML `wps:wsp` / `wps:cxnSp` whose preset is `line`
+/// or `straightConnector1` (in an `mc:AlternateContent`, its Choice). It is
+/// shown as `<line/>`; all of its XML stays in the remainder.
+pub fn is_line(el: &Element) -> bool {
+    if !matches!(el.local(), "drawing" | "pict" | "AlternateContent") {
+        return false;
+    }
+    let primary = primary(el);
+    if compound(primary) {
+        return false;
+    }
+    if primary.is("w:pict") {
+        return vml_line(primary);
+    }
+    primary.is("w:drawing") && dml_line(primary)
+}
+
+fn vml_line(pict: &Element) -> bool {
+    let mut line = None;
+    for n in &pict.children {
+        match n {
+            Node::El(e) if e.is("v:line") && line.is_none() => line = Some(e),
+            n if is_blank(n) => {}
+            _ => return false,
+        }
+    }
+    line.is_some_and(|l| !holds_content(l))
+}
+
+fn dml_line(drawing: &Element) -> bool {
+    let mut data = None;
+    drawing.walk(&mut |e| {
+        if data.is_none() && e.local() == "graphicData" {
+            data = Some(e);
+        }
+    });
+    let Some(data) = data else {
+        return false;
+    };
+    let mut shapes = data.elements();
+    let (Some(shape), None) = (shapes.next(), shapes.next()) else {
+        return false;
+    };
+    if !(shape.is("wps:wsp") || shape.is("wps:cxnSp")) || holds_content(shape) {
+        return false;
+    }
+    let mut presets = vec![];
+    shape.walk(&mut |e| {
+        if e.local() == "prstGeom" {
+            presets.push(e.get("prst").unwrap_or_default());
+        }
+    });
+    matches!(&presets[..], [p] if p == "line" || p == "straightConnector1")
+}
+
+fn holds_content(shape: &Element) -> bool {
+    let mut found = false;
+    let mut outer = true;
+    shape.walk(&mut |e| {
+        if outer {
+            outer = false;
+            return;
+        }
+        if matches!(
+            e.local(),
+            "textbox"
+                | "textpath"
+                | "imagedata"
+                | "txbx"
+                | "linkedTxbx"
+                | "txbxContent"
+                | "blipFill"
+                | "blip"
+                | "OLEObject"
+                | "shape"
+                | "line"
+        ) {
+            found = true;
+        }
+        if e.local() == "fill"
+            && ["r:id", "o:relid", "src"]
+                .iter()
+                .any(|k| e.attr(k).is_some())
+        {
+            found = true;
+        }
+    });
+    found
+}
+
 fn wordart_text(pict: &Element) -> Option<String> {
     if !pict.is("w:pict") {
         return None;
@@ -877,5 +969,106 @@ mod tests {
         assert_eq!(a, b);
         let c = fingerprint_el(&fragment(&canvas(&p("x")).replace("126pt", "99pt")));
         assert_ne!(a, c);
+    }
+
+    const VML_LINE: &str = r#"<w:pict><v:line id="_x0000_s1037" style="position:absolute;z-index:251659264" from="252pt,146.8pt" to="525.6pt,146.8pt" o:allowincell="f"/></w:pict>"#;
+
+    fn wps(shape: &str) -> String {
+        format!(
+            r#"<w:drawing><wp:anchor><wp:docPr id="3" name="Straight Connector 3"/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">{shape}</a:graphicData></a:graphic></wp:anchor></w:drawing>"#
+        )
+    }
+
+    fn wsp(prst: &str, extra: &str) -> String {
+        wps(&format!(
+            r#"<wps:wsp><wps:cNvCnPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="0"/></a:xfrm><a:prstGeom prst="{prst}"><a:avLst/></a:prstGeom><a:ln w="9525"/></wps:spPr>{extra}<wps:bodyPr/></wps:wsp>"#
+        ))
+    }
+
+    #[test]
+    fn a_vml_line_is_a_line() {
+        assert!(is_line(&fragment(VML_LINE)));
+        let styled = VML_LINE.replace(
+            "o:allowincell=\"f\"/>",
+            "o:allowincell=\"f\"><v:stroke dashstyle=\"dash\"/><o:lock v:ext=\"edit\"/><w10:wrap anchorx=\"page\"/></v:line>",
+        );
+        assert!(is_line(&fragment(&styled)));
+        assert!(shown(&fragment(VML_LINE)).is_none());
+    }
+
+    #[test]
+    fn a_vml_line_with_text_or_a_picture_or_beside_another_shape_is_not_a_line() {
+        let close = "o:allowincell=\"f\"/>";
+        for inner in [
+            "<v:textbox><w:txbxContent><w:p/></w:txbxContent></v:textbox>",
+            "<v:textpath string=\"x\"/>",
+            "<v:imagedata r:id=\"rId5\"/>",
+            "<v:fill r:id=\"rId5\" type=\"frame\"/>",
+        ] {
+            let xml = VML_LINE.replace(close, &format!("o:allowincell=\"f\">{inner}</v:line>"));
+            assert!(!is_line(&fragment(&xml)), "{inner}");
+        }
+        let two = VML_LINE.replace("</w:pict>", "<v:rect id=\"r\"/></w:pict>");
+        assert!(!is_line(&fragment(&two)));
+        let grouped = VML_LINE
+            .replace("<w:pict>", "<w:pict><v:group id=\"g\">")
+            .replace("</w:pict>", "</v:group></w:pict>");
+        assert!(!is_line(&fragment(&grouped)));
+        let rect = "<w:pict><v:rect id=\"r\" style=\"width:10pt\"/></w:pict>";
+        assert!(!is_line(&fragment(rect)));
+    }
+
+    #[test]
+    fn a_line_in_a_canvas_stays_part_of_the_canvas() {
+        let line = r#"<v:line id="l" from="0,0" to="10pt,0"/><w10:wrap type="none"/>"#;
+        let xml =
+            canvas(&format!("{}{}", p("a"), p("b"))).replace(r#"<w10:wrap type="none"/>"#, line);
+        let e = fragment(&xml);
+        assert!(!is_line(&e));
+        assert_eq!(shown_paras(&e), ps(&["a", "b"]));
+        let e = fragment(&canvas(&p("one")).replace(r#"<w10:wrap type="none"/>"#, line));
+        assert!(!is_line(&e));
+        assert_eq!(shown(&e).as_deref(), Some("one"));
+    }
+
+    #[test]
+    fn a_drawingml_line_or_straight_connector_is_a_line() {
+        assert!(is_line(&fragment(&wsp("line", ""))));
+        assert!(is_line(&fragment(&wsp("straightConnector1", ""))));
+        let cxn = wps(
+            r#"<wps:cxnSp><wps:spPr><a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom></wps:spPr></wps:cxnSp>"#,
+        );
+        assert!(is_line(&fragment(&cxn)));
+        let alt = format!(
+            r#"<mc:AlternateContent><mc:Choice Requires="wps">{}</mc:Choice><mc:Fallback>{VML_LINE}</mc:Fallback></mc:AlternateContent>"#,
+            wsp("line", "")
+        );
+        assert!(is_line(&fragment(&alt)));
+    }
+
+    #[test]
+    fn other_drawingml_shapes_are_not_lines() {
+        for prst in ["rect", "ellipse", "bentConnector3", "curvedConnector3"] {
+            assert!(!is_line(&fragment(&wsp(prst, ""))), "{prst}");
+        }
+        let boxed = wsp(
+            "line",
+            "<wps:txbx><w:txbxContent><w:p/></w:txbxContent></wps:txbx>",
+        );
+        assert!(!is_line(&fragment(&boxed)));
+        let linked = wsp("line", "<wps:linkedTxbx id=\"1\" seq=\"1\"/>");
+        assert!(!is_line(&fragment(&linked)));
+        let filled = wsp("line", "").replace(
+            "<a:ln w=",
+            "<a:blipFill><a:blip r:embed=\"rId4\"/></a:blipFill><a:ln w=",
+        );
+        assert!(!is_line(&fragment(&filled)));
+        let group = wps(&format!(
+            "<wpg:wgp><wpg:grpSpPr/>{}</wpg:wgp>",
+            r#"<wps:wsp><wps:spPr><a:prstGeom prst="line"/></wps:spPr></wps:wsp>"#
+        ));
+        assert!(!is_line(&fragment(&group)));
+        let pic = r#"<w:drawing><wp:inline><a:graphic><a:graphicData><pic:pic><pic:spPr><a:prstGeom prst="line"/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>"#;
+        assert!(!is_line(&fragment(pic)));
     }
 }

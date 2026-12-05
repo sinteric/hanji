@@ -33,16 +33,16 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 21,
-    "keeps": 47
+    "with_keeps": 20,
+    "keeps": 43
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 6,
-      "keeps": 20
+      "with_keeps": 5,
+      "keeps": 16
     },
     {
       "format": "hwpx",
@@ -68,12 +68,6 @@
   ],
   "kinds": [
     {
-      "format": "docx",
-      "kind": "drawing",
-      "keeps": 7,
-      "files": 4
-    },
-    {
       "format": "hwpx",
       "kind": "table",
       "keeps": 7,
@@ -90,6 +84,12 @@
       "kind": "field",
       "keeps": 4,
       "files": 2
+    },
+    {
+      "format": "docx",
+      "kind": "drawing",
+      "keeps": 3,
+      "files": 3
     },
     {
       "format": "docx",
@@ -205,10 +205,8 @@
     {
       "path": "prototype/remainder/corpus/form_footnotes.docx",
       "format": "docx",
-      "keeps": 4,
-      "kinds": {
-        "drawing": 4
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/korean-report.docx",

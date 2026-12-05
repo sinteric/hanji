@@ -1375,6 +1375,30 @@ impl<'a> Importer<'a> {
         Ok(())
     }
 
+    fn line(&mut self, el: &Element, path: &[usize], run: u64, marks: Marks) {
+        let f = self.fp(&[Some(el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run),
+                tag: hanji_core::place::LINE.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Line, marks);
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
+    }
+
     /// An inline `w:ins` / `w:del` whose text the model shows: a length-1
     /// wrap over [`Atom::Ins`] / [`Atom::Del`], holding the original element
     /// (DESIGN.md §5.1).
@@ -1698,6 +1722,7 @@ impl<'a> Importer<'a> {
                 _ if crate::drawing::shown_paras(c).is_some() => {
                     self.textbox(c, path, Some(run_id), marks)?;
                 }
+                _ if crate::drawing::is_line(c) => self.line(c, path, run_id, marks),
                 _ if crate::symbol::shown(c).is_some() => {
                     self.sym(c, path, Some(run_id), marks)?;
                 }
