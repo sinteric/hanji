@@ -1,0 +1,19 @@
+---
+type: document
+format: docx
+schema: 1
+---
+<style name="Normal" line-spacing=100% font="Times New Roman" size=10pt color=#000000/>
+
+**비품 대여 신청서**<line/> {align=center}
+
+아래 칸을 채운 뒤 총무팀에 제출해 주십시오.
+
+| **신청 부서** | 영업본부 2팀 |
+|---|---|
+| **대여 물품** | <line/><line/><line/>1. 노트북 2대 |
+| **사용 목적** | <line/><line/>외부 교육 진행 |
+| **대여 기간** | 2026년 12월 14일 ~ 12월 18일 |
+| **서명** | <line/>(인) |
+
+※ 대여한 비품은 기간 종료 후 3일 이내에 반납합니다.

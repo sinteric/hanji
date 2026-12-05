@@ -308,53 +308,72 @@ pub fn reanchor_span_in(
     new: &str,
     caps: Capabilities,
 ) -> Result<Reanchored, Refusal> {
-    if start > end
-        || end > text.len()
-        || !text.is_char_boundary(start)
-        || !text.is_char_boundary(end)
-    {
-        return Err(Refusal::Edit(format!(
-            "bytes {start}..{end} are not a span of characters of the text ({} bytes).",
-            text.len()
-        )));
+    reanchor_spans_in(m, rem, text, &[(start, end, new)], caps)
+}
+
+/// Re-anchor several exact edits of `text` made at once: each
+/// `(start, end, new)` replaces `text[start..end]`, in order of `start`,
+/// none overlapping another. The remainder is placed once, against the text
+/// all of them leave, so an object cut by one and pasted by another moves
+/// (a list of exact edits, §5.1). Refusals are in the report.
+pub fn reanchor_spans_in(
+    m: &dyn TextModel,
+    rem: &Remainder,
+    text: &str,
+    spans: &[(usize, usize, &str)],
+    caps: Capabilities,
+) -> Result<Reanchored, Refusal> {
+    let mut from = 0;
+    for &(start, end, _) in spans {
+        if start < from
+            || start > end
+            || end > text.len()
+            || !text.is_char_boundary(start)
+            || !text.is_char_boundary(end)
+        {
+            return Err(Refusal::Edit(format!(
+                "bytes {start}..{end} are not a span of characters of the text ({} bytes) after the spans before it.",
+                text.len()
+            )));
+        }
+        from = end;
     }
-    let (s, e, repl) = trim_span(text, start, end, new);
-    let new_text = format!("{}{}{}", &text[..s], repl, &text[e..]);
+    let mut cuts: Vec<Cut> = spans
+        .iter()
+        .map(|&(start, end, new)| {
+            let (s, e, repl) = trim_span(text, start, end, new);
+            Cut {
+                s,
+                e,
+                new: repl.to_string(),
+            }
+        })
+        .collect();
+    let new_text = splice(text, &cuts);
     let Resolved {
         blocks: old,
         maps: om,
         ..
     } = m.resolve(text, rem, caps).map_err(Refusal::Invalid)?;
     let new = m.resolve(&new_text, rem, caps).map_err(Refusal::Invalid)?;
-    let (mut s, mut e) = (s, e);
-    let plain = |a: &str, b: &str| plain_text(a) && plain_text(b);
-    let mut alignment = exact_alignment(
-        &om,
-        &old,
-        &new.maps,
-        &new.blocks,
-        s,
-        e,
-        repl.len(),
-        plain(&text[s..e], repl),
-    );
+    let align = |cuts: &[Cut]| exact_alignment(&om, &old, &new.maps, &new.blocks, text, cuts);
+    let mut alignment = align(&cuts);
     // A span that cuts a head's line and leaves it unpaired is read by
     // whole lines: the same text change, with the lines it repeats left out
     // (deleting a slide whose neighbour begins alike cuts both slide lines).
-    let cut = cut_heads(&old, &om, &alignment, s, e);
-    if !cut.is_empty() {
-        let (s2, e2, r2) = whole_lines(text, s, e, repl);
-        debug_assert_eq!(format!("{}{r2}{}", &text[..s2], &text[e2..]), new_text);
-        let al2 = exact_alignment(
-            &om,
-            &old,
-            &new.maps,
-            &new.blocks,
-            s2,
-            e2,
-            r2.len(),
-            plain(&text[s2..e2], &r2),
-        );
+    let mut k = 0;
+    while k < cuts.len() {
+        let c = &cuts[k];
+        let cut = cut_heads(&old, &om, &alignment, c.s, c.e);
+        if cut.is_empty() {
+            k += 1;
+            continue;
+        }
+        let (s2, e2, r2) = whole_lines(text, c.s, c.e, &c.new);
+        let (cuts2, w) = widened(&new_text, &cuts, k, s2, e2, r2);
+        let (s2, e2) = (cuts2[w].s, cuts2[w].e);
+        debug_assert_eq!(splice(text, &cuts2), new_text);
+        let al2 = align(&cuts2);
         let gone_whole = |i: usize| {
             let level = old[i].head().map_or(0, |h| h.level);
             let end = (i + 1..old.len())
@@ -365,21 +384,22 @@ pub fn reanchor_span_in(
         if cut.iter().all(|&i| al2.bmap[i].is_some() || gone_whole(i))
             && cut_heads(&old, &om, &al2, s2, e2).is_empty()
         {
-            (s, e, alignment) = (s2, e2, al2);
+            (cuts, alignment, k) = (cuts2, al2, w + 1);
+        } else {
+            k += 1;
         }
     }
     let (mut remainder, mut report, mut outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
     m.restyle(&new, &mut remainder);
     m.settle(rem, &old, &new.blocks, &mut remainder, &mut report);
     let new = resolve_placed(m, &new_text, &remainder, caps, new);
-    refuse_cut_heads(
-        rem,
-        text,
-        &om,
-        &cut_heads(&old, &om, &alignment, s, e),
-        &mut report,
-        &mut outcomes,
-    );
+    let mut cut: Vec<usize> = cuts
+        .iter()
+        .flat_map(|c| cut_heads(&old, &om, &alignment, c.s, c.e))
+        .collect();
+    cut.sort_unstable();
+    cut.dedup();
+    refuse_cut_heads(rem, text, &om, &cut, &mut report, &mut outcomes);
     Ok(Reanchored {
         text: new_text,
         old,
@@ -389,6 +409,74 @@ pub fn reanchor_span_in(
         outcomes,
         alignment,
     })
+}
+
+/// One exact edit of a list, trimmed: `text[s..e]` becomes `new`.
+#[derive(Clone, Debug)]
+struct Cut {
+    s: usize,
+    e: usize,
+    new: String,
+}
+
+fn splice(text: &str, cuts: &[Cut]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    for c in cuts {
+        out.push_str(&text[at..c.s]);
+        out.push_str(&c.new);
+        at = c.e;
+    }
+    out.push_str(&text[at..]);
+    out
+}
+
+/// Where `o`, an offset of the text before `cuts`, is after them: `None`
+/// inside a cut.
+fn shifted(cuts: &[Cut], o: usize) -> Option<usize> {
+    let k = cuts.iter().take_while(|c| o >= c.e).count();
+    match cuts.get(k) {
+        Some(c) if c.s <= o && o < c.e => None,
+        _ => Some(after_cuts(o, &cuts[..k])),
+    }
+}
+
+/// Where `o` is after `cuts`, which all end at or before it.
+fn after_cuts(o: usize, cuts: &[Cut]) -> usize {
+    cuts.iter().fold(o, |x, c| x + c.new.len() - (c.e - c.s))
+}
+
+/// `cuts` with cut `k` read as `text[s..e] → new` instead (the same
+/// change, by whole lines), and the index of that cut. Where it meets the
+/// cuts beside it, they are made one cut; `new_text` is the text the cuts
+/// leave.
+fn widened(
+    new_text: &str,
+    cuts: &[Cut],
+    k: usize,
+    s: usize,
+    e: usize,
+    new: String,
+) -> (Vec<Cut>, usize) {
+    let mut out = cuts.to_vec();
+    let fits = (k == 0 || cuts[k - 1].e < s) && cuts.get(k + 1).is_none_or(|n| e < n.s);
+    if fits {
+        out[k] = Cut { s, e, new };
+        return (out, k);
+    }
+    let (mut lo, mut hi) = (s.min(cuts[k].s), e.max(cuts[k].e));
+    let (mut a, mut b) = (k, k);
+    while a > 0 && cuts[a - 1].e >= lo {
+        a -= 1;
+        lo = lo.min(cuts[a].s);
+    }
+    while b + 1 < cuts.len() && cuts[b + 1].s <= hi {
+        b += 1;
+        hi = hi.max(cuts[b].e);
+    }
+    let new = new_text[after_cuts(lo, &cuts[..a])..after_cuts(hi, &cuts[..=b])].to_string();
+    out.splice(a..=b, [Cut { s: lo, e: hi, new }]);
+    (out, a)
 }
 
 /// Heads (a slide's `layout:` line, a slot's or shape's) the span `s..e`
@@ -628,29 +716,19 @@ fn plain_text(t: &str) -> bool {
     !t.contains(['[', ']', '{', '}', '<', '\\', '*', '~', '$', '|', '\n'])
 }
 
-/// `plain`: the span and its replacement are text only; otherwise the
-/// units the span keeps at its two ends stay (a `[text]{…}` whose bracket
+/// A cut is `plain` when it and its replacement are text only; otherwise
+/// the units it keeps at its two ends stay (a `[text]{…}` whose bracket
 /// moved rewrites the syntax around them, not them).
-#[allow(clippy::too_many_arguments)]
 fn exact_alignment(
     old_maps: &[BlockSrc],
     ob: &[Block],
     new_maps: &[BlockSrc],
     nb: &[Block],
-    s: usize,
-    e: usize,
-    new_len: usize,
-    plain: bool,
+    text: &str,
+    cuts: &[Cut],
 ) -> Alignment {
-    let shift = |o: usize| -> Option<usize> {
-        if o < s {
-            Some(o)
-        } else if o >= e {
-            Some(o + new_len - (e - s))
-        } else {
-            None
-        }
-    };
+    let shift = |o: usize| shifted(cuts, o);
+    let plain = |c: &Cut| plain_text(&text[c.s..c.e]) && plain_text(&c.new);
     let new_start: HashMap<usize, usize> = new_maps
         .iter()
         .enumerate()
@@ -659,7 +737,7 @@ fn exact_alignment(
     let mut bmap = vec![None; ob.len()];
     let mut touched_old = vec![];
     for (i, m) in old_maps.iter().enumerate() {
-        let untouched = m.end <= s || m.start >= e;
+        let untouched = cuts.iter().all(|c| m.end <= c.s || m.start >= c.e);
         match untouched
             .then(|| shift(m.start).and_then(|x| new_start.get(&x).copied()))
             .flatten()
@@ -712,35 +790,41 @@ fn exact_alignment(
             }
         }
     }
-    // Inside a span that rewrites syntax, the units it keeps at its ends.
-    let old_in: Vec<usize> = (0..oo.len()).filter(|&k| (s..e).contains(&oo[k])).collect();
-    let new_in: Vec<usize> = (0..no.len())
-        .filter(|&n| (s..s + new_len).contains(&no[n]))
-        .collect();
+    // Inside a cut that rewrites syntax, the units it keeps at its ends.
     let same = |k: usize, n: usize| {
         old_stream.text.get(k).is_some() && old_stream.text.get(k) == new_stream.text.get(n)
     };
-    // Only within one paragraph: a span across blocks aligns as before.
+    // Only within one paragraph: a cut across blocks aligns as before.
     let one = |st: &Stream, v: &[usize]| {
         let paths: Vec<Option<Path>> = v.iter().map(|&g| st.locate(g).map(|p| p.0)).collect();
         paths.windows(2).all(|w| w[0] == w[1])
     };
-    let within = one(&old_stream, &old_in) && one(&new_stream, &new_in);
-    let most = if plain || !within {
-        0
-    } else {
-        old_in.len().min(new_in.len())
-    };
-    let pre = (0..most)
-        .take_while(|&x| same(old_in[x], new_in[x]))
-        .count();
-    let suf = (0..most - pre)
-        .take_while(|&x| same(old_in[old_in.len() - 1 - x], new_in[new_in.len() - 1 - x]))
-        .count();
-    if pre + suf > 0 {
-        pairs.extend((0..pre).map(|x| (old_in[x], new_in[x])));
-        pairs
-            .extend((0..suf).map(|x| (old_in[old_in.len() - 1 - x], new_in[new_in.len() - 1 - x])));
+    let mut ends = vec![];
+    for (i, c) in cuts.iter().enumerate() {
+        let ns = after_cuts(c.s, &cuts[..i]);
+        let old_in: Vec<usize> = (0..oo.len())
+            .filter(|&k| (c.s..c.e).contains(&oo[k]))
+            .collect();
+        let new_in: Vec<usize> = (0..no.len())
+            .filter(|&n| (ns..ns + c.new.len()).contains(&no[n]))
+            .collect();
+        let within = one(&old_stream, &old_in) && one(&new_stream, &new_in);
+        let most = if plain(c) || !within {
+            0
+        } else {
+            old_in.len().min(new_in.len())
+        };
+        let pre = (0..most)
+            .take_while(|&x| same(old_in[x], new_in[x]))
+            .count();
+        let suf = (0..most - pre)
+            .take_while(|&x| same(old_in[old_in.len() - 1 - x], new_in[new_in.len() - 1 - x]))
+            .count();
+        ends.extend((0..pre).map(|x| (old_in[x], new_in[x])));
+        ends.extend((0..suf).map(|x| (old_in[old_in.len() - 1 - x], new_in[new_in.len() - 1 - x])));
+    }
+    if !ends.is_empty() {
+        pairs.extend(ends);
         pairs.sort();
         let mut kept: Vec<(usize, usize)> = vec![];
         for p in pairs {
@@ -753,7 +837,7 @@ fn exact_alignment(
     // A stretch between pairs that is the same on both sides (a span that
     // rewrote only syntax, as formatting on several lines): its units and
     // marks stay, and its paragraphs with them.
-    if !plain {
+    if !cuts.iter().all(plain) {
         let (a, b) = (&old_stream.text, &new_stream.text);
         let mut filled = vec![];
         let (mut i, mut j) = (0, 0);

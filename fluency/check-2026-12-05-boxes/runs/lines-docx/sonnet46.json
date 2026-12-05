@@ -1,0 +1,49 @@
+{
+ "answers": [
+  {
+   "task_id": "L1",
+   "edits": [
+    {
+     "old": "<line/><line/>외부 교육 진행",
+     "new": "<line/>외부 교육 진행"
+    }
+   ]
+  },
+  {
+   "task_id": "L2",
+   "edits": [
+    {
+     "old": "<line/>(인)",
+     "new": "(인)<line/>"
+    }
+   ]
+  },
+  {
+   "task_id": "L3",
+   "edits": [
+    {
+     "old": "<line/><line/>외부 교육 진행",
+     "new": "<line/><line/><line/>외부 교육 진행"
+    }
+   ]
+  },
+  {
+   "task_id": "L4",
+   "edits": [
+    {
+     "old": "노트북 2대",
+     "new": "노트북 3대"
+    }
+   ]
+  },
+  {
+   "task_id": "L5",
+   "edits": [
+    {
+     "old": "**비품 대여 신청서**<line/> {align=center}",
+     "new": "**비품 대여 신청서** {align=center}"
+    }
+   ]
+  }
+ ]
+}
