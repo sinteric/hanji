@@ -124,7 +124,8 @@ impl DocxEngine {
     /// `{…}`, keeps the formatting it had, and the text shows it from now
     /// on. `rem`'s entries stop marking a paragraph whose text shows it.
     /// An equation's LaTeX takes the spelling a read of the exported file
-    /// gives it (§5.2).
+    /// gives it (§5.2), and a `<textbox>` of one paragraph becomes that
+    /// paragraph's text, as a read shows a one-paragraph box (§5.1).
     pub fn complete(blocks: &mut [hanji_core::Block], rem: &mut Remainder) {
         Self::complete_with_files(blocks, rem, &picture::Files::new());
     }
@@ -144,6 +145,7 @@ impl DocxEngine {
         picture::complete_sizes(blocks, rem, files);
         chart::complete_sizes(blocks, rem);
         math::canonicalize(blocks);
+        drawing::canonicalize(blocks, rem);
         if !rem.styles.formatting {
             return;
         }

@@ -1066,6 +1066,8 @@ impl<'a> Importer<'a> {
                 self.run(k, path)?;
             } else if crate::drawing::shown(k).is_some() {
                 self.txbx(k, path, None, Marks::NONE)?;
+            } else if crate::drawing::shown_paras(k).is_some() {
+                self.textbox(k, path, None, Marks::NONE)?;
             } else if name == "w:sdt" && sdt_shown(k) && !sdt_content_is_block(k) {
                 let shell = sdt_inline_shell(k);
                 let pr = k.child("w:sdtPr");
@@ -1244,6 +1246,40 @@ impl<'a> Importer<'a> {
         Ok(())
     }
 
+    fn textbox(
+        &mut self,
+        el: &Element,
+        path: &[usize],
+        run: Option<u64>,
+        marks: Marks,
+    ) -> Result<(), String> {
+        let paras = crate::drawing::shown_paras(el)
+            .ok_or_else(|| "a text box has no shown paragraphs".to_string())?;
+        let fp_el = crate::drawing::fingerprint_el(el);
+        let f = self.fp(&[Some(&fp_el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run,
+                tag: el.name.clone(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::TextBox(paras), marks);
+        let end = self.pos();
+        let close = self.seq();
+        let w = &mut self.entries[idx];
+        w.end = Some(end);
+        w.meta.seq_close = close;
+        Ok(())
+    }
+
     /// A drawing the text shows as a picture, and its `src`.
     fn shown_picture(&self, el: &Element) -> Option<(crate::picture::Shown, String)> {
         let sh = crate::picture::shown(el)?;
@@ -1337,6 +1373,30 @@ impl<'a> Importer<'a> {
         e.end = Some(end);
         e.meta.seq_close = close;
         Ok(())
+    }
+
+    fn line(&mut self, el: &Element, path: &[usize], run: u64, marks: Marks) {
+        let f = self.fp(&[Some(el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                run: Some(run),
+                tag: hanji_core::place::LINE.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Line, marks);
+        let end = self.pos();
+        let close = self.seq();
+        let e = &mut self.entries[idx];
+        e.end = Some(end);
+        e.meta.seq_close = close;
     }
 
     /// An inline `w:ins` / `w:del` whose text the model shows: a length-1
@@ -1659,6 +1719,10 @@ impl<'a> Importer<'a> {
                 _ if crate::drawing::shown(c).is_some() => {
                     self.txbx(c, path, Some(run_id), marks)?;
                 }
+                _ if crate::drawing::shown_paras(c).is_some() => {
+                    self.textbox(c, path, Some(run_id), marks)?;
+                }
+                _ if crate::drawing::is_line(c) => self.line(c, path, run_id, marks),
                 _ if crate::symbol::shown(c).is_some() => {
                     self.sym(c, path, Some(run_id), marks)?;
                 }
