@@ -8,7 +8,9 @@
 use std::collections::BTreeMap;
 
 use hanji_core::edit::rewrite_in;
-use hanji_core::{Capabilities, DocumentModel, Engine, ImportOptions, Part, Remainder};
+use hanji_core::{
+    Capabilities, DocumentModel, Engine, EngineError, ImportOptions, Part, Remainder,
+};
 use hanji_hwpx::HwpxEngine;
 use hanji_package::package;
 use hanji_testkit::png;
@@ -446,5 +448,64 @@ fn pictures_in_other_corpus_files_round_trip() {
             norm(&package::read(&pkg).unwrap()),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn a_new_picture_from_a_host_file_shows_its_size_and_comment_before_export() {
+    let (text, rem) = open(&corpus("tb-img-03.hwpx"));
+    let comment = |w: u32, h: u32| {
+        format!("그림입니다.&#10;원본 그림의 이름: 로고.png&#10;원본 그림의 크기: 가로 {w}pixel, 세로 {h}pixel")
+    };
+    for (w, h, size) in [
+        (400, 100, "{width=300pt height=75pt}"),
+        (2000, 1000, "{width=425.2pt height=212.6pt}"),
+    ] {
+        let files = BTreeMap::from([("로고.png".to_string(), png(w, h))]);
+        let new = text.replacen("\n<p/>\n", "\n![](로고.png)\n", 1);
+        let mut r = rewrite_in(&DocumentModel, &rem, &text, &new, CAPS).unwrap();
+        HwpxEngine::complete_with_files(&mut r.new, &mut r.remainder, &files);
+        let stored = HwpxEngine::text_of(r.new.clone(), &r.remainder, None);
+        let shown = format!("\n![{}](로고.png){size}\n", comment(w, h));
+        let out = HwpxEngine
+            .export_with_files(&new, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let (back, _) = open(&out);
+        let back = back.replacen("](BinData/image2.png)", "](로고.png)", 1);
+        assert!(
+            back.contains(&shown),
+            "{shown} not in the export's text\n{back}"
+        );
+        assert!(
+            stored.contains(&shown),
+            "{shown} not in the stored text\n{stored}"
+        );
+        assert_eq!(back, stored, "PutGet on the stored text");
+        let again = HwpxEngine
+            .export_with_files(&stored, &r.remainder, &files)
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(again, out, "the stored size is the size the write gave");
+    }
+
+    let new = text.replacen("\n<p/>\n", "\n![](로고.png)\n", 1);
+    let not_an_image = BTreeMap::from([("로고.png".to_string(), b"<svg/>".to_vec())]);
+    for (files, refusal) in [
+        (
+            &not_an_image,
+            "로고.png is not a PNG, JPEG, GIF or BMP image",
+        ),
+        (&BTreeMap::new(), "neither one of this file's"),
+    ] {
+        let mut r = rewrite_in(&DocumentModel, &rem, &text, &new, CAPS).unwrap();
+        HwpxEngine::complete_with_files(&mut r.new, &mut r.remainder, files);
+        let stored = HwpxEngine::text_of(r.new.clone(), &r.remainder, None);
+        assert!(
+            stored.contains("\n![](로고.png)\n"),
+            "no image, no size: {stored}"
+        );
+        match HwpxEngine.export_with_files(&stored, &r.remainder, files) {
+            Err(EngineError::Refused(m)) => assert!(m.contains(refusal), "{m}"),
+            other => panic!("expected a refusal, got {:?}", other.map(|_| ())),
+        }
     }
 }

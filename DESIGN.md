@@ -581,7 +581,12 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   image's ratio. An hwpx one without alt text gets Hancom's automatic
   개체 설명문. Its image is one of the file's (by `src`) or a file the host
   hands the write (`export_with_files`), stored as a new part unless the
-  bytes are already there. Deleting an image's last picture removes the
+  bytes are already there. The text the write returns and stores shows
+  that size (and hwpx 개체 설명문), as the export reads back, when the host
+  hands the same files to the completion too (`complete_with_files`, which
+  `export_with_files` uses): both find the image the same way, the
+  package's part first, then the host's file by its exact `src`; a file
+  that is not an image shows no size, and the export refuses it. Deleting an image's last picture removes the
   image (docx relationship and part, hwpx manifest item and `BinData`
   file); no image is renamed. Stays a placeholder: a linked image, a
   picture with no image or not a PNG, JPEG, GIF or BMP part, and one inside
