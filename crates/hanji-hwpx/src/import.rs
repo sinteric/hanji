@@ -287,14 +287,9 @@ impl<'a> Importer<'a> {
     fn summary(&self, el: &Element) -> String {
         let text = |e: &Element, n: usize| clip(&e.text_of(&["hp:t"]), n);
         let described = |e: &Element| {
-            let mut found = None;
-            e.walk(&mut |x| {
-                if found.is_none() && x.is("hp:shapeComment") {
-                    found =
-                        Some(clip(&x.text_of(&["hp:shapeComment"]), 40)).filter(|s| !s.is_empty());
-                }
-            });
-            found
+            e.child("hp:shapeComment")
+                .map(|c| clip(&c.text_of(&["hp:shapeComment"]), 40))
+                .filter(|s| !s.is_empty())
         };
         let s = match el.local() {
             "tbl" => {
@@ -304,7 +299,33 @@ impl<'a> Importer<'a> {
                 );
                 format!("table {r}×{c}: {}", text(el, 40))
             }
-            "pic" => described(el).unwrap_or_else(|| "picture".into()),
+            "pic" => {
+                let image = el
+                    .child("hc:img")
+                    .and_then(|i| i.get("binaryItemIDRef"))
+                    .is_some_and(|r| !r.trim().is_empty());
+                match (described(el), image) {
+                    (Some(d), true) => d,
+                    (None, true) => "picture".into(),
+                    (d, false) => {
+                        let pt = |k: &str| {
+                            let v = el.child("hp:sz").and_then(|z| z.get(k)).unwrap_or_default();
+                            let v = v.trim().parse::<f64>().unwrap_or(0.0) / 100.0;
+                            format!("{:.1}", v).trim_end_matches(".0").to_string()
+                        };
+                        let what =
+                            format!("picture with no image, {}×{}pt", pt("width"), pt("height"));
+                        match d {
+                            Some(d) => format!("{what}: {d}"),
+                            None => what,
+                        }
+                    }
+                }
+            }
+            "btn" | "radioBtn" => match el.get("caption").filter(|c| !c.trim().is_empty()) {
+                Some(c) => format!("{}: {}", el.local(), clip(&c, 40)),
+                None => el.local().into(),
+            },
             "equation" => format!("equation: {}", clip(&el.text_of(&["hp:script"]), 40)),
             "ctrl" => match ctrl_kind(el) {
                 Some(k) if k.is("hp:footNote") => format!("footnote: {}", text(k, 40)),
@@ -329,10 +350,17 @@ impl<'a> Importer<'a> {
             }
             local => {
                 let t = described(el).unwrap_or_else(|| text(el, 40));
-                if t.is_empty() {
-                    local.to_string()
+                let mut pictures = false;
+                el.walk(&mut |x| pictures |= x.is("hp:pic") && !std::ptr::eq(x, el));
+                let what = if pictures {
+                    format!("{local} with a picture")
                 } else {
-                    format!("{local}: {t}")
+                    local.to_string()
+                };
+                if t.is_empty() {
+                    what
+                } else {
+                    format!("{what}: {t}")
                 }
             }
         };

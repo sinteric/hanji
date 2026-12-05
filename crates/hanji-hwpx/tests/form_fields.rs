@@ -82,8 +82,8 @@ fn the_corpus_form_reads_its_values_and_keeps_the_rest() {
         2,
         "the push button and the radio button stay placeholders\n{text}"
     );
-    assert!(text.contains("summary=\"btn\""), "{text}");
-    assert!(text.contains("summary=\"radioBtn\""), "{text}");
+    assert!(text.contains("summary=\"btn: 명령 단추\""), "{text}");
+    assert!(text.contains("summary=\"radioBtn: 라디오 단추\""), "{text}");
 }
 
 #[test]
@@ -279,7 +279,7 @@ fn a_value_or_attribute_the_object_does_not_take_is_refused() {
             "only its value is written",
         ),
         (
-            "<keep id=\"kk846\" kind=\"form-control\" summary=\"radioBtn\"/>",
+            "<keep id=\"kk846\" kind=\"form-control\" summary=\"radioBtn: 라디오 단추\"/>",
             "<field name=\"RadioButton\" type=checkbox checked/>",
             "not a form field of this file",
         ),

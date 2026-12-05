@@ -170,3 +170,29 @@ fn the_layout_check_passes_every_corpus_file() {
         assert!(problems.is_empty(), "{name}: {problems:?}");
     }
 }
+
+#[test]
+fn corpus_keep_summaries_say_what_is_hidden() {
+    let files = corpus();
+    for (stem, keep) in [
+        (
+            "form-01",
+            r#"<keep id="kad7s" kind="form-control" summary="btn: 명령 단추"/>"#,
+        ),
+        (
+            "hy-002",
+            r#"<keep id="kv5eo" kind="drawing" summary="rect with a picture: 사각형입니다."/>"#,
+        ),
+        (
+            "issue1948_cross_para_fieldend",
+            r#"<keep id="kco2r" kind="drawing" summary="picture with no image, 56.7×56.7pt"/>"#,
+        ),
+    ] {
+        let (_, pkg) = files
+            .iter()
+            .find(|f| f.0.starts_with(stem))
+            .unwrap_or_else(|| panic!("{stem} is not in the corpus"));
+        let imp = HwpxEngine.import(pkg, &ImportOptions::default()).unwrap();
+        assert!(imp.text.contains(keep), "{stem}: {keep}\n{}", imp.text);
+    }
+}
