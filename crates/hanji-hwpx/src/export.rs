@@ -1132,6 +1132,12 @@ impl<'a> Exporter<'a> {
                             .into(),
                     )
                 }
+                Atom::TextBox(_) => {
+                    return Err(
+                        "<textbox> is a Word document's text box with several paragraphs; in hwpx a text box's paragraphs are joined with <br/>: write the text without the tag."
+                            .into(),
+                    )
+                }
                 &_ => {
                     return Err("comments are not supported by the hwpx engine yet".into())
                 }

@@ -223,7 +223,8 @@ links, footnote references `[^1]`, math `$…$` or `<math>…</math>` (→ OMML 
 HWP equation), line break `<br/>`, Document page/column break `<pagebreak/>` /
 `<columnbreak/>` inside a paragraph, `<comment>…</comment>` (a DOCX comment
 body), `<ins>…</ins>` / `<del>…</del>` (a DOCX tracked insertion or
-deletion), `<field name=…>value</field>` (a form field: Word's legacy form
+deletion), `<textbox>…</textbox>` (a DOCX text box of several
+paragraphs, §5.1), `<field name=…>value</field>` (a form field: Word's legacy form
 fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
 (a Presentation's slide number or date whose result PowerPoint computes,
 §10 item 19; a Presentation's `<field>` takes a `type` only, a Document's a
@@ -560,9 +561,49 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   rewrites the inner `w:t` / `hp:t` (docx Choice and Fallback together;
   hwpx keeps a shown note at its mark) and keeps the rest; deleting all
   of it removes the object and is reported. A
-  box stays `<keep kind="drawing"/>` when its content is not this text (docx
-  several paragraphs; a table, a picture, a chart, a group, OLE, empty; an
-  unshown note; a picture keeps its box a placeholder for now).
+  box stays `<keep kind="drawing"/>` when its content is not this text (a
+  table, a picture, a chart, OLE, empty; a group or canvas with anything
+  but one text box and text-less shapes; an unshown note; a picture keeps
+  its box a placeholder for now).
+
+  A docx text box of several paragraphs is `<textbox>…</textbox>` at the
+  object's anchor (the owner, 2026-12-05; §10 item 21; no A/B round, a
+  light fluency check follows): `**<textbox>Словарь<p/>dictionary<p/>Луғат<p/></textbox>Hyperlink**`.
+  Its body follows a multi-paragraph table cell's rule (§5.2, Paragraphs
+  without Markdown form): the body starts the first paragraph and each
+  `<p/>` starts another, so a trailing `<p/>` is a trailing empty
+  paragraph. Each paragraph is plain text, escaped as a paragraph's text
+  is (`\<`, `\*`); `<br/>`, marks, links, other tags and `<p style=…/>`
+  are refused, and so is a `<textbox>` in another one or in a link. In a
+  table cell the `<p/>` inside the tag belongs to the box, the cell's own
+  outside it. It is shown when the drawing (`w:drawing`, `w:pict`, or an
+  `mc:AlternateContent`'s Choice) holds exactly one `w:txbxContent`, as
+  the drawing itself or as the one text-bearing member of a group or
+  canvas (VML `v:group`, `wpg:wgp`, `wpc:wpc`, `lockedCanvas`) whose other
+  members hold no text, picture, chart, OLE object or nested group, and
+  that box holds two or more paragraphs, each ordinary one-line text or
+  empty, not all empty. A one-paragraph box keeps the undelimited form,
+  in a group or canvas too. An edit rewrites the box's paragraphs in
+  place: paragraph i keeps its `w:pPr` and its first run's `w:rPr`, an
+  added one takes the last paragraph's, one past the end is dropped, and
+  an unchanged paragraph keeps its XML; Choice and Fallback are written
+  together; geometry and the other members stay. An unchanged body keeps
+  the original fragment. Deleting the tag removes the object and is
+  reported; an empty body is refused (delete the tag instead); a
+  `<textbox>` the file has no object for (a new one, a copy) is refused,
+  as hanji cannot add a text box; moving the tag moves the object. A body
+  edited down to one paragraph is written as one and the text takes the
+  undelimited form (`canonicalized`). The fingerprint leaves the box's
+  text and all but its first paragraph out, so an edited box is the same
+  object. A tracked-change export writes an unchanged box and a deleted
+  one (as a deleted one-paragraph box is), and refuses an added or
+  changed body. hwpx boxes keep joining paragraphs with `<br/>`; pptx and
+  hwpx refuse the tag. Word for Mac 16.115.1 checked it on 2026-12-05: an
+  export of `WordWithAttachments.docx` whose canvas box was edited to seven
+  paragraphs (Korean with `&` and `<`, the empty fourth one filled, three
+  added) opened with no repair prompt; the box kept its size, so the
+  paragraphs past its bottom were clipped as Word clips them, and the file
+  Word saved from it read back to the same text.
 
   A legacy VML WordArt is text, as a text box's text is (no new syntax,
   so no fluency round, as for an object's preview picture). A docx
@@ -629,6 +670,11 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   to `</comment>` on the same line (an empty one is `<comment/>`). The
   highlighted range is ordinary text; the tag sits at the balloon. hwpx and
   pptx refuse it.
+- **Text box (docx):** `<textbox>…</textbox>` is a DOCX text box of
+  several paragraphs at its object's anchor (§5.1, Text boxes): plain text
+  per paragraph, escaped as a paragraph's text is, with `<p/>` between
+  paragraphs, on the same line. It is never empty and holds no other tag.
+  hwpx and pptx refuse it.
 - **Tracked changes:** `<ins>…</ins>` / `<del>…</del>` is a DOCX tracked
   insertion or deletion's text, raw up to the closer on the same line (an
   empty one is `<ins/>` / `<del/>`). Author, date and revision id stay in
@@ -2757,6 +2803,24 @@ side.
     models write by habit. Built on 2026-12-05 as §5.2, Equations (docx)
     describes it: the 2 docx `math` keeps of `loadAndSave.docx` and
     `testWORD_2006ml.docx` are `$…$` now.
+21. **Text boxes with several paragraphs in Documents (decided and built
+    2026-12-05)** — a docx text box of more than one paragraph was a
+    `<keep kind="drawing"/>` (§5.1, Text boxes), as was one that is the
+    only text of a group or canvas. hwpx joins a box's paragraphs with
+    `<br/>`; the owner rejected that for docx, since in a Document `<br/>`
+    already means a line break inside one paragraph, and chose visible
+    paragraphs. The tag `<textbox>…</textbox>`, its body following a
+    multi-paragraph cell's `<p/>` rule, was chosen over an undelimited
+    `<p/>` in the anchor paragraph because with several paragraphs the
+    boundary between the box and the paragraph's own text must be visible:
+    an undelimited `<p/>` would read as splitting the anchor paragraph. No
+    A/B round; a light fluency check follows. Built on 2026-12-05 as §5.1,
+    Text boxes describes it: the `vml shape` keep of
+    `WordWithAttachments.docx` (a canvas whose one text box holds four
+    paragraphs) is `<textbox>…</textbox>` now. Open: hwpx boxes still join
+    paragraphs with `<br/>`, and a one-paragraph docx box stays
+    undelimited, so a box's form depends on its format and its paragraph
+    count.
 
 ## 11. Blind spots
 

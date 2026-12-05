@@ -33,16 +33,16 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 22,
-    "keeps": 48
+    "with_keeps": 21,
+    "keeps": 47
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 7,
-      "keeps": 21
+      "with_keeps": 6,
+      "keeps": 20
     },
     {
       "format": "hwpx",
@@ -70,8 +70,8 @@
     {
       "format": "docx",
       "kind": "drawing",
-      "keeps": 8,
-      "files": 5
+      "keeps": 7,
+      "files": 4
     },
     {
       "format": "hwpx",
@@ -177,10 +177,8 @@
     {
       "path": "prototype/remainder/corpus/WordWithAttachments.docx",
       "format": "docx",
-      "keeps": 1,
-      "kinds": {
-        "drawing": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/delins.docx",

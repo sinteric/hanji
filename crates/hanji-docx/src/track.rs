@@ -1090,6 +1090,11 @@ impl<'a> Merge<'a> {
                     "the edit changes a comment, which cannot be tracked; export without tracked changes"
                         .into(),
                 );
+            } else if matches!(&unit.atom, Atom::TextBox(_)) && it.st == St::Ins {
+                return Err(
+                    "the edit adds or changes a text box's paragraphs, which is not written as a tracked change yet; export without tracked changes"
+                        .into(),
+                );
             } else if matches!(&unit.atom, Atom::NoteRef(_)) && it.st != St::Eq {
                 return Err(
                     "the edit changes a footnote, which cannot be tracked; export without tracked changes"
