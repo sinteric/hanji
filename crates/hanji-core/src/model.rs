@@ -1018,6 +1018,7 @@ pub fn key(a: &Atom) -> u32 {
         Atom::Picture(p) => h(9, &p.src),
         Atom::Field(f) => h(10, &f.name),
         Atom::Chart(_) => h(11, ""),
+        Atom::TextField(t) => h(12, t),
         _ => h(255, ""),
     }
 }

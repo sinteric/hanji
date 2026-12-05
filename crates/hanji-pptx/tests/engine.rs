@@ -872,7 +872,7 @@ fn a_field_result_is_text_and_exports_unchanged() {
 }
 
 #[test]
-fn editing_a_field_result_replaces_the_cached_result_and_keeps_the_field() {
+fn typing_over_a_field_result_makes_it_plain_text_and_says_so() {
     let source = field_pkg(&field_inner("SLIDEFIELD"));
     let imp = import(&source);
     let r = edit_in(
@@ -884,8 +884,12 @@ fn editing_a_field_result_replaces_the_cached_result_and_keeps_the_field() {
         CAPS,
     )
     .unwrap();
+    assert!(r.report.refused.is_empty(), "{:?}", r.report);
     assert!(
-        r.report.refused.is_empty() && r.report.removed.is_empty(),
+        r.report
+            .removed
+            .iter()
+            .any(|x| x.1 == Kind::Wrap && x.2.contains("typed over")),
         "{:?}",
         r.report
     );
@@ -893,12 +897,10 @@ fn editing_a_field_result_replaces_the_cached_result_and_keeps_the_field() {
     let first = &slides(&parts)[0];
     let x = xml(&parts, first);
     assert!(
-        x.contains("type=\"slidenum\"")
-            && x.contains("id=\"{11111111-1111-1111-1111-111111111111}\"")
-            && x.contains("<a:t>SLIDENEW</a:t>"),
+        x.contains("<a:r><a:rPr lang=\"en-US\" smtClean=\"0\"/><a:t>SLIDENEW</a:t></a:r>"),
         "{x}"
     );
-    assert!(!x.contains("SLIDEFIELD"), "{x}");
+    assert!(!x.contains("a:fld") && !x.contains("SLIDEFIELD"), "{x}");
 }
 
 #[test]
@@ -918,7 +920,7 @@ fn deleting_a_field_result_removes_the_field_and_says_so() {
         r.report
             .removed
             .iter()
-            .any(|x| x.1 == Kind::Wrap && x.2.contains("all of its text")),
+            .any(|x| x.1 == Kind::Wrap && x.2.contains("the field was deleted")),
         "{:?}",
         r.report
     );
@@ -944,13 +946,27 @@ fn a_field_result_split_across_paragraphs_is_refused() {
 }
 
 #[test]
-fn fields_without_a_text_result_stay_placeholders() {
+fn fields_without_a_text_result_are_field_tags() {
     let empty = field_pkg("<a:rPr lang=\"en-US\"></a:rPr><a:t></a:t>");
     let spaces = field_pkg("<a:rPr lang=\"en-US\"/><a:t>     </a:t>");
-    for (pkg, why) in [(empty, "empty"), (spaces, "blank")] {
+    let none = field_pkg("<a:rPr lang=\"en-US\"/>");
+    for (pkg, why) in [(empty, "empty"), (spaces, "blank"), (none, "missing")] {
         let imp = import(&pkg);
-        assert!(imp.text.contains("kind=\"field\""), "{why}: {}", imp.text);
-        let _ = export(&imp.text, &imp.remainder);
+        assert!(
+            imp.text.contains("before <field type=slidenum/> after"),
+            "{why}: {}",
+            imp.text
+        );
+        let parts = export(&imp.text, &imp.remainder);
+        let first = slides(&package::read(&pkg).unwrap())[0].clone();
+        assert_eq!(
+            hanji_package::xml::canon_part(
+                package::get(&package::read(&pkg).unwrap(), &first).unwrap()
+            )
+            .unwrap(),
+            hanji_package::xml::canon_part(package::get(&parts, &first).unwrap()).unwrap(),
+            "{why}"
+        );
     }
 }
 
@@ -995,6 +1011,12 @@ fn corpus_field_results_are_text() {
     let empty = import(&deck("audit/onlyoffice-sample.pptx"));
     assert_eq!(
         empty.text.matches("kind=\"field\"").count(),
+        0,
+        "{}",
+        empty.text
+    );
+    assert_eq!(
+        empty.text.matches("<field type=slidenum/>").count(),
         7,
         "{}",
         empty.text

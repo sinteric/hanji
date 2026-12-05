@@ -719,3 +719,83 @@ fn a_name_wins_over_another_layouts_type() {
         "{e:?}"
     );
 }
+
+#[test]
+fn a_text_field_is_a_tag_in_slots_shapes_and_notes() {
+    let text = format!(
+        "{FM}\nlayout: Title and Content\n::title::\n이 자료는 <field type=datetime4/> 기준입니다.\n::number::\n<field type=slidenum/>\n<shape id=\"s4\" name=\"출처\">페이지 <field type=slidenum/> / 12</shape>\n::notes::\n발표일 <field type=datetimeFigureOut/>\n"
+    );
+    assert_eq!(roundtrip(&text), text);
+    let p = parse(&text).unwrap().pres;
+    let SlideItem::Slot(number) = &p.slides[0].items[1] else {
+        panic!("{:?}", p.slides[0].items)
+    };
+    let Block::Para(para) = &number.blocks[0] else {
+        panic!("{:?}", number.blocks)
+    };
+    assert_eq!(para.content.units.len(), 1);
+    assert_eq!(
+        para.content.units[0].atom,
+        Atom::TextField("slidenum".into())
+    );
+    let SlideItem::Shape(sh) = &p.slides[0].items[2] else {
+        panic!()
+    };
+    let fields: Vec<&Atom> = sh.paras[0]
+        .units
+        .iter()
+        .map(|u| &u.atom)
+        .filter(|a| matches!(a, Atom::TextField(_)))
+        .collect();
+    assert_eq!(fields, [&Atom::TextField("slidenum".into())]);
+}
+
+#[test]
+fn every_type_powerpoint_computes_reads_back() {
+    for ty in TEXT_FIELD_TYPES {
+        let text = format!("{FM}\nlayout: Title and Content\n::number::\n<field type={ty}/>\n");
+        assert_eq!(roundtrip(&text), text, "{ty}");
+    }
+}
+
+#[test]
+fn a_text_field_of_another_type_is_refused_with_the_types() {
+    let e = errors("\nlayout: Title and Content\n::number::\n<field type=slidecount/>\n");
+    assert!(
+        e.iter().any(
+            |m| m.contains("type=slidecount is not a field PowerPoint computes")
+                && m.contains("slidenum, datetime, datetime1")
+                && m.contains("datetime13, datetimeFigureOut")
+        ),
+        "{e:?}"
+    );
+}
+
+#[test]
+fn a_text_field_takes_its_type_alone_and_closes_itself() {
+    for (body, want) in [
+        ("<field/>", "needs its type"),
+        ("<field type=slidenum>3</field>", "a single tag"),
+        (
+            "<field name=\"Text1\">값</field>",
+            "is a Document's form field",
+        ),
+        (
+            "<field type=slidenum lang=ko-KR/>",
+            "has no attribute \"lang\"",
+        ),
+    ] {
+        let e = errors(&format!(
+            "\nlayout: Title and Content\n::title::\n제목 {body}\n"
+        ));
+        assert!(e.iter().any(|m| m.contains(want)), "{body}: {e:?}");
+    }
+}
+
+#[test]
+fn a_text_field_is_not_an_attribute_value() {
+    let e = errors(
+        "\nlayout: Title and Content\n::title::\n제목\n<shape id=\"s4\" name=\"<field type=slidenum/>\">출처</shape>\n",
+    );
+    assert!(e.iter().any(|m| m.contains("a field is text")), "{e:?}");
+}

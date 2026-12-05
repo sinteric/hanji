@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Show a pptx text field with no cached text yet (`a:fld`: a slide number,
+  a date) as an inline tag, `<field type=slidenum/>`, its `type`
+  PowerPoint's verbatim (DESIGN.md §5.2 Fields (pptx), §10 item 19), in
+  slots (`::number box="…"::` then the tag), shapes, a group's shapes,
+  table cells and the notes, mid-sentence too. Left as shown, the field is
+  written back byte for byte. As PowerPoint does: writing the tag creates
+  an `a:fld` with a new `{GUID}` id (a slide number in a `::number::` slot
+  takes the layout's slide number field id), the run's `a:rPr` and an empty
+  `<a:t/>` PowerPoint fills on its next save; deleting it removes the
+  field; changing `type` rewrites it and keeps the id. A type PowerPoint
+  does not compute is refused with the allowed ones (`slidenum`,
+  `datetime`, `datetime1` … `datetime13`, `datetimeFigureOut`), and so is
+  the tag in an attribute; a blank field of such a type stays a
+  `<keep kind="field"/>`. A Presentation's `<field>` and a Document's form
+  field `<field name=…>` refuse each other's form. Typing over a field's
+  shown text now ends the field, as PowerPoint does (probe P4): the text
+  becomes a plain run with the field's `a:rPr`, and the report says the
+  field was removed (not yet for a table cell's or a group shape's field);
+  it kept the field before. Unchanged text keeps it byte for byte. Corpus keeps: 68 → 61 (pptx `field` 7 → 0;
+  `onlyoffice-sample.pptx` 7 → 0).
 - Show a pptx layout placeholder filled with a picture, table or chart as
   its slot's marker with the box, then the object's own line with no id,
   name or box (DESIGN.md §5.3 Slots, §10 item 18), instead of a slot

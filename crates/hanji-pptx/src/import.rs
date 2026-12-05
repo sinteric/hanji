@@ -33,8 +33,9 @@
 //!   item when its bullet (own, else inherited) is a character or a number.
 //! - `a:r`, `a:br`: `Run` (shell and `a:rPr`; bold, italic, underline and
 //!   strike from its attributes). An `a:fld` whose cached result is text: that
-//!   text and a `Wrap` (id, type, `a:rPr`, `a:pPr`). Other paragraph content:
-//!   inline `Keep`.
+//!   text; one with no text yet, of a type PowerPoint computes:
+//!   `<field type=…/>`; either with a `Wrap` holding the field. Other
+//!   paragraph content: inline `Keep`.
 
 use serde::{Deserialize, Serialize};
 
@@ -805,7 +806,7 @@ impl Importer<'_> {
                 "a:br" if c.elements().all(|x| x.is("a:rPr")) => {
                     self.run(c, &path, "", true, under.as_ref(), hangul);
                 }
-                "a:fld" if shown_field(c) => {
+                "a:fld" if shown_field(c) || blank_field(c) => {
                     self.field(c, &path, under.as_ref(), hangul);
                 }
                 _ => {
@@ -934,8 +935,6 @@ impl Importer<'_> {
         self.entry(Kind::Run, xml, f, path, Some(start), Some(end), meta)
     }
 
-    /// An `a:fld` whose cached result the text edits: a [`Kind::Wrap`] over
-    /// the characters, holding the field's id, type, `a:rPr` and `a:pPr`.
     fn field(&mut self, f: &Element, path: &[usize], under: Option<&RunStyle>, hangul: bool) {
         let t = f.text_of(&["a:t"]);
         let rpr = f.child("a:rPr");
@@ -946,10 +945,11 @@ impl Importer<'_> {
         });
         let marks = marks_of(rpr);
         let mut stored = f.clone();
-        stored
-            .children
-            .retain(|n| !matches!(n, Node::El(e) if e.is("a:t")) && !is_blank(n));
+        stored.children.retain(|n| !is_blank(n));
         let mut for_fp = stored.clone();
+        for_fp
+            .children
+            .retain(|n| !matches!(n, Node::El(e) if e.is("a:t")));
         if let Some(x) = for_fp.child_mut("a:rPr") {
             for a in MARK_ATTRS {
                 x.remove_attr(a);
@@ -960,8 +960,13 @@ impl Importer<'_> {
         }
         let fprint = self.fp(&[Some(&for_fp)]);
         let start = self.buf.len();
-        self.buf
-            .extend(t.chars().map(|c| Unit::new(Atom::Char(c), marks)));
+        if blank_field(f) {
+            let ty = f.get("type").unwrap_or_default();
+            self.buf.push(Unit::new(Atom::TextField(ty), marks));
+        } else {
+            self.buf
+                .extend(t.chars().map(|c| Unit::new(Atom::Char(c), marks)));
+        }
         let end = self.buf.len();
         self.ustyle.resize(end, shown.unwrap_or_default());
         let meta = Meta {
@@ -1420,6 +1425,16 @@ fn shown_field(f: &Element) -> bool {
             .all(|c| c.is("a:rPr") || c.is("a:pPr") || (c.is("a:t") && !c.has_elements()))
         && !control_in_text(f)
         && f.text_of(&["a:t"]).chars().any(|c| !c.is_whitespace())
+}
+
+pub(crate) fn blank_field(f: &Element) -> bool {
+    f.is("a:fld")
+        && f.get("type")
+            .is_some_and(|t| hanji_format::is_text_field_type(&t))
+        && f.elements()
+            .all(|c| c.is("a:rPr") || c.is("a:pPr") || (c.is("a:t") && !c.has_elements()))
+        && !control_in_text(f)
+        && f.text_of(&["a:t"]).chars().all(char::is_whitespace)
 }
 
 fn control_in_text(el: &Element) -> bool {

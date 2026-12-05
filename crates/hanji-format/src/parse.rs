@@ -171,6 +171,7 @@ pub(crate) struct Parser<'a> {
     /// Parsing a flow Document (§5.2): `{…}` and `[text]{…}` are its
     /// formatting; elsewhere, outside `text_styles`, they are text.
     flow: bool,
+    pub(crate) presentation: bool,
 }
 
 /// `720 x 540 pt` → width and height in EMU.
@@ -189,6 +190,8 @@ fn fm_form(doc_type: &str) -> String {
 }
 const P_FORM: &str =
     "<p/> and <p style=\"Name\"/> are single tags that start a paragraph: no </p>, and no attribute but style.";
+const TEXT_FIELD_FORM: &str = "in a Presentation a field is a slide number or a date, a single tag <field type=slidenum/> or <field type=datetime1/>, its type one of slidenum, datetime, datetime1 … datetime13, datetimeFigureOut.";
+
 const INLINE_TAGS: &str =
     "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, and <p/> in a table cell";
 
@@ -221,6 +224,7 @@ impl<'a> Parser<'a> {
             text_styles: false,
             own_boxes: false,
             flow: false,
+            presentation: false,
         }
     }
 
@@ -1804,6 +1808,14 @@ impl<'a> Parser<'a> {
                             self.keeps.push((line, col_of(x), k.clone()));
                             st.push(off, Atom::Keep(Box::new(k)));
                         }
+                        ("field", false) if self.presentation => {
+                            let ty = self.text_field_tag(line, &tag)?;
+                            if !tag.self_closing {
+                                fail!(x, "{TEXT_FIELD_FORM}");
+                            }
+                            st.push(off, Atom::TextField(ty));
+                        }
+                        ("field", true) if self.presentation => fail!(x, "{TEXT_FIELD_FORM}"),
                         ("field", false) => {
                             let mut f = self.field_tag(line, &tag)?;
                             let check = matches!(f.kind, FieldKind::Check { .. });
@@ -2031,6 +2043,59 @@ impl<'a> Parser<'a> {
         }
     }
 
+    fn text_field_tag(&mut self, line: usize, tag: &Tag) -> Option<String> {
+        let mut ty = None;
+        for (k, v, col) in &tag.attrs {
+            match k.as_str() {
+                "type" if ty.is_none() => ty = Some((v.clone(), *col)),
+                "type" => {
+                    self.err(
+                        line,
+                        *col,
+                        format!("type is written twice: {TEXT_FIELD_FORM}"),
+                    );
+                    return None;
+                }
+                "name" | "options" | "max" | "format" | "checked" | "hint" | "disabled" => {
+                    self.err(
+                        line,
+                        *col,
+                        format!("<field {k}=…> is a Document's form field; {TEXT_FIELD_FORM}"),
+                    );
+                    return None;
+                }
+                _ => {
+                    self.err(
+                        line,
+                        *col,
+                        format!("<field> has no attribute \"{k}\" here; {TEXT_FIELD_FORM}"),
+                    );
+                    return None;
+                }
+            }
+        }
+        let Some((ty, col)) = ty else {
+            self.err(
+                line,
+                tag.col,
+                format!("<field/> needs its type; {TEXT_FIELD_FORM}"),
+            );
+            return None;
+        };
+        if !is_text_field_type(&ty) {
+            self.err(
+                line,
+                col,
+                format!(
+                    "type={ty} is not a field PowerPoint computes; a field's type is one of {}.",
+                    TEXT_FIELD_TYPES.join(", ")
+                ),
+            );
+            return None;
+        }
+        Some(ty)
+    }
+
     fn field_tag(&mut self, line: usize, tag: &Tag) -> Option<FormField> {
         const FORM: &str = "a field is <field name=\"…\">value</field>, with type, max, format, options, hint and disabled as the file gives them; a check box is <field name=\"…\" type=checkbox checked/>";
         let mut name = None;
@@ -2055,6 +2120,10 @@ impl<'a> Parser<'a> {
                 "type" if v == "checkbox" => ty = Some(None),
                 "type" => match TextType::from_name(v) {
                     Some(t) => ty = Some(Some(t)),
+                    None if is_text_field_type(v) => {
+                        self.err(line, *col, format!("<field type={v}/> is a Presentation's slide number or date; in a Document a field is <field name=\"…\">value</field>, as the file gives it."));
+                        return None;
+                    }
                     None => {
                         self.err(line, *col, format!("type={v} is not a field type; a field's type is checkbox, number, date, currentDate, currentTime or calculated, as the file gives it."));
                         return None;

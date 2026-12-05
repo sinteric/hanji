@@ -143,6 +143,16 @@ alt="지도"/>`. Edit it as a free one, move it with the marker's box, write a
 bare marker and a line into an empty slot to fill it, or delete both lines to
 empty the slot. A slot holds its text or one object, never both.
 
+In a `.pptx`, a slide number or a date PowerPoint fills in is
+`<field type=slidenum/>` or `<field type=datetime1/>` (`datetime1` …
+`datetime13`, `datetime`, `datetimeFigureOut`) where it stands: `::number::`
+then `<field type=slidenum/>`, or `페이지 <field type=slidenum/> / 12` in a
+shape, a table cell or the notes. Write the tag to add one, delete it to
+remove the field, change `type` to change what it shows. A field whose number
+or date shows as text stays a field while its text is left as it is; typing
+over that text makes it plain text, as in PowerPoint. `hanji guide` has the
+rules.
+
 In a `.xlsx`, a chart is one line naming its cells, `<chart name="차트 1"
 anchor="H5:M20" type=column title="…" categories=매출!$B$4:$B$18
 series="매출!D3: 매출!$D$4:$D$18"/>`: change its ranges, add or delete a

@@ -26,7 +26,7 @@ use crate::import::{
 use crate::members::{self, Styling};
 use crate::pml::*;
 use crate::text::{self, RunStyle, ThemeFonts};
-use crate::{effects, fill, kind, outline, route, DeckShell};
+use crate::{effects, field, fill, kind, outline, route, DeckShell};
 use hanji_format::inline_style::{self as istyle, TextStyle};
 
 fn el(name: &str) -> Element {
@@ -104,6 +104,20 @@ struct SlideOut {
     /// Image parts made from the host's files: part name, bytes, content type.
     media: Vec<(String, Vec<u8>, &'static str)>,
     notes: Option<NotesOut>,
+}
+
+struct Fields<'f> {
+    part: &'f str,
+    number: Option<&'f str>,
+}
+
+impl Fields<'_> {
+    fn new_id(&self, bi: usize, k: usize, ty: &str) -> String {
+        match self.number {
+            Some(id) if ty == "slidenum" => id.to_string(),
+            _ => field::new_id(&format!("{} {bi} {k} {ty}", self.part)),
+        }
+    }
 }
 
 struct NotesOut {
@@ -589,7 +603,13 @@ impl<'a> Exporter<'a> {
                     then: before.as_ref().unwrap_or(now),
                     fonts: &layout.fonts,
                 });
-                let paras = self.paras(it, &bullets, &part, lists, inherit)?;
+                let number = match it.kind {
+                    HeadKind::Slot { name: "number" } => {
+                        layout.slot("number").and_then(|x| x.field.as_deref())
+                    }
+                    _ => None,
+                };
+                let paras = self.paras(it, &bullets, &part, lists, inherit, number)?;
                 if e.child("p:txBody").is_none() && !paras.is_empty() {
                     if !e.is("p:sp") {
                         return Err("only a shape can hold text".into());
@@ -1147,7 +1167,9 @@ impl<'a> Exporter<'a> {
         part: &str,
         lists: bool,
         base: Option<Inherit>,
+        number: Option<&str>,
     ) -> Result<Vec<Element>, String> {
+        let cx = Fields { part, number };
         let mut out = vec![];
         // Text level → lvl of the open items (as import reads them back).
         let mut open: Vec<u32> = vec![];
@@ -1171,7 +1193,7 @@ impl<'a> Exporter<'a> {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0);
             if !lists {
-                out.push(self.para(p, bi, ppr_e, None, bullets, &lang, part, base)?);
+                out.push(self.para(p, bi, ppr_e, None, bullets, &lang, &cx, base)?);
                 continue;
             }
             let lvl = match p.item {
@@ -1208,7 +1230,7 @@ impl<'a> Exporter<'a> {
                     l
                 }
             };
-            out.push(self.para(p, bi, ppr_e, Some(lvl), bullets, &lang, part, base)?);
+            out.push(self.para(p, bi, ppr_e, Some(lvl), bullets, &lang, &cx, base)?);
         }
         Ok(out)
     }
@@ -1239,7 +1261,7 @@ impl<'a> Exporter<'a> {
         lvl: Option<u32>,
         bullets: &[Bu; 9],
         lang: &str,
-        part: &str,
+        cx: &Fields,
         base: Option<Inherit>,
     ) -> Result<Element, String> {
         let (mut pel, mut ppr, end) = match ppr_e {
@@ -1280,7 +1302,7 @@ impl<'a> Exporter<'a> {
             .and_then(|v| v.parse().ok())
             .unwrap_or(0);
         let under = base.map(|b| b.at(lvl.unwrap_or(stored_lvl).min(8) as usize));
-        self.runs(&mut pel, &p.content, bi, lang, part, under)?;
+        self.runs(&mut pel, &p.content, bi, lang, cx, under)?;
         if let Some(x) = end {
             pel.children.push(Node::El(x));
         }
@@ -1293,9 +1315,10 @@ impl<'a> Exporter<'a> {
         c: &Inline,
         bi: usize,
         lang: &str,
-        part: &str,
+        cx: &Fields,
         under: Option<Under>,
     ) -> Result<(), String> {
+        let part = cx.part;
         let n = c.units.len();
         let runs = self.at(bi, Kind::Run);
         let mut owner: Vec<Option<&Entry>> = vec![None; n];
@@ -1349,6 +1372,16 @@ impl<'a> Exporter<'a> {
                 keeps.insert(k, e);
             }
         }
+        let new_fields: BTreeMap<usize, &str> = c
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| !covered.contains(k))
+            .filter_map(|(k, u)| match &u.atom {
+                Atom::TextField(ty) => Some((k, ty.as_str())),
+                _ => None,
+            })
+            .collect();
         let zat: HashSet<usize> = zruns.iter().map(|z| z.start.unwrap_or(0)).collect();
         // The formatting each unit's run is written with (§5.3): what the
         // text states for shown text; a space or break in a run with shown
@@ -1374,7 +1407,7 @@ impl<'a> Exporter<'a> {
         let mut segs: Vec<(usize, usize)> = vec![];
         let mut k = 0;
         while k < n {
-            if keeps.contains_key(&k) || covered.contains(&k) {
+            if keeps.contains_key(&k) || covered.contains(&k) || new_fields.contains_key(&k) {
                 k += 1;
                 continue;
             }
@@ -1383,6 +1416,7 @@ impl<'a> Exporter<'a> {
             while k < n
                 && !keeps.contains_key(&k)
                 && !covered.contains(&k)
+                && !new_fields.contains_key(&k)
                 && !zat.contains(&k)
                 && key(k) == key(a)
             {
@@ -1394,6 +1428,7 @@ impl<'a> Exporter<'a> {
             Zrun(&'e Entry),
             Keep(&'e Entry),
             Field(&'e Entry),
+            NewField(usize, &'e str),
             Seg(usize, usize),
         }
         let mut items: Vec<(usize, u8, u64, It)> = vec![];
@@ -1405,6 +1440,9 @@ impl<'a> Exporter<'a> {
         }
         for w in &fields {
             items.push((w.start.unwrap_or(0), 1, w.seq, It::Field(w)));
+        }
+        for (&k, &ty) in &new_fields {
+            items.push((k, 1, u64::MAX, It::NewField(k, ty)));
         }
         for &(a, b) in &segs {
             items.push((a, 1, owner[a].map_or(u64::MAX, |o| o.seq), It::Seg(a, b)));
@@ -1435,14 +1473,31 @@ impl<'a> Exporter<'a> {
                     pel.children.push(Node::El(r));
                 }
                 It::Keep(e) => pel.children.push(Node::El(fragment(&e.xml[0]))),
-                It::Field(e) => self.write_field(
-                    pel,
-                    c,
-                    e,
-                    &eff,
-                    lang,
-                    under.zip(wanted.get(e.start.unwrap_or(0)).and_then(|s| s.as_ref())),
-                )?,
+                It::Field(e) => {
+                    let rpr = self.field_rpr(
+                        c,
+                        e,
+                        &eff,
+                        lang,
+                        under.zip(wanted.get(e.start.unwrap_or(0)).and_then(|s| s.as_ref())),
+                    )?;
+                    self.write_field(pel, c, e, rpr, &|k, ty| cx.new_id(bi, k, ty))?
+                }
+                It::NewField(k, ty) => {
+                    let mut rpr = Some(match owner[k].and_then(|o| o.xml.get(1)) {
+                        Some(x) => fragment(x),
+                        None => el("a:rPr").with_attr("lang", lang),
+                    });
+                    self.apply_rpr_style(
+                        &mut rpr,
+                        eff[k],
+                        lang,
+                        text::has_hangul(&c.units),
+                        under.zip(wanted[k].as_ref()),
+                    )?;
+                    pel.children
+                        .push(Node::El(field::new(&cx.new_id(bi, k, ty), ty, rpr)));
+                }
                 It::Seg(a, b) => self.seg(
                     pel,
                     c,
@@ -1547,27 +1602,36 @@ impl<'a> Exporter<'a> {
         Ok(())
     }
 
-    /// A field wrap: the edited characters as `a:t`, the stored `a:fld` (id,
-    /// type, `a:rPr`, `a:pPr`) around them. A line break inside the result is
-    /// written beside the field; only the first text piece keeps the `a:fld`.
-    fn write_field(
+    fn field_rpr(
         &self,
-        pel: &mut Element,
         c: &Inline,
         e: &Entry,
         eff: &[Marks],
         lang: &str,
         style: Option<(Under, &TextStyle)>,
-    ) -> Result<(), String> {
+    ) -> Result<Option<Element>, String> {
         let s = e.start.unwrap_or(0);
         let en = e.end.unwrap_or(s).min(c.units.len());
-        let hangul = text::has_hangul(&c.units);
-        let marks = eff.get(s).copied().unwrap_or(Marks::NONE);
+        let style = style.filter(|_| c.units[s..en].iter().any(|u| istyle::visible(&u.atom)));
         let mut rpr = e
             .xml
             .first()
             .and_then(|x| fragment(x).child("a:rPr").cloned());
-        self.apply_rpr_style(&mut rpr, marks, lang, hangul, style)?;
+        let marks = eff.get(s).copied().unwrap_or(Marks::NONE);
+        self.apply_rpr_style(&mut rpr, marks, lang, text::has_hangul(&c.units), style)?;
+        Ok(rpr)
+    }
+
+    fn write_field(
+        &self,
+        pel: &mut Element,
+        c: &Inline,
+        e: &Entry,
+        rpr: Option<Element>,
+        new_id: &dyn Fn(usize, &str) -> String,
+    ) -> Result<(), String> {
+        let s = e.start.unwrap_or(0);
+        let en = e.end.unwrap_or(s).min(c.units.len());
         let mut fld_used = false;
         let mut buf = String::new();
         let flush =
@@ -1608,9 +1672,19 @@ impl<'a> Exporter<'a> {
                 }
                 buf.clear();
             };
-        for u in &c.units[s..en] {
+        for (k, u) in c.units[s..en].iter().enumerate() {
             match &u.atom {
                 Atom::Char(ch) => buf.push(*ch),
+                Atom::TextField(ty) => {
+                    flush(&mut buf, pel, &mut fld_used, &rpr);
+                    let stored = e.xml.first().map(|x| fragment(x)).filter(|f| f.is("a:fld"));
+                    let fld = match stored.filter(|_| !fld_used) {
+                        Some(f) => field::retyped(&f, ty, rpr.clone()),
+                        None => field::new(&new_id(s + k, ty), ty, rpr.clone()),
+                    };
+                    pel.children.push(Node::El(fld));
+                    fld_used = true;
+                }
                 Atom::Break => {
                     flush(&mut buf, pel, &mut fld_used, &rpr);
                     let mut br = el("a:br");
@@ -1771,7 +1845,7 @@ impl<'a> Exporter<'a> {
                     .as_ref()
                     .map_or([Bu::Unset; 9], |n| n.bullets),
             );
-            let paras = self.paras(it, &bullets, &info.part, true, None)?;
+            let paras = self.paras(it, &bullets, &info.part, true, None, None)?;
             let tx = body
                 .child_mut("p:txBody")
                 .ok_or("the notes placeholder has no p:txBody")?;

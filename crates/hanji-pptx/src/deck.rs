@@ -50,6 +50,12 @@ pub struct SlotInfo {
     /// The effects it inherits, likewise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fx: Option<crate::effects::EffectsXml>,
+    /// The id of the slide number field (`a:fld type="slidenum"`) the
+    /// layout placeholder holds, else its master placeholder's: a new
+    /// slide number in this slot takes it, as PowerPoint's *Header &
+    /// Footer* does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
 }
 
 /// The layout types of ISO/IEC 29500-1 `ST_SlideLayoutType`.
@@ -306,6 +312,10 @@ impl Deck {
                         line,
                         geo,
                         fx,
+                        field: ph
+                            .field
+                            .clone()
+                            .or_else(|| master_ph.and_then(|m| m.field.clone())),
                     });
                 }
                 deck.layouts.push(LayoutInfo {
@@ -399,6 +409,7 @@ pub(crate) struct Ph {
     pub geo: Option<crate::kind::Geo>,
     /// Its own effects, or its style's.
     pub fx: Option<crate::effects::EffectsXml>,
+    pub field: Option<String>,
 }
 
 /// The placeholders of a master's or layout's shape tree, in order.
@@ -434,7 +445,18 @@ pub(crate) fn placeholders(root: &Element, fills: &ThemeFills) -> Vec<Ph> {
                 line,
                 geo: crate::kind::own(sh),
                 fx: crate::effects::own(sh).or_else(|| crate::effects::from_style(sh, fills)),
+                field: slide_number_field(sh),
             })
         })
         .collect()
+}
+
+fn slide_number_field(sh: &Element) -> Option<String> {
+    let mut id = None;
+    sh.walk(&mut |e| {
+        if id.is_none() && e.is("a:fld") && e.get("type").as_deref() == Some("slidenum") {
+            id = e.get("id");
+        }
+    });
+    id
 }

@@ -57,6 +57,7 @@ pub fn parse_presentation(
     names: &Names,
 ) -> Result<ParsedPresentation, Vec<Diagnostic>> {
     let mut p = Parser::new(text, names);
+    p.presentation = true;
     let (front, first) = p.front_matter("presentation");
     let Some(front) = front.filter(|_| p.errors.is_empty()) else {
         return Err(p.errors);
@@ -379,6 +380,12 @@ fn split_attrs_of(
     let mut vals: Vec<Option<String>> = vec![None; named.len()];
     let mut geo = vec![];
     for (k, v, col) in attrs {
+        if v.contains("<field ") || v.contains("<field/") {
+            return Err((
+                *col,
+                format!("a field is text: <field type=…/> goes in a slot's, a shape's, a table cell's or the notes' text, not in {k}=\"…\"."),
+            ));
+        }
         if let Some(n) = named.iter().position(|x| x == k) {
             if vals[n].is_some() {
                 return Err((*col, format!("{k}=\"…\" is written twice: {form}.")));

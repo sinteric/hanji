@@ -737,6 +737,7 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
         Atom::Picture(p) => out.text(&picture_text(p)),
         Atom::Field(f) => out.text(&field_text(f)),
         Atom::Chart(c) => out.text(&chart_text(c)),
+        Atom::TextField(ty) => out.text(&format!("<field type={ty}/>")),
     }
 }
 

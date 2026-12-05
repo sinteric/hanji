@@ -130,6 +130,21 @@ pub trait TextModel {
     /// blocks (a Document's style section, §5.2), from that text's
     /// [`Resolved`].
     fn restyle(&self, _new: &Resolved, _rem: &mut Remainder) {}
+
+    /// What the file's application does with an edit that placement alone
+    /// does not (a pptx field whose text was typed over becomes plain text,
+    /// §5.2): it may change `after`, the placed remainder of `new`, given
+    /// `before`, the remainder of `old`, and reports each entry it removes
+    /// in `report`.
+    fn settle(
+        &self,
+        _before: &Remainder,
+        _old: &[Block],
+        _new: &[Block],
+        _after: &mut Remainder,
+        _report: &mut Report,
+    ) {
+    }
 }
 
 /// The Document grammar (§5.2).
@@ -226,8 +241,9 @@ pub fn reanchor_rewrite_in(
         .blocks;
     let new = m.resolve(new_text, rem, caps).map_err(Refusal::Invalid)?;
     let alignment = Alignment::design_c(&old, &new.blocks);
-    let (mut remainder, report, outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
+    let (mut remainder, mut report, outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
     m.restyle(&new, &mut remainder);
+    m.settle(rem, &old, &new.blocks, &mut remainder, &mut report);
     Ok(Reanchored {
         text: new_text.to_string(),
         old,
@@ -323,6 +339,7 @@ pub fn reanchor_span_in(
     }
     let (mut remainder, mut report, mut outcomes) = reanchor(rem, &old, &new.blocks, &alignment);
     m.restyle(&new, &mut remainder);
+    m.settle(rem, &old, &new.blocks, &mut remainder, &mut report);
     refuse_cut_heads(
         rem,
         text,
