@@ -570,6 +570,33 @@ pub fn read(chart_space: &Element) -> Option<Chart> {
     })
 }
 
+/// A short label for the chart a `c:chartSpace` root shows, for a
+/// placeholder's summary: its type and its title, `pie "Sales"`. A type
+/// [`ChartType`] does not name keeps its element's name (`bar3D`); more than
+/// one plot is `combination`.
+#[must_use]
+pub fn label(chart_space: &Element) -> String {
+    let plots: Vec<&Element> = plot_area(chart_space)
+        .map(|a| {
+            a.elements()
+                .filter(|e| e.local().ends_with("Chart"))
+                .collect()
+        })
+        .unwrap_or_default();
+    let ty = match plots.as_slice() {
+        [] => "chart".to_string(),
+        [p] => type_of(p).map_or_else(
+            || p.local().trim_end_matches("Chart").to_string(),
+            |t| t.name().to_string(),
+        ),
+        _ => "combination".to_string(),
+    };
+    match kid(chart_space, "chart").and_then(title_of) {
+        Some(t) => format!("{ty} \"{}\"", crate::clip(&t, 30)),
+        None => ty,
+    }
+}
+
 fn plot_area(root: &Element) -> Option<&Element> {
     kid(kid(root, "chart")?, "plotArea")
 }

@@ -213,7 +213,14 @@ package ─────────────────────► model
   (block or inline). The model may move or delete one explicitly, and in a
   Presentation resize it by its box (§5.3); it never alters its content, and
   never creates one. (A Presentation's pictures are not placeholders: they
-  are `<picture/>` lines, §5.3.)
+  are `<picture/>` lines, §5.3.) A model reads only the summary, so it says
+  what is hidden, in at most 80 characters: the object's own description
+  or what it is and its first text (`text box: …`, `group of 16 text
+  boxes: …`, `chart: pie "Sales"`, `table 4×12, empty (gridBefore/gridAfter)`,
+  `btn: 명령 단추`, `picture with no image, 56.7×56.7pt`, `video:
+  media1.mp4 (Intro)`), and a field its outer instruction and result
+  (`field XE "index" (empty)`, `empty field`). Neither the id nor the kind
+  depends on it.
 - **Validator errors are written for the model:** line and column, the
   expected form, and the allowed names (styles, layouts, fields). Every
   error names the characters a reader cannot see or tell from a space by

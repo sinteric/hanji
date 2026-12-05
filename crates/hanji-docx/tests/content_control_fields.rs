@@ -160,11 +160,11 @@ fn corpus_controls_read_as_fields() {
     }
     assert_eq!(tw.matches("kind=\"content-control\"").count(), 2, "{tw}");
     assert!(
-        tw.contains("kind=\"content-control\" summary=\"Author: This is the Author"),
+        tw.contains("kind=\"content-control\" summary=\"Cover Pages: This is the Author This"),
         "{tw}"
     );
     assert!(
-        tw.contains("kind=\"content-control\" summary=\"Repeating content"),
+        tw.contains("kind=\"content-control\" summary=\"repeating section: Repeating content"),
         "{tw}"
     );
 }
@@ -349,7 +349,7 @@ fn a_bound_control_writes_the_document_property_and_its_other_controls() {
         "{text}"
     );
     assert!(
-        text.contains("kind=\"content-control\" summary=\"Author: Ada\""),
+        text.contains("kind=\"content-control\" summary=\"repeating section: Ada\""),
         "{text}"
     );
     assert!(
