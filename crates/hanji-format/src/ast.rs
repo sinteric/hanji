@@ -104,6 +104,10 @@ pub enum SlideItem {
     /// series="…"/>`: a chart and its data (round 11 B); a new one has no
     /// id or name.
     Chart(ChartItem),
+    /// `<diagram id="…" name="…" box="…" layout=…>`, one `- text` line per
+    /// node (a child indented by two spaces), `</diagram>`: a SmartArt
+    /// graphic's nodes (round 16 A).
+    Diagram(DiagramItem),
 }
 
 /// Where an object is (§5.3): its box in EMU as written (the text shows
@@ -293,6 +297,7 @@ pub enum SlotObject {
     Picture(PictureItem),
     Table(Box<TableItem>),
     Chart(Box<ChartItem>),
+    Diagram(Box<DiagramItem>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -351,6 +356,27 @@ pub struct ChartItem {
     pub ty: String,
     pub title: Option<String>,
     pub data: crate::chart::ChartData,
+}
+
+/// A slide's SmartArt graphic (round 16 A): its frame, its layout's short
+/// name and its nodes, at most two levels of plain paragraphs.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct DiagramItem {
+    /// Empty in a slot (its marker holds its box).
+    pub id: String,
+    pub name: String,
+    pub geom: Option<Geom>,
+    /// The last segment of the layout's `uniqueId` (`vList5`).
+    pub layout: String,
+    pub nodes: Vec<DiagramNode>,
+}
+
+/// A diagram's node: its paragraphs (none for an empty node) and, at the
+/// top level, its children.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct DiagramNode {
+    pub paras: Vec<String>,
+    pub children: Vec<DiagramNode>,
 }
 
 /// A slide's table (§5.3): its frame, column widths, table style and the
@@ -505,7 +531,8 @@ impl Presentation {
                     SlideItem::Object(_)
                     | SlideItem::Line(_)
                     | SlideItem::Picture(_)
-                    | SlideItem::Chart(_) => {}
+                    | SlideItem::Chart(_)
+                    | SlideItem::Diagram(_) => {}
                 }
             }
         }

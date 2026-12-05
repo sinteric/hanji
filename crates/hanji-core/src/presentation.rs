@@ -45,6 +45,10 @@ pub fn chart_key(id: &str) -> String {
     format!("chart:{id}")
 }
 
+pub fn diagram_key(id: &str) -> String {
+    format!("diagram:{id}")
+}
+
 /// What a head stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -89,6 +93,11 @@ pub enum HeadKind<'a> {
         id: &'a str,
         name: &'a str,
     },
+    /// A SmartArt graphic, its layout and nodes in its place.
+    Diagram {
+        id: &'a str,
+        name: &'a str,
+    },
 }
 
 pub fn kind(h: &Head) -> HeadKind<'_> {
@@ -108,6 +117,8 @@ pub fn kind(h: &Head) -> HeadKind<'_> {
         HeadKind::Table { id, name: &h.label }
     } else if let Some(id) = h.key.strip_prefix("chart:") {
         HeadKind::Chart { id, name: &h.label }
+    } else if let Some(id) = h.key.strip_prefix("diagram:") {
+        HeadKind::Diagram { id, name: &h.label }
     } else {
         HeadKind::Slide { layout: &h.label }
     }
@@ -146,6 +157,10 @@ pub fn slot_object_head(name: &str, object: &fmt::SlotObject, geom: Option<fmt::
             geom,
             ..(**c).clone()
         })),
+        fmt::SlotObject::Diagram(d) => Place::Diagram(Box::new(fmt::DiagramItem {
+            geom,
+            ..(**d).clone()
+        })),
         _ => return slot_head(name, geom),
     };
     Block::Head(Head {
@@ -176,16 +191,23 @@ pub fn slot_object(h: &Head) -> Option<fmt::SlotObject> {
             geom: None,
             ..(**c).clone()
         }))),
+        Some(Place::Diagram(d)) => Some(fmt::SlotObject::Diagram(Box::new(fmt::DiagramItem {
+            geom: None,
+            ..(**d).clone()
+        }))),
         _ => None,
     }
 }
 
-/// Whether a head is a slot holding a picture, table or chart.
+/// Whether a head is a slot holding a picture, table, chart or diagram.
 pub fn holds_object(h: &Head) -> bool {
     matches!(kind(h), HeadKind::Slot { .. })
         && matches!(
             h.place,
-            Some(Place::Picture(_)) | Some(Place::Table(_)) | Some(Place::Chart(_))
+            Some(Place::Picture(_))
+                | Some(Place::Table(_))
+                | Some(Place::Chart(_))
+                | Some(Place::Diagram(_))
         )
 }
 
@@ -259,6 +281,16 @@ pub fn chart_head(c: &fmt::ChartItem) -> Block {
     })
 }
 
+pub fn diagram_head(d: &fmt::DiagramItem) -> Block {
+    Block::Head(Head {
+        level: 1,
+        key: diagram_key(&d.id),
+        label: d.name.clone(),
+        place: Some(Place::Diagram(Box::new(d.clone()))),
+        look: Default::default(),
+    })
+}
+
 /// A head's box, when it has one.
 pub fn geom_of(h: &Head) -> Option<fmt::Geom> {
     match &h.place {
@@ -267,6 +299,7 @@ pub fn geom_of(h: &Head) -> Option<fmt::Geom> {
         Some(Place::Picture(p)) => p.geom,
         Some(Place::Table(t)) => t.geom,
         Some(Place::Chart(c)) => c.geom,
+        Some(Place::Diagram(d)) => d.geom,
         _ => None,
     }
 }
@@ -370,6 +403,10 @@ pub fn resolve(
                 }
                 fmt::SlideItem::Chart(c) => {
                     blocks.push(chart_head(c));
+                    vec![]
+                }
+                fmt::SlideItem::Diagram(d) => {
+                    blocks.push(diagram_head(d));
                     vec![]
                 }
                 _ => vec![],
@@ -511,6 +548,11 @@ pub fn unresolve(
             HeadKind::Chart { .. } => {
                 if let (Some(s), Some(Place::Chart(c))) = (pres.slides.last_mut(), &h.place) {
                     s.items.push(fmt::SlideItem::Chart((**c).clone()));
+                }
+            }
+            HeadKind::Diagram { .. } => {
+                if let (Some(s), Some(Place::Diagram(d))) = (pres.slides.last_mut(), &h.place) {
+                    s.items.push(fmt::SlideItem::Diagram((**d).clone()));
                 }
             }
         }

@@ -41,9 +41,9 @@ date.
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          7 |    24 |
 | hwpx   |    16 |      0 |          6 |    14 |
-| pptx   |    27 |      0 |          6 |     9 |
+| pptx   |    27 |      0 |          3 |     3 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         22 |    51 |
+| all    |   102 |      0 |         19 |    45 |
 
 ## By kind, most first
 
@@ -51,7 +51,6 @@ date.
 | ------ | --------------- | ----: | ----: |
 | docx   | drawing         |    11 |     5 |
 | hwpx   | table           |     7 |     3 |
-| pptx   | diagram         |     6 |     3 |
 | docx   | field           |     4 |     2 |
 | docx   | table           |     3 |     2 |
 | hwpx   | text            |     3 |     1 |
@@ -100,7 +99,7 @@ date.
 | `crates/hanji-hwpx/corpus/table-text.hwpx`                           | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/tb-img-03.hwpx`                            | hwpx   |     0 | |
 | `crates/hanji-pptx/corpus/45545_Comment.pptx`                        | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/60810.pptx`                                | pptx   |     4 | diagram 4 |
+| `crates/hanji-pptx/corpus/60810.pptx`                                | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/EmbeddedVideo.pptx`                        | pptx   |     1 | picture 1 |
 | `crates/hanji-pptx/corpus/SampleShow.pptx`                           | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/SimpleMacro.pptm`                          | pptx   |     0 | |
@@ -113,13 +112,13 @@ date.
 | `crates/hanji-pptx/corpus/ext-rels.pptx`                             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/korean-deck.pptx`                          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/layouts.pptx`                              | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/ph-populated-placeholders.pptx`            | pptx   |     1 | diagram 1 |
+| `crates/hanji-pptx/corpus/ph-populated-placeholders.pptx`            | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/ph-unpopulated-placeholders.pptx`          | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/prs-notes.pptx`                            | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shapes.pptx`                               | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-access-ole-object.pptx`                | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/shp-groupshape.pptx`                       | pptx   |     0 | |
-| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     1 | diagram 1 |
+| `crates/hanji-pptx/corpus/shp-shapes.pptx`                           | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/sld-notes.pptx`                            | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/tbl-cell.pptx`                             | pptx   |     0 | |
 | `crates/hanji-pptx/corpus/turns-deck.pptx`                           | pptx   |     1 | picture 1 |

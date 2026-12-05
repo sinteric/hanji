@@ -116,8 +116,9 @@ fn a_slot_holding_a_picture_table_or_chart_shows_its_line_and_getput_holds() {
         assert!(imp.text.contains(form), "{form}\n{}", imp.text);
     }
     assert!(
-        imp.text
-            .contains("::diagram box=\"216 162 288 216\"::\n<keep id=\"kk3hl\" kind=\"diagram\""),
+        imp.text.contains(
+            "::diagram box=\"216 162 288 216\"::\n<diagram layout=AlternatingHexagons>\n-\n  -\n"
+        ),
         "{}",
         imp.text
     );

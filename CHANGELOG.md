@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Show pptx SmartArt graphics in a Presentation's text (DESIGN.md §5.3
+  Diagrams, §10 item 21; fluency round 16, A): `<diagram id name box
+  layout=vList5>`, one `- text` line per node (a child indented two
+  spaces, `<p/>` between a node's paragraphs, a bare `-` an empty node),
+  then `</diagram>`, instead of `<keep kind="diagram"/>`; in a slot, the
+  marker then `<diagram layout=…>`, and in a group one of its objects.
+  Nodes are read from the data model in `srcOrd` order. Written as the
+  data model, which PowerPoint lays the graphic out from: a text edit
+  rewrites the nodes' `dgm:t` and the same text in the drawing cache, each
+  character keeping its run; an added, deleted or moved node rewrites the
+  points and `parOf` connections (fresh ids, `parTrans`/`sibTrans` points,
+  `srcOrd` renumbered) and drops the drawing cache, its relationship,
+  override and `dsp:dataModelExt`; a box edit writes the frame only;
+  deleting the block takes the frame and its parts. Unchanged, the parts
+  stay byte for byte. A new graphic, a changed layout, a third level and
+  formatting inside a node are refused with the reason; a graphic beyond
+  two levels of plain text stays a placeholder. Corpus keeps: 51 → 45
+  (pptx `diagram` 6 → 0; `60810.pptx` 4 → 0, `shp-shapes.pptx` and
+  `ph-populated-placeholders.pptx` 1 → 0).
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a
