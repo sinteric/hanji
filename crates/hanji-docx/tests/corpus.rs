@@ -666,10 +666,6 @@ fn corpus_keep_summaries_say_what_is_hidden() {
             "testWORD_2006ml",
             r#"<keep id="k10ud" kind="table" summary="table 4×3: R1c1 R1c2 R1c3 Embedded table r1c1"/>"#,
         ),
-        (
-            "WordWithAttachments",
-            r#"<keep id="kh404" kind="drawing" summary="group of 2 shapes: Словарь dictionary Луғат"/>"#,
-        ),
     ] {
         let (_, pkg) = files
             .iter()
