@@ -867,5 +867,116 @@ fn restructure(
         }
     }
     list.children.extend(new_cxns.into_iter().map(Node::El));
+    reorder_pres(root, &place);
     Ok(())
+}
+
+/// Puts each presentation point's children, in runs by the sibling nodes
+/// they show, in those nodes' new order (`place`), which PowerPoint lays the
+/// graphic out from. A last run shorter than the others by its trailing
+/// points (a spacer) stays so: those points move to the old last node.
+fn reorder_pres(root: &mut Element, place: &BTreeMap<String, (String, usize)>) {
+    let mut pres: BTreeMap<String, (String, String)> = BTreeMap::new();
+    for p in root
+        .child("dgm:ptLst")
+        .into_iter()
+        .flat_map(|l| l.elements())
+    {
+        if let (true, Some(id), Some(s)) =
+            (pt_type(p) == "pres", p.get("modelId"), p.child("dgm:prSet"))
+        {
+            let get = |k: &str| s.get(k).unwrap_or_default();
+            pres.insert(id, (get("presAssocID"), get("presName")));
+        }
+    }
+    let mut kids: BTreeMap<String, Vec<(usize, String)>> = BTreeMap::new();
+    for c in root
+        .child("dgm:cxnLst")
+        .into_iter()
+        .flat_map(|l| l.elements())
+    {
+        if let (true, Some(s), Some(d)) =
+            (cxn_type(c) == "presParOf", c.get("srcId"), c.get("destId"))
+        {
+            let ord = c.get("srcOrd").and_then(|o| o.parse().ok()).unwrap_or(0);
+            kids.entry(s).or_default().push((ord, d));
+        }
+    }
+    let names = |v: &[String]| -> Vec<String> { v.iter().map(|d| pres[d].1.clone()).collect() };
+    let mut ords: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut moved: BTreeMap<String, String> = BTreeMap::new();
+    for (s, mut ks) in kids {
+        ks.sort();
+        let mut runs: Vec<(String, Vec<String>)> = vec![];
+        for (_, d) in ks {
+            let Some(a) = pres
+                .get(&d)
+                .map(|p| p.0.clone())
+                .filter(|a| place.contains_key(a))
+            else {
+                runs.clear();
+                break;
+            };
+            match runs.last_mut() {
+                Some((n, v)) if *n == a => v.push(d),
+                _ => runs.push((a, vec![d])),
+            }
+        }
+        let distinct: BTreeSet<&String> = runs.iter().map(|r| &r.0).collect();
+        let parents: BTreeSet<&String> = runs.iter().map(|r| &place[&r.0].0).collect();
+        if runs.len() < 2 || distinct.len() != runs.len() || parents.len() != 1 {
+            continue;
+        }
+        let (first, last) = (names(&runs[0].1), names(&runs[runs.len() - 1].1));
+        let tail = match first.strip_prefix(last.as_slice()) {
+            Some(t) if first.len() > last.len() => t.to_vec(),
+            _ => vec![],
+        };
+        let old_last = runs[runs.len() - 1].0.clone();
+        runs.sort_by_key(|r| place[&r.0].1);
+        let k = runs.len() - 1;
+        if !tail.is_empty() && runs[k].0 != old_last && names(&runs[k].1).ends_with(&tail) {
+            let at = runs[k].1.len() - tail.len();
+            let spill = runs[k].1.split_off(at);
+            let to = runs.iter_mut().find(|r| r.0 == old_last).unwrap();
+            moved.extend(spill.iter().map(|d| (d.clone(), old_last.clone())));
+            to.1.extend(spill);
+        }
+        for (k, d) in runs.into_iter().flat_map(|r| r.1).enumerate() {
+            ords.insert((s.clone(), d), k);
+        }
+    }
+    if let Some(list) = root.child_mut("dgm:cxnLst") {
+        for c in list.elements_mut() {
+            let (s, d) = (
+                c.get("srcId").unwrap_or_default(),
+                c.get("destId").unwrap_or_default(),
+            );
+            match cxn_type(c).as_str() {
+                "presParOf" => {
+                    if let Some(k) = ords.get(&(s, d)).map(|k| k.to_string()) {
+                        if c.get("srcOrd").as_deref() != Some(&k) {
+                            c.set("srcOrd", &k);
+                        }
+                    }
+                }
+                "presOf" => {
+                    if let Some(n) = moved.get(&d) {
+                        c.set("srcId", n);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    if let Some(list) = root.child_mut("dgm:ptLst") {
+        for p in list.elements_mut() {
+            let Some(n) = p.get("modelId").and_then(|id| moved.get(&id).cloned()) else {
+                continue;
+            };
+            if let Some(s) = p.child_mut("dgm:prSet") {
+                s.set("presAssocID", &n);
+            }
+        }
+    }
 }

@@ -498,3 +498,91 @@ fn a_slot_diagram_is_edited_as_a_free_one() {
     whole(&parts, "ppt/diagrams/data1.xml");
     cache_gone(&parts, "ppt/slides/slide8.xml", "ppt/diagrams/drawing1.xml");
 }
+
+/// The `presName` of each child of the presentation point named `parent`
+/// (the one whose node reads as `of`, or the only one), in `srcOrd` order,
+/// with the text of the node it shows.
+fn pres_children(r: &xml::Element, parent: &str, of: Option<&str>) -> Vec<(String, String)> {
+    let pts: Vec<&xml::Element> = r.child("dgm:ptLst").unwrap().elements().collect();
+    let by_id = |id: &str| {
+        *pts.iter()
+            .find(|p| p.get("modelId").as_deref() == Some(id))
+            .unwrap()
+    };
+    let pr = |p: &xml::Element, k: &str| {
+        p.child("dgm:prSet")
+            .and_then(|s| s.get(k))
+            .unwrap_or_default()
+    };
+    let shows = |p: &xml::Element| by_id(&pr(p, "presAssocID")).text_of(&["a:t"]);
+    let src = pts
+        .iter()
+        .find(|p| pr(p, "presName") == parent && of.is_none_or(|t| shows(p).starts_with(t)))
+        .and_then(|p| p.get("modelId"))
+        .unwrap();
+    let mut kids: Vec<(i64, String)> = r
+        .child("dgm:cxnLst")
+        .unwrap()
+        .elements()
+        .filter(|c| c.get("type").as_deref() == Some("presParOf"))
+        .filter(|c| c.get("srcId").as_deref() == Some(&src))
+        .map(|c| {
+            (
+                c.get("srcOrd").unwrap().parse().unwrap(),
+                c.get("destId").unwrap(),
+            )
+        })
+        .collect();
+    kids.sort();
+    assert_eq!(
+        kids.iter().map(|k| k.0).collect::<Vec<_>>(),
+        (0..kids.len() as i64).collect::<Vec<_>>()
+    );
+    kids.iter()
+        .map(|(_, d)| (pr(by_id(d), "presName"), shows(by_id(d))))
+        .collect()
+}
+
+#[test]
+fn a_reorder_moves_the_presentation_points_with_their_nodes() {
+    let imp = import(&deck("60810.pptx"));
+    let second = "- This approach allows us to:\n  - Work out whether we will have the talent we need for specific types of roles in the future\n  - Better plan all the career steps an employee needs to take to fulfill their potential\n  - Target our hiring to fill future gaps as well as current gaps\n";
+    let third = "- Succession pools provide the start point for succession planning\n  - We start succession planning for a specific role by reviewing the full list of people that we believe have the potential to do that type of role in the future\n  - Starting with a pool means we avoid the usual suspects syndrome – it is more inclusive \n";
+    let swapped = "- Succession pools provide the start point for succession planning\n  - Starting with a pool means we avoid the usual suspects syndrome – it is more inclusive \n  - We start succession planning for a specific role by reviewing the full list of people that we believe have the potential to do that type of role in the future\n";
+    let text = replaced(
+        &imp.text,
+        &format!("{second}{third}"),
+        &format!("{swapped}{second}"),
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    let r = whole(&parts, "ppt/diagrams/data2.xml");
+    let list = pres_children(&r, "theList", None);
+    let shown: Vec<(&str, &str)> = list
+        .iter()
+        .map(|(n, t)| (n.as_str(), t.split_whitespace().next().unwrap_or("")))
+        .collect();
+    assert_eq!(
+        shown,
+        vec![
+            ("compNode", "We"),
+            ("aSpace", "We"),
+            ("compNode", "Succession"),
+            ("aSpace", "Succession"),
+            ("compNode", "This"),
+        ]
+    );
+    let inner = pres_children(&r, "theInnerList", Some("Succession"));
+    let shown: Vec<(&str, &str)> = inner
+        .iter()
+        .map(|(n, t)| (n.as_str(), t.split_whitespace().next().unwrap_or("")))
+        .collect();
+    assert_eq!(
+        shown,
+        vec![
+            ("childNode", "Starting"),
+            ("aSpace2", "Starting"),
+            ("childNode", "We"),
+        ]
+    );
+}

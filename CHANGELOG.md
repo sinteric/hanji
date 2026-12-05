@@ -14,7 +14,9 @@
   character keeping its run; an added, deleted or moved node rewrites the
   points and `parOf` connections (fresh ids, `parTrans`/`sibTrans` points,
   `srcOrd` renumbered) and drops the drawing cache, its relationship,
-  override and `dsp:dataModelExt`; a box edit writes the frame only;
+  override and `dsp:dataModelExt`, and reorders the presentation points
+  (`presParOf` `srcOrd`) with their nodes, the last node still without a
+  spacer, since PowerPoint lays the graphic out from them; a box edit writes the frame only;
   deleting the block takes the frame and its parts. Unchanged, the parts
   stay byte for byte. A new graphic, a changed layout, a third level and
   formatting inside a node are refused with the reason; a graphic beyond

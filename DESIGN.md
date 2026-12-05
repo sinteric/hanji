@@ -1346,9 +1346,11 @@ layout: Two Content
     added, deleted or moved node rewrites the points and connections: a new
     node is a `node` point with fresh `parTrans`/`sibTrans` points and a
     `parOf` connection, a deleted node takes its children, connections and
-    presentation points, `srcOrd` is renumbered, and the drawing cache, its
-    slide relationship, its content-type override and the
-    `dsp:dataModelExt` go, so PowerPoint lays the graphic out again. A
+    presentation points, `srcOrd` is renumbered, the presentation points
+    under each `presParOf` parent are put in their nodes' new order (the
+    last node still without its spacer), since PowerPoint lays the graphic
+    out from them, and the drawing cache, its slide relationship, its
+    content-type override and the `dsp:dataModelExt` go. A
     moved or resized box writes the frame's `a:xfrm` only; a deleted block
     takes the frame and its parts.
   - Refused, with the reason: a new `<diagram>` (a graphic is made in
