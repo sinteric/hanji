@@ -15,11 +15,14 @@
 //!   before it when a table or the end of its cell or document follows);
 //! - a changed paragraph or run property is `w:pPrChange` / `w:rPrChange`
 //!   holding the imported properties;
-//! - an inserted or deleted table has each row marked in `w:trPr`.
+//! - an inserted or deleted table has each row marked in `w:trPr`;
+//! - a text box or WordArt whose text changed is its imported run in
+//!   `w:del`, then a run with the edited object (new shape ids) in `w:ins`.
 //!
 //! What cannot be tracked faithfully is refused with the reason: an edit
 //! that deletes or moves a placeholder (a field, another author's tracked
 //! change, a note reference, a moved picture, which would be written twice),
+//! a changed or deleted text box or WordArt outside a run,
 //! text inside a field's result, a section break inserted or deleted,
 //! changed table shape, style or position, a changed style line or cell box (fill,
 //! borders, valign), and a whole-file rewrite whose alignment
@@ -34,6 +37,7 @@ use hanji_core::{
 };
 use hanji_format::{Atom, Cell, CellPara, Inline, Marks, Props, Unit};
 
+use crate::drawing::{is_drawing, ShapeIds};
 use crate::export::{with_marks, Exporter};
 use crate::numbering::Numbering;
 use crate::ooxml::{
@@ -376,11 +380,7 @@ impl Track {
                 w
             }
             St::Del => {
-                r.walk_mut(&mut |e| match e.name.as_str() {
-                    "w:t" => e.name = "w:delText".into(),
-                    "w:instrText" => e.name = "w:delInstrText".into(),
-                    _ => {}
-                });
+                deleted_text(&mut r);
                 let mut w = self.rev("w:del");
                 w.children.push(Node::El(r));
                 w
@@ -541,6 +541,15 @@ impl Track {
     }
 }
 
+fn deleted_text(e: &mut Element) {
+    match e.name.as_str() {
+        "w:t" => e.name = "w:delText".into(),
+        "w:instrText" => e.name = "w:delInstrText".into(),
+        "w:drawing" | "w:pict" | "w:object" | "mc:AlternateContent" => {}
+        _ => e.elements_mut().for_each(deleted_text),
+    }
+}
+
 fn ensure_ppr(p: &mut Element) -> &mut Element {
     if p.child("w:pPr").is_none() {
         p.children.insert(0, Node::El(Element::new("w:pPr")));
@@ -558,6 +567,7 @@ struct Side<'a> {
     owner: HashMap<Path, Vec<Option<&'a Entry>>>,
     eff: HashMap<Path, Vec<Marks>>,
     keeps: HashMap<&'a str, &'a Entry>,
+    drawings: HashMap<Path, Vec<&'a Entry>>,
 }
 
 impl<'a> Side<'a> {
@@ -570,6 +580,7 @@ impl<'a> Side<'a> {
             owner: HashMap::new(),
             eff: HashMap::new(),
             keeps: HashMap::new(),
+            drawings: HashMap::new(),
         };
         for e in &rem.entries {
             match e.kind {
@@ -579,6 +590,9 @@ impl<'a> Side<'a> {
                 Kind::Run => runs.entry(&e.path).or_default().push(e),
                 Kind::Keep | Kind::Bkeep => {
                     s.keeps.insert(e.meta.keep.as_ref().unwrap().id.as_str(), e);
+                }
+                Kind::Wrap if is_drawing(e) => {
+                    s.drawings.entry(e.path.clone()).or_default().push(e)
                 }
                 _ => {}
             }
@@ -597,6 +611,17 @@ impl<'a> Side<'a> {
             s.eff.insert(path, eff);
         }
         s
+    }
+
+    fn drawing(&self, pos: &Option<Pos>) -> Option<&'a Entry> {
+        let Some(Pos::Unit(p, u)) = pos else {
+            return None;
+        };
+        self.drawings
+            .get(p)?
+            .iter()
+            .copied()
+            .find(|e| e.start.is_some_and(|s| s <= *u) && e.end.is_some_and(|en| *u < en))
     }
 
     fn unit(&self, path: &Path, u: usize) -> Unit {
@@ -787,6 +812,7 @@ struct Merge<'a> {
     /// Merged paragraphs whose properties the current text states (§5.2):
     /// their mark is a new paragraph's, and that paragraph has text.
     stated: HashSet<Path>,
+    replaced: HashSet<u64>,
 }
 
 impl<'a> Merge<'a> {
@@ -813,6 +839,7 @@ impl<'a> Merge<'a> {
             old_covered: HashMap::new(),
             depth: 0,
             stated: HashSet::new(),
+            replaced: HashSet::new(),
         }
     }
 
@@ -1046,6 +1073,7 @@ impl<'a> Merge<'a> {
         mp: &[usize],
     ) -> Result<(Inline, String, Option<hanji_core::ListItem>, Props), String> {
         let mp = mp.to_vec();
+        let units = self.objects_replaced(units)?;
         let mut out = vec![];
         let mut revs = vec![];
         for (k, it) in units.iter().enumerate() {
@@ -1179,6 +1207,109 @@ impl<'a> Merge<'a> {
             item,
             props,
         ))
+    }
+
+    fn objects_replaced(&mut self, units: &[It]) -> Result<Vec<It>, String> {
+        let id = |d: Option<&Entry>| d.map(|e| e.id);
+        let mut changed: Vec<u64> = vec![];
+        for it in units {
+            let (o, n) = (id(self.old.drawing(&it.old)), id(self.new.drawing(&it.new)));
+            if it.st != St::Eq || o != n {
+                for x in [o, n].into_iter().flatten() {
+                    if !changed.contains(&x) {
+                        changed.push(x);
+                    }
+                }
+            }
+        }
+        let mut seq = units.to_vec();
+        for d in changed {
+            seq = self.object_replaced(seq, d)?;
+        }
+        Ok(seq)
+    }
+
+    fn object_replaced(&mut self, seq: Vec<It>, id: u64) -> Result<Vec<It>, String> {
+        let in_old = |it: &It| self.old.drawing(&it.old).is_some_and(|e| e.id == id);
+        let in_new = |it: &It| self.new.drawing(&it.new).is_some_and(|e| e.id == id);
+        let runless = self
+            .old
+            .drawings
+            .values()
+            .chain(self.new.drawings.values())
+            .flatten()
+            .any(|e| e.id == id && e.meta.run.is_none());
+        if runless {
+            return Err("the edit changes or deletes the text of a text box or WordArt that is not inside a run, \
+                        which is not written as a tracked change yet; export without tracked changes"
+                .into());
+        }
+        let mut split = Vec::with_capacity(seq.len() + 8);
+        for it in seq {
+            if it.st == St::Eq && (in_old(&it) || in_new(&it)) {
+                split.push(It {
+                    st: St::Del,
+                    old: it.old,
+                    new: None,
+                });
+                split.push(It {
+                    st: St::Ins,
+                    old: None,
+                    new: it.new,
+                });
+            } else {
+                split.push(it);
+            }
+        }
+        let member = |it: &It| match it.st {
+            St::Del => in_old(it),
+            St::Ins => in_new(it),
+            St::Eq => false,
+        };
+        let (Some(lo), Some(hi)) = (
+            split.iter().position(member),
+            split.iter().rposition(member),
+        ) else {
+            return Ok(split);
+        };
+        let first_old = split.iter().position(|it| it.st == St::Del && in_old(it));
+        let first_new = split.iter().position(|it| it.st == St::Ins && in_new(it));
+        let (mut before, mut olds, mut news, mut after) = (vec![], vec![], vec![], vec![]);
+        for (k, it) in split[lo..=hi].iter().enumerate() {
+            let k = lo + k;
+            if member(it) {
+                if it.st == St::Del {
+                    olds.push(it.clone());
+                } else {
+                    news.push(it.clone());
+                }
+                continue;
+            }
+            let first = match it.st {
+                St::Eq => {
+                    return Err("the edit moves text across a text box or WordArt whose text it also changes, \
+                                which is not written as a tracked change yet; export without tracked changes"
+                        .into())
+                }
+                St::Del => first_old,
+                St::Ins => first_new,
+            };
+            if first.is_none_or(|f| k < f) {
+                before.push(it.clone());
+            } else {
+                after.push(it.clone());
+            }
+        }
+        if !news.is_empty() {
+            self.replaced.insert(id);
+        }
+        let mut out = split[..lo].to_vec();
+        out.extend(before);
+        out.extend(olds);
+        out.extend(news);
+        out.extend(after);
+        out.extend_from_slice(&split[hi + 1..]);
+        Ok(out)
     }
 
     /// Why a placeholder cannot be inserted or deleted as a tracked change, if it cannot.
@@ -1548,6 +1679,17 @@ impl<'a> Merge<'a> {
             next
         };
         let live: HashSet<u64> = self.new.rem.entries.iter().map(|e| e.id).collect();
+        let mut shapes = ShapeIds::default();
+        for r in [self.old.rem, self.new.rem] {
+            for p in r.parts.iter().filter(|p| p.name.ends_with(".xml")) {
+                shapes.scan(&String::from_utf8_lossy(&p.data));
+            }
+            r.shell.iter().for_each(|x| shapes.scan(x));
+            r.entries
+                .iter()
+                .flat_map(|e| &e.xml)
+                .for_each(|x| shapes.scan(x));
+        }
         let lost =
             || "an entry of the current revision has no place in the merged document".to_string();
         for e in &self.new.rem.entries {
@@ -1625,6 +1767,9 @@ impl<'a> Merge<'a> {
                         );
                     }
                     (x.path, x.start, x.end) = (p, Some(a), Some(b));
+                    if self.replaced.contains(&e.id) {
+                        x.xml[0] = shapes.fresh(&x.xml[0]);
+                    }
                     if is_shown_field(e) {
                         self.check_field(e, &x)?;
                     }
@@ -1767,7 +1912,7 @@ impl<'a> Merge<'a> {
                     );
                 }
                 Kind::Wrap if is_block_sdt(e) && !live.contains(&e.id) => continue,
-                Kind::Wrap if !live.contains(&e.id) => {
+                Kind::Wrap if !live.contains(&e.id) || self.replaced.contains(&e.id) => {
                     let (s, en) = (e.start.unwrap(), e.end.unwrap());
                     if en <= s {
                         continue;
