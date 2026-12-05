@@ -837,20 +837,7 @@ impl<'a> Importer<'a> {
             }
         };
         let shell = p.shell();
-        // The fingerprint leaves out what the text shows (§5.2); an empty
-        // paragraph's properties it cannot show are marked `unshown`.
-        let mut rest = ppr.cloned();
-        if let Some(r) = &mut rest {
-            for n in std::iter::once("w:pStyle").chain(format::SHOWN_PPR) {
-                remove_child(r, n);
-            }
-        }
-        let rest = rest.filter(|r| !r.children.is_empty() || !r.attrs.is_empty());
-        let f = if shell.attrs.is_empty() && rest.is_none() {
-            String::new()
-        } else {
-            self.fp(&[Some(&shell), rest.as_ref()])
-        };
+        let f = ppr_fp(self.scope, &shell, ppr);
         let xml = std::iter::once(self.frag(&shell))
             .chain(ppr.map(|x| self.frag(x)))
             .collect();
@@ -1681,6 +1668,23 @@ impl<'a> Importer<'a> {
         e.end = Some(end);
         e.meta.aux = aux;
         Ok(())
+    }
+}
+
+// The fingerprint leaves out what the text shows (§5.2); an empty
+// paragraph's properties it cannot show are marked `unshown`.
+pub(crate) fn ppr_fp(scope: &Scope, shell: &Element, ppr: Option<&Element>) -> String {
+    let mut rest = ppr.cloned();
+    if let Some(r) = &mut rest {
+        for n in std::iter::once("w:pStyle").chain(format::SHOWN_PPR) {
+            remove_child(r, n);
+        }
+    }
+    let rest = rest.filter(|r| !r.children.is_empty() || !r.attrs.is_empty());
+    if shell.attrs.is_empty() && rest.is_none() {
+        String::new()
+    } else {
+        fp(scope, &[Some(shell), rest.as_ref()])
     }
 }
 
