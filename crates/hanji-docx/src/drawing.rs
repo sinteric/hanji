@@ -1,9 +1,10 @@
 //! DOCX drawings whose inner text the model can edit: a text box
 //! (`w:txbxContent` / VML `v:textbox`) whose content is ordinary text in
-//! one paragraph is that text; geometry, anchoring, styling and the original
-//! XML stay as a `Wrap`. Pictures, charts, groups, OLE previews, empty
-//! shapes, and boxes that hold more than one paragraph, a table or nested
-//! objects stay `<keep kind="drawing"/>`.
+//! one paragraph is that text, and so is a VML WordArt's one-line
+//! `v:textpath string`; geometry, anchoring, styling and the original XML
+//! stay as a `Wrap`. Pictures, charts, groups, OLE previews, empty shapes,
+//! multi-line WordArt, and boxes that hold more than one paragraph, a table
+//! or nested objects stay `<keep kind="drawing"/>`.
 
 use hanji_core::{Entry, Kind};
 use hanji_package::xml::{self, is_blank, Element, Node};
@@ -79,8 +80,8 @@ pub(crate) fn is_drawing(e: &Entry) -> bool {
         )
 }
 
-/// The body a drawing's text box can show, when that is ordinary one-line
-/// text in a single paragraph.
+/// The body a drawing's text box or VML WordArt can show, when that is
+/// ordinary one-line text in a single paragraph or `v:textpath string`.
 pub fn shown(el: &Element) -> Option<String> {
     if !matches!(el.local(), "drawing" | "pict" | "AlternateContent") {
         return None;
@@ -89,33 +90,98 @@ pub fn shown(el: &Element) -> Option<String> {
     if compound(primary) {
         return None;
     }
-    let txbx = txbx_content(primary)?;
-    let para = one_para(txbx)?;
-    para_text(para)
+    match txbx_content(primary) {
+        Some(txbx) => para_text(one_para(txbx)?),
+        None => wordart_text(primary),
+    }
 }
 
-/// `xml` of a stored drawing, with every text box's `w:t` set to `body`.
-/// Unchanged text keeps the original fragment (Choice and Fallback stay
-/// as stored).
+/// `xml` of a stored drawing, with every text box's `w:t` and every
+/// `v:textpath string` set to `body`. Unchanged text keeps the original
+/// fragment (Choice and Fallback stay as stored).
 pub fn with_body(xml: &str, body: &str) -> String {
     let mut e = xml::fragment(xml);
     if shown(&e).as_deref() == Some(body) {
         return xml.to_string();
     }
     set_all_txbx(&mut e, body);
+    set_all_textpaths(&mut e, body);
     e.to_xml()
 }
 
-/// A copy whose text-box runs are empty, so the wrap's fingerprint is the
-/// object, not the words.
+/// A copy whose text-box runs and `v:textpath string` are empty, so the
+/// wrap's fingerprint is the object, not the words.
 pub fn fingerprint_el(el: &Element) -> Element {
     let mut x = el.clone();
     x.walk_mut(&mut |e| {
         if e.local() == "t" {
             e.children.clear();
         }
+        if e.is("v:textpath") && e.attr("string").is_some() {
+            e.set("string", "");
+        }
     });
     x
+}
+
+fn wordart_text(pict: &Element) -> Option<String> {
+    if !pict.is("w:pict") {
+        return None;
+    }
+    let mut shape = None;
+    for n in &pict.children {
+        match n {
+            Node::El(e) if e.is("v:shapetype") => {}
+            Node::El(e) if e.is("v:shape") && shape.is_none() => shape = Some(e),
+            n if is_blank(n) => {}
+            _ => return None,
+        }
+    }
+    let shape = shape?;
+    let mut plain = true;
+    let mut outer = true;
+    shape.walk(&mut |e| {
+        if outer {
+            outer = false;
+            return;
+        }
+        if matches!(
+            e.local(),
+            "imagedata" | "textbox" | "txbxContent" | "shape" | "OLEObject"
+        ) {
+            plain = false;
+        }
+        if e.local() == "fill"
+            && ["r:id", "o:relid", "src"]
+                .iter()
+                .any(|k| e.attr(k).is_some())
+        {
+            plain = false;
+        }
+    });
+    if !plain {
+        return None;
+    }
+    let mut paths = shape.elements().filter(|e| e.is("v:textpath"));
+    let path = paths.next()?;
+    if paths.next().is_some() {
+        return None;
+    }
+    let body = path.get("string")?;
+    if body.is_empty() || body.contains('\n') || body.contains('\r') {
+        return None;
+    }
+    Some(body)
+}
+
+fn set_all_textpaths(e: &mut Element, body: &str) {
+    if e.is("v:textpath") && e.attr("string").is_some() {
+        e.set("string", body);
+        return;
+    }
+    for c in e.elements_mut() {
+        set_all_textpaths(c, body);
+    }
 }
 
 fn primary(el: &Element) -> &Element {
@@ -327,5 +393,127 @@ mod tests {
             "<w:r><w:t>x</w:t></w:r></w:sdtContent></w:sdt></w:p>",
         );
         assert!(shown(&fragment(&box_xml(inner))).is_none());
+    }
+
+    const SHAPETYPE: &str = r#"<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136"><v:path textpathok="t" o:connecttype="custom"/><v:textpath on="t" fitshape="t"/><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype>"#;
+
+    fn wordart(string: &str) -> String {
+        format!(
+            r##"<w:pict>{SHAPETYPE}<v:shape id="_x0000_i1027" type="#_x0000_t136" style="width:154.5pt;height:28.5pt"><v:fill color2="#aaa" type="gradient"/><v:shadow on="t" color="#4d4d4d"/><v:textpath style="font-family:&quot;Arial Black&quot;;font-size:20pt;v-text-kern:t" trim="t" fitpath="t" string="{string}"/></v:shape></w:pict>"##
+        )
+    }
+
+    #[test]
+    fn a_vml_wordart_is_shown() {
+        assert_eq!(
+            shown(&fragment(&wordart("My Text Here"))).as_deref(),
+            Some("My Text Here")
+        );
+        assert_eq!(
+            shown(&fragment(&wordart(" шу ерўда"))).as_deref(),
+            Some(" шу ерўда")
+        );
+        assert_eq!(
+            shown(&fragment(&wordart("a &amp; &lt;b&gt; &quot;c&quot;"))).as_deref(),
+            Some("a & <b> \"c\"")
+        );
+    }
+
+    #[test]
+    fn a_wordart_without_its_shapetype_is_shown() {
+        let xml = wordart("x").replace(SHAPETYPE, "");
+        assert_eq!(shown(&fragment(&xml)).as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn an_empty_or_multi_line_wordart_stays_unshown() {
+        for s in ["", "a&#10;b", "a&#xA;b", "a&#13;b", "a&#xd;b", "a\nb"] {
+            assert!(shown(&fragment(&wordart(s))).is_none(), "{s:?}");
+        }
+    }
+
+    #[test]
+    fn a_textpath_without_a_string_stays_unshown() {
+        let xml = wordart("x").replace(r#" string="x""#, "");
+        assert!(shown(&fragment(&xml)).is_none());
+    }
+
+    #[test]
+    fn a_wordart_with_a_picture_or_a_text_box_stays_unshown() {
+        let fill = r##"<v:fill color2="#aaa" type="gradient"/>"##;
+        let pic = wordart("x").replace(fill, r#"<v:imagedata r:id="rId5" o:title=""/>"#);
+        assert!(shown(&fragment(&pic)).is_none());
+        let filled = wordart("x").replace(fill, r#"<v:fill r:id="rId5" o:title="" type="frame"/>"#);
+        assert!(shown(&fragment(&filled)).is_none());
+        let boxed = wordart("x").replace(
+            fill,
+            "<v:textbox><w:txbxContent><w:p/><w:p/></w:txbxContent></v:textbox>",
+        );
+        assert!(shown(&fragment(&boxed)).is_none());
+    }
+
+    #[test]
+    fn a_wordart_inside_a_group_stays_unshown() {
+        let inner = wordart("x")
+            .replace("<w:pict>", "<w:pict><v:group id=\"g\">")
+            .replace("</w:pict>", "</v:group></w:pict>");
+        assert!(shown(&fragment(&inner)).is_none());
+        let two = wordart("x").replace("</w:pict>", r#"<v:shape id="s2"/></w:pict>"#);
+        assert!(shown(&fragment(&two)).is_none());
+    }
+
+    #[test]
+    fn with_body_keeps_a_wordart_fragment_when_the_text_is_unchanged() {
+        let xml = wordart(" a &amp; b");
+        assert_eq!(with_body(&xml, " a & b"), xml);
+    }
+
+    #[test]
+    fn with_body_rewrites_only_the_wordart_string_escaped() {
+        let xml = wordart("My Text Here");
+        let out = with_body(&xml, "새 \"문구\" & <test>");
+        assert_eq!(
+            out,
+            xml.replace(
+                "string=\"My Text Here\"",
+                "string=\"새 &quot;문구&quot; &amp; &lt;test>\""
+            )
+        );
+        assert_eq!(
+            shown(&fragment(&out)).as_deref(),
+            Some("새 \"문구\" & <test>")
+        );
+    }
+
+    #[test]
+    fn with_body_rewrites_a_text_box_choice_and_its_wordart_fallback() {
+        let inner = p("Hello world");
+        let xml = format!(
+            r#"<mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:inline><wp:docPr id="1" name="WordArt 1"/><a:graphic><a:graphicData><wps:wsp><wps:txbx><w:txbxContent>{inner}</w:txbxContent></wps:txbx></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice><mc:Fallback>{}</mc:Fallback></mc:AlternateContent>"#,
+            wordart("Hello world")
+        );
+        assert_eq!(shown(&fragment(&xml)).as_deref(), Some("Hello world"));
+        let out = with_body(&xml, "Hi");
+        assert!(out.contains(">Hi</w:t>"), "{out}");
+        assert!(out.contains("string=\"Hi\""), "{out}");
+        assert!(!out.contains("Hello world"), "{out}");
+    }
+
+    #[test]
+    fn a_vml_wordart_in_a_vml_choice_is_shown() {
+        let xml = format!(
+            r#"<mc:AlternateContent><mc:Choice Requires="v">{}</mc:Choice><mc:Fallback/></mc:AlternateContent>"#,
+            wordart("x")
+        );
+        assert_eq!(shown(&fragment(&xml)).as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn the_fingerprint_leaves_the_wordart_string_out() {
+        let a = fingerprint_el(&fragment(&wordart("My Text Here")));
+        let b = fingerprint_el(&fragment(&wordart("Other")));
+        assert_eq!(a, b);
+        let c = fingerprint_el(&fragment(&wordart("x").replace("154.5pt", "99pt")));
+        assert_ne!(a, c);
     }
 }

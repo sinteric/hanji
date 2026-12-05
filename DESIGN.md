@@ -563,6 +563,22 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   box stays `<keep kind="drawing"/>` when its content is not this text (docx
   several paragraphs; a table, a picture, a chart, a group, OLE, empty; an
   unshown note; a picture keeps its box a placeholder for now).
+
+  A legacy VML WordArt is text, as a text box's text is (no new syntax,
+  so no fluency round, as for an object's preview picture). A docx
+  `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line
+  `string`, optionally after its `v:shapetype`, is that string, shown and
+  edited as a one-paragraph text box is. An edit writes the `string` only; in an
+  `mc:AlternateContent` it writes both the Choice's text box and the VML
+  fallback's `string`. A WordArt stays `<keep kind="drawing"/>` when its
+  string is empty or more than one line, when it sits in a group or
+  canvas, and when it has an image fill or a text box. The shape keeps its
+  size: a longer string is fitted or wrapped into it as Word does. Word for
+  Mac 16.115.1 checked it on 2026-12-05: an export of
+  `WordWithAttachments.docx` with its three WordArts edited (Korean with
+  `&` and `<`, Cyrillic, a leading space) opened with no repair prompt,
+  each shape showing its new text with its fill and shadow at its size;
+  the file Word saved from it kept the VML and read back to the same text.
 - **Pictures** (§10 item 13): a docx or hwpx picture is a Markdown image
   with its size, `![alt](src){width=113.4pt height=56.7pt}`, where it is
   anchored: inline (docx `wp:inline`, hwpx 글자처럼 취급) or floating (docx

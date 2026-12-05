@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Show a docx legacy VML WordArt as text, as a text box's text is
+  (DESIGN.md §5.1 Text boxes; no new syntax, so no fluency round): a
+  `w:pict` whose one `v:shape` holds a `v:textpath` with a one-line
+  `string`, optionally after its `v:shapetype`, is that string, shown and
+  edited as a one-paragraph text box. Left as shown, it is written back
+  byte for byte. An edit writes the `string` only; in an
+  `mc:AlternateContent` it writes both the Choice's text box and the VML
+  fallback's `string`. Deleting all of it removes the object and is
+  reported. A WordArt whose string is empty or more than one line, one in
+  a group or canvas, and one with an image fill or a text box stays
+  `<keep kind="drawing"/>`. Corpus keeps: 51 → 48 (docx `drawing` 11 → 8;
+  `WordWithAttachments.docx` 4 → 1). Checked in Word for Mac 16.115.1: no
+  repair prompt, the edited text shown with its fill and shadow.
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a
