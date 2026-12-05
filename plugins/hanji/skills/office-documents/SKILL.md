@@ -182,6 +182,14 @@ its format, an empty `<field options="…"></field>` one of its options, and
 `<field name="Author">…</field>` the document property it shows (every field
 of that property takes the same value).
 
+In a `.docx`, a Word equation is LaTeX between two `$` where it stands:
+`근의 공식은 $x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}$ 이다.` Alone in its paragraph
+it is a display equation, inside a sentence an inline one. Edit its LaTeX,
+move it, delete it with its `$`, or write a new one; money beside an equation
+is written `\$12`. A brace with cases, aligned lines, an equation number or a
+colour is refused, and an equation holding one stays a `<keep kind="math"/>`.
+`hanji guide` has the commands.
+
 In an `.hwpx`, an edit box, check box or combo box (양식 개체) is the same
 `<field …>`, filled in the same way; push buttons and radio buttons stay
 placeholders.

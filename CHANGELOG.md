@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+- Show a Word equation (OMML) as LaTeX inside `$…$` / `<math>…</math>`
+  (DESIGN.md §5.2 Equations (docx), §10 item 20, round 15 A): alone in its
+  paragraph it is Word's display equation (`m:oMathPara`), inside a
+  sentence an inline `m:oMath`. An equation is shown when everything in it
+  is in round 15's subset (fractions, binomials, scripts, roots, sums,
+  products and integrals, brackets, Greek and symbols, functions and their
+  limits, accents, overbars, matrices) and its LaTeX reads back to the same
+  equation; the rest stays `<keep kind="math"/>`. Left as shown, or edited
+  only in spacing, an equation is written back byte for byte. As Word does
+  (probes P1–P3): an edited, moved or new equation is rewritten as Word
+  writes it (Cambria Math runs, an `m:ctrlPr` per structure, no
+  `m:oMathParaPr`, `m:sty p` function names, `m:limLow` limits, `m:degHide`
+  square roots, bracket characters only when not parentheses), keeping an
+  edited equation's own run and control properties; moving one into a
+  paragraph of its own makes it display and into a sentence inline, and an
+  inline equation left alone becomes display. A new equation in a file
+  that does not declare the math namespace declares it on the document
+  root. hanji stores one LaTeX spelling per construct (`x^2`, `x^{10}`,
+  `\sum_{i=1}^{n}`, `\left(\frac{a}{b}\right)`, no spaces), so a write in
+  another spelling reports `canonicalized`. Refused with the reason: a
+  command outside the subset (named), a `$` inside an equation, an
+  unbalanced brace or bracket, Word's linear format, an empty equation and
+  one inside a text box; with tracked changes, an added, changed or deleted
+  equation. An equation takes no bold, italic or other marks. Word for Mac
+  opened an export of every construct and linearized each equation as
+  written. Corpus
+  keeps: 61 → 59 (docx `math` 2 → 0; `loadAndSave.docx` 1 → 0,
+  `testWORD_2006ml.docx` 12 → 11).
 - Show a pptx text field with no cached text yet (`a:fld`: a slide number,
   a date) as an inline tag, `<field type=slidenum/>`, its `type`
   PowerPoint's verbatim (DESIGN.md §5.2 Fields (pptx), §10 item 19), in

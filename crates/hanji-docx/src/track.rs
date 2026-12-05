@@ -1095,6 +1095,11 @@ impl<'a> Merge<'a> {
                     "the edit changes a footnote, which cannot be tracked; export without tracked changes"
                         .into(),
                 );
+            } else if matches!(&unit.atom, Atom::Math(_)) && it.st != St::Eq {
+                return Err(
+                    "the edit adds, changes or deletes an equation, which is not written as a tracked change yet; export without tracked changes"
+                        .into(),
+                );
             } else if matches!(&unit.atom, Atom::Ins(_) | Atom::Del(_)) && it.st != St::Eq {
                 return Err(
                     "the edit changes a tracked insertion or deletion, which cannot be nested; export without tracked changes"

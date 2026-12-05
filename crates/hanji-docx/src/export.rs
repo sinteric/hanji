@@ -57,6 +57,7 @@ pub struct Exporter<'a> {
     entries: &'a [Entry],
     /// The write's pictures, resolved against the package (§5.2).
     pictures: Option<&'a crate::picture::Plan<'a>>,
+    wrote_math: std::cell::Cell<bool>,
 }
 
 /// What export writes formatting against: the theme, and each paragraph
@@ -155,6 +156,7 @@ impl<'a> Exporter<'a> {
             fmt: None,
             entries,
             pictures: None,
+            wrote_math: std::cell::Cell::new(false),
         };
         for e in entries {
             match e.kind {
@@ -615,6 +617,29 @@ impl<'a> Exporter<'a> {
             .collect();
         let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
         let charts: Vec<&Entry> = wraps.iter().copied().filter(|e| is_chart(e)).collect();
+        let maths: BTreeMap<usize, Option<&Entry>> = p
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| matches!(u.atom, Atom::Math(_)))
+            .map(|(c, _)| {
+                let w = wraps
+                    .iter()
+                    .copied()
+                    .find(|w| crate::math::is_math(w) && w.start == Some(c));
+                (c, w)
+            })
+            .collect();
+        if wraps.iter().any(|w| {
+            is_drawing(w)
+                && maths
+                    .keys()
+                    .any(|c| w.start.is_some_and(|s| s <= *c) && w.end.is_some_and(|e| *c < e))
+        }) {
+            return Err(
+                "an equation cannot be written inside a text box: write it in a paragraph of the body".into(),
+            );
+        }
         for w in &wraps {
             if is_comment(w) || is_revision(w) || is_note(w) || is_form_field(w) {
                 pkeep.insert(w.start.unwrap(), w);
@@ -631,7 +656,12 @@ impl<'a> Exporter<'a> {
             markers.iter().map(|m| m.start.unwrap()).collect();
         bounds.extend(zruns.iter().map(|z| z.start.unwrap()));
         for w in &wraps {
-            if is_drawing(w) || is_symbol(w) || is_picture(w) || is_chart(w) {
+            if is_drawing(w)
+                || is_symbol(w)
+                || is_picture(w)
+                || is_chart(w)
+                || crate::math::is_math(w)
+            {
                 continue;
             }
             bounds.insert(w.start.unwrap());
@@ -711,13 +741,18 @@ impl<'a> Exporter<'a> {
         let mut segs: Vec<(usize, usize, Option<&Entry>)> = vec![];
         let mut c = 0;
         while c < n {
-            if pkeep.contains_key(&c) {
+            if pkeep.contains_key(&c) || maths.contains_key(&c) {
                 c += 1;
                 continue;
             }
             let a = c;
             c += 1;
-            while c < n && !pkeep.contains_key(&c) && !bounds.contains(&c) && key(c) == key(a) {
+            while c < n
+                && !pkeep.contains_key(&c)
+                && !maths.contains_key(&c)
+                && !bounds.contains(&c)
+                && key(c) == key(a)
+            {
                 c += 1;
             }
             segs.push((a, c, owner[a]));
@@ -755,6 +790,7 @@ impl<'a> Exporter<'a> {
             Marker(&'b Entry),
             Zrun(&'b Entry),
             Pkeep(&'b Entry),
+            Math(usize),
             Seg(usize),
         }
         let mut items: Vec<(usize, u8, u64, It)> = vec![];
@@ -767,6 +803,7 @@ impl<'a> Exporter<'a> {
                 || is_picture(w)
                 || is_chart(w)
                 || is_form_field(w)
+                || crate::math::is_math(w)
             {
                 continue;
             }
@@ -786,6 +823,9 @@ impl<'a> Exporter<'a> {
         }
         for (c, k) in &pkeep {
             items.push((*c, 1, k.seq, It::Pkeep(k)));
+        }
+        for (c, w) in &maths {
+            items.push((*c, 1, w.map_or(u64::MAX, |w| w.seq), It::Math(*c)));
         }
         for (si, s) in segs.iter().enumerate() {
             items.push((s.0, 1, s.2.map_or(u64::MAX, |o| o.seq), It::Seg(si)));
@@ -906,6 +946,17 @@ impl<'a> Exporter<'a> {
                         }
                     }
                 }
+                It::Math(c) => {
+                    let Some(Atom::Math(body)) = p.units.get(c).map(|u| &u.atom) else {
+                        return Err("an equation is missing from the text".into());
+                    };
+                    let live = match revs {
+                        Some(r) => r.iter().filter(|u| u.st != crate::track::St::Del).count(),
+                        None => n,
+                    };
+                    let x = self.equation(body, live == 1, maths.get(&c).copied().flatten())?;
+                    stack.last_mut().unwrap().1.children.push(node(x));
+                }
                 It::Zrun(z) => {
                     let mut r = assemble(&z.xml);
                     for m in rm_at.get(&Target::Zrun(z.id)).into_iter().flatten() {
@@ -961,6 +1012,37 @@ impl<'a> Exporter<'a> {
             return Err("a wrapper is not closed".into());
         }
         Ok(stack.pop().unwrap().1)
+    }
+
+    pub(crate) fn wrote_math(&self) -> bool {
+        self.wrote_math.get()
+    }
+
+    fn equation(&self, body: &str, display: bool, wrap: Option<&Entry>) -> Result<Element, String> {
+        let why = |e: String| {
+            format!(
+                "the equation ${}$ cannot be written to Word: {e}",
+                hanji_package::clip(body, 40)
+            )
+        };
+        crate::math::check(body).map_err(why)?;
+        let stored = wrap.map(|w| (fragment(&w.xml[0]), crate::math::shown_display(w)));
+        if let Some((s, was)) = &stored {
+            if crate::math::same(s, body) && *was == display {
+                return Ok(s.clone());
+            }
+        }
+        if self.track.is_some() {
+            return Err(
+                "the edit changes an equation, which cannot be a tracked change; export without tracked_changes"
+                    .into(),
+            );
+        }
+        let look = stored
+            .as_ref()
+            .map_or_else(crate::math::Look::word, |(s, _)| crate::math::Look::of(s));
+        self.wrote_math.set(true);
+        crate::math::omml(body, display, &look).map_err(why)
     }
 
     fn run_el(
@@ -1091,7 +1173,7 @@ impl<'a> Exporter<'a> {
                 Atom::NoteRef(_) => {
                     return Err("a footnote that was not in the file cannot be created".into())
                 }
-                Atom::Math(_) => return Err("math is not supported by the docx engine yet".into()),
+                Atom::Math(_) => return Err("an equation is written outside a run".into()),
                 Atom::Field(f) => {
                     return Err(format!(
                         "<field name=\"{}\"> is not a form field of this file: form fields come from the file, and only their values change",

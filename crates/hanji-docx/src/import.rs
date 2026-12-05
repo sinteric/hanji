@@ -73,6 +73,7 @@ pub struct Importer<'a> {
     images: HashMap<String, String>,
     charts: BTreeMap<String, Source>,
     chart_para: bool,
+    lone_math: bool,
     core: Core,
     control_pr: Option<Element>,
 }
@@ -118,6 +119,7 @@ impl<'a> Importer<'a> {
             images: HashMap::new(),
             charts: BTreeMap::new(),
             chart_para: false,
+            lone_math: false,
             core: Core::new(),
             control_pr: None,
         }
@@ -875,6 +877,7 @@ impl<'a> Importer<'a> {
         self.text_base = base.only(&Key::TEXT);
         self.buf.clear();
         self.chart_para = path.len() == 1 && item.is_none() && span.is_none() && self.lone_chart(p);
+        self.lone_math = lone_math(p);
         match self.control_pr.take() {
             Some(pr) => self.block_field(&pr, p, path)?,
             None => self.walk_para(p, path, span)?,
@@ -886,6 +889,17 @@ impl<'a> Importer<'a> {
             spans: vec![],
         };
         content.normalize();
+        let alone = matches!(content.units.as_slice(), [u] if matches!(u.atom, Atom::Math(_)));
+        for e in self
+            .entries
+            .iter_mut()
+            .filter(|e| crate::math::is_math(e) && e.path == path)
+        {
+            e.meta.aux = alone
+                .then(|| crate::math::DISPLAY.to_string())
+                .into_iter()
+                .collect();
+        }
         // A paragraph without text shows none of it, and keeps it (§5.2).
         self.entries[ppr_at].meta.unshown = !styled::shows(&content) && !props.is_empty();
         let item = item.map(|i| i.0);
@@ -1102,6 +1116,8 @@ impl<'a> Importer<'a> {
                 let e = &mut self.entries[idx];
                 e.end = Some(end);
                 e.meta.seq_close = close;
+            } else if let Some(latex) = self.shown_math(k) {
+                self.math(k, latex, path);
             } else if MARKERS.contains(&name) {
                 let (x, f) = (self.frag(k), self.fp(&[Some(k)]));
                 let meta = Meta {
@@ -1120,6 +1136,37 @@ impl<'a> Importer<'a> {
             i += 1;
         }
         Ok(())
+    }
+
+    fn shown_math(&self, el: &Element) -> Option<String> {
+        match el.name.as_str() {
+            "m:oMath" => crate::math::latex_of(el),
+            "m:oMathPara" if self.lone_math => crate::math::latex_of(el),
+            _ => None,
+        }
+    }
+
+    fn math(&mut self, el: &Element, latex: String, path: &[usize]) {
+        let f = self.fp(&[Some(el)]);
+        let at = self.pos();
+        let idx = self.entry(
+            Kind::Wrap,
+            vec![self.frag(el)],
+            f,
+            path,
+            Some(at),
+            None,
+            Meta {
+                tag: hanji_core::place::MATH.into(),
+                ..Default::default()
+            },
+        );
+        self.push(Atom::Math(latex), Marks::NONE);
+        let end = self.pos();
+        let close = self.seq();
+        let w = &mut self.entries[idx];
+        w.end = Some(end);
+        w.meta.seq_close = close;
     }
 
     /// A `w:sym` whose stored code the model shows: a length-1 wrap over
@@ -1748,6 +1795,15 @@ fn typed_br(c: &Element) -> Option<Atom> {
         Some("column") => Some(Atom::ColumnBreak),
         _ => None,
     }
+}
+
+fn lone_math(p: &Element) -> bool {
+    let mut kids = p.elements().filter(|e| {
+        !e.is("w:pPr")
+            && !MARKERS.contains(&e.name.as_str())
+            && !(e.is("w:r") && e.elements().all(|c| c.is("w:rPr")))
+    });
+    matches!((kids.next(), kids.next()), (Some(m), None) if m.is("m:oMathPara"))
 }
 
 /// A covered cell's paragraph: no text and nothing shown as a placeholder.
