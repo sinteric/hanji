@@ -333,9 +333,13 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   need the shared model to grow (`type=radio` with its group, `editable`,
   `label`), which waits on the docx form field code (§10 item 15) taking them. The
   value attributes follow the OWPML model (`hancom-io/hwpx-owpml-model`,
-  checked 2026-12-05); Hancom Office HWP for Mac 12.30 opened a filled-in
-  export without a repair prompt, but what it shows in each object is not
-  yet checked.
+  checked 2026-12-05). Hancom Office HWP for Mac 12.30 opened a filled-in
+  export of `form-01.hwpx` without a repair prompt and showed what was
+  written (2026-12-05, against the original side by side): the check box
+  ticked in the original showed unticked, the edit box showed `홍길동`
+  where the original showed its caption `Edit1`, and the combo box showed
+  its one item `계절 선택`, as the original also does, so a change of
+  item is not yet seen in Hancom.
 - **Fields (pptx):** a DrawingML text field (`a:fld`: a slide number, a
   date/time) whose cached `a:t` is not blank is read as that text, as a
   run's is; the field's id, type, `a:rPr` and `a:pPr` stay in the remainder
