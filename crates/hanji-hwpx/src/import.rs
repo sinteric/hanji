@@ -60,7 +60,8 @@ pub struct Stats {
 ///   that text with a `Wrap`; `<br/>` joins paragraphs. A
 ///   footnote or endnote whose body is ordinary text in one paragraph is
 ///   `[^label]` / `[^label]: body` with a `Wrap`. An `hp:autoNum` whose
-///   format is `DIGIT` is `prefix + num + suffix` with a `Wrap`.
+///   format is `DIGIT` is `prefix + num + suffix` with a `Wrap`. An
+///   `hp:compose` (글자 겹치기) is its `composeText` with a `Wrap`.
 /// - A paragraph holding pipe tables, alone or with one run of other
 ///   content (text before the tables, or after): one table block per
 ///   table, and a paragraph block for the other content when it is there;
@@ -989,6 +990,9 @@ impl<'a> Importer<'a> {
                 self.note(c, path, run_id, marks);
             } else if shown_auto_num(c).is_some() {
                 self.auto_num(c, path, run_id, marks);
+            } else if let Some(body) = crate::compose::shown(c) {
+                let fp_el = crate::compose::fingerprint(c);
+                self.char_wrap(c, &fp_el, crate::compose::TAG, &body, path, run_id, marks);
             } else if c.is("hp:equation") {
                 self.equation(c, path, run_id, marks);
             } else if let Some((sh, src)) = self.shown_picture(c) {
@@ -1038,7 +1042,23 @@ impl<'a> Importer<'a> {
             return;
         };
         let fp_el = fingerprint_auto_num(e);
-        let f = self.fp(&[Some(&fp_el)]);
+        self.char_wrap(e, &fp_el, "hp:autoNum", &body, path, run_id, marks);
+    }
+
+    /// A control shown as the characters `body`: a wrap over them, holding
+    /// the original element, fingerprinted as `fp_el` (DESIGN.md §5.1).
+    #[allow(clippy::too_many_arguments)]
+    fn char_wrap(
+        &mut self,
+        e: &Element,
+        fp_el: &Element,
+        tag: &str,
+        body: &str,
+        path: &[usize],
+        run_id: u64,
+        marks: Marks,
+    ) {
+        let f = self.fp(&[Some(fp_el)]);
         let at = self.buf.len();
         let idx = self.entry(
             Kind::Wrap,
@@ -1049,7 +1069,7 @@ impl<'a> Importer<'a> {
             None,
             Meta {
                 run: Some(run_id),
-                tag: "hp:autoNum".into(),
+                tag: tag.into(),
                 ..Default::default()
             },
         );

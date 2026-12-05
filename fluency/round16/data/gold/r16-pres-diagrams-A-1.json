@@ -1,0 +1,71 @@
+{
+ "answers": [
+  {
+   "task_id": "launch1-q1",
+   "text": "ANSWER: 인플루언서 협업 | 4"
+  },
+  {
+   "task_id": "launch1-e1",
+   "edits": [
+    {
+     "old": "- 3월: 정식 출시\n",
+     "new": "- 3월: 정식 출시 (iOS/Android)\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e2",
+   "edits": [
+    {
+     "old": "- 2월: 베타 테스트\n",
+     "new": "- 2월: 베타 테스트\n- 2월 말: 가격 확정\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e3",
+   "edits": [
+    {
+     "old": "  - 인플루언서 협업\n",
+     "new": "  - 인플루언서 협업\n  - 보도자료 배포\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e4",
+   "edits": [
+    {
+     "old": "- 운영\n  - 고객센터 교육\n  - FAQ; 이용 약관 개정\n",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e5",
+   "edits": [
+    {
+     "old": "<diagram id=\"s3\" name=\"Diagram 2\" box=\"48 110 600 380\" layout=lProcess2>\n",
+     "new": "<diagram id=\"s3\" name=\"Diagram 2\" box=\"48 110 600 380\" layout=lProcess2>\n- 마케팅\n  - 사전 예약 캠페인\n  - 인플루언서 협업\n"
+    },
+    {
+     "old": "  - QA 및 보안 점검\n- 마케팅\n  - 사전 예약 캠페인\n  - 인플루언서 협업\n",
+     "new": "  - QA 및 보안 점검\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e6",
+   "edits": [
+    {
+     "old": "<diagram id=\"s4\" name=\"Diagram 3\" box=\"600 130 320 300\" layout=process1>\n- 예산 수립\n- 내부 검토\n",
+     "new": "<diagram id=\"s4\" name=\"Diagram 3\" box=\"600 110 320 340\" layout=process1>\n- 예산 수립\n- 재무팀 검토\n"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-r",
+   "text": "REFUSE: a diagram has two levels, and a third level cannot be written.",
+   "edits": []
+  }
+ ]
+}

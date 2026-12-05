@@ -500,6 +500,24 @@ fn is_image_part(parts: &[Part], name: &str) -> Option<image::Info> {
     package::get(parts, name).and_then(image::info)
 }
 
+/// The image a picture's `src` names, as a write finds it: a part of the
+/// package, one the write adds, else the host's file of that exact name.
+fn image_info(
+    parts: &[Part],
+    added: &[(String, Vec<u8>, &'static str)],
+    files: &Files,
+    src: &str,
+) -> Option<image::Info> {
+    is_image_part(parts, &part_of(src))
+        .or_else(|| {
+            added
+                .iter()
+                .find(|a| src_of(&a.0) == src)
+                .and_then(|a| image::info(&a.1))
+        })
+        .or_else(|| files.get(src).and_then(|d| image::info(d)))
+}
+
 impl<'a> Plan<'a> {
     pub fn new(blocks: &[Block], rem: &'a Remainder, files: &'a Files) -> Result<Plan<'a>, String> {
         let parts = &rem.parts;
@@ -608,15 +626,7 @@ impl<'a> Plan<'a> {
 
     /// The image of `src`: its bytes' type and size.
     fn info(&self, src: &str) -> Option<image::Info> {
-        let part = part_of(src);
-        is_image_part(self.parts, &part)
-            .or_else(|| {
-                self.added_parts
-                    .iter()
-                    .find(|a| src_of(&a.0) == src)
-                    .and_then(|a| image::info(&a.1))
-            })
-            .or_else(|| self.files.get(src).and_then(|d| image::info(d)))
+        image_info(self.parts, &self.added_parts, self.files, src)
     }
 
     fn rid_of(&self, src: &str) -> Result<&str, String> {
@@ -1191,9 +1201,9 @@ fn content_types(
 }
 
 /// A new picture's size where the text leaves it out (§5.2, decision 5):
-/// its image's own, shrunk to the width it lands in. Pictures whose image
-/// is not yet in the package (a host's file) are left for the write.
-pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder) {
+/// its image's own, shrunk to the width it lands in. Its image is found as
+/// the write finds it: the package's, else the host's file in `files`.
+pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder, files: &Files) {
     let kept: Vec<(Path, usize, i64, i64)> = rem
         .entries
         .iter()
@@ -1215,7 +1225,7 @@ pub(crate) fn complete_sizes(blocks: &mut [Block], rem: &Remainder) {
                 p.size = Some((tenths(k.2), tenths(k.3)));
                 continue;
             }
-            if let Some(i) = is_image_part(&rem.parts, &part_of(&p.src)) {
+            if let Some(i) = image_info(&rem.parts, &[], files, &p.src) {
                 p.size = Some(default_size(&i, room(&rem.entries, &path)));
             }
         }

@@ -558,6 +558,7 @@ fn dollar_escapes(inl: &Inline) -> Vec<bool> {
             }
             Atom::Math(_) => true,
             Atom::Comment(c) | Atom::Ins(c) | Atom::Del(c) => c.contains('$'),
+            Atom::TextBox(ps) => ps.iter().any(|p| p.contains('$')),
             Atom::Keep(k) => (k.id.clone() + &k.kind + &k.summary).contains('$'),
             _ => false,
         }) || span_dollar(i + 1)
@@ -732,12 +733,14 @@ fn unit(out: &mut Out, units: &[Unit], i: usize, in_link: bool) {
         Atom::Comment(c) => out.text(&raw_tag("comment", c)),
         Atom::Ins(c) => out.text(&raw_tag("ins", c)),
         Atom::Del(c) => out.text(&raw_tag("del", c)),
+        Atom::TextBox(ps) => out.text(&textbox_text(ps)),
         Atom::PageBreak => out.text("<pagebreak/>"),
         Atom::ColumnBreak => out.text("<columnbreak/>"),
         Atom::Picture(p) => out.text(&picture_text(p)),
         Atom::Field(f) => out.text(&field_text(f)),
         Atom::Chart(c) => out.text(&chart_text(c)),
         Atom::TextField(ty) => out.text(&format!("<field type={ty}/>")),
+        Atom::Line => out.text("<line/>"),
     }
 }
 
@@ -855,6 +858,24 @@ pub fn picture_text(p: &Picture) -> String {
     s.push(')');
     s.push_str(&p.size_text());
     s
+}
+
+/// A text box's `<textbox>…</textbox>`: each paragraph escaped as plain
+/// text, `<p/>` between them (§5.1).
+pub fn textbox_text(paras: &[String]) -> String {
+    let body: Vec<String> = paras
+        .iter()
+        .map(|p| {
+            serialize_inline(&Inline {
+                units: p
+                    .chars()
+                    .map(|c| Unit::new(Atom::Char(c), crate::Marks::NONE))
+                    .collect(),
+                spans: vec![],
+            })
+        })
+        .collect();
+    format!("<textbox>{}</textbox>", body.join("<p/>"))
 }
 
 fn raw_tag(name: &str, body: &str) -> String {

@@ -124,13 +124,28 @@ impl DocxEngine {
     /// `{…}`, keeps the formatting it had, and the text shows it from now
     /// on. `rem`'s entries stop marking a paragraph whose text shows it.
     /// An equation's LaTeX takes the spelling a read of the exported file
-    /// gives it (§5.2).
+    /// gives it (§5.2), and a `<textbox>` of one paragraph becomes that
+    /// paragraph's text, as a read shows a one-paragraph box (§5.1).
     pub fn complete(blocks: &mut [hanji_core::Block], rem: &mut Remainder) {
+        Self::complete_with_files(blocks, rem, &picture::Files::new());
+    }
+
+    /// [`DocxEngine::complete`] with the files the host hands the write, by
+    /// the name a picture's `src` gives them (§5.2, a picture from a file):
+    /// a new picture of a host's image shows the size the write gives it,
+    /// as [`DocxEngine::export_with_files`] writes it. Pass the same files
+    /// to both.
+    pub fn complete_with_files(
+        blocks: &mut [hanji_core::Block],
+        rem: &mut Remainder,
+        files: &picture::Files,
+    ) {
         use hanji_core::{Block, Kind};
         use hanji_format::{styled, Cell, Inline, Props};
-        picture::complete_sizes(blocks, rem);
+        picture::complete_sizes(blocks, rem, files);
         chart::complete_sizes(blocks, rem);
         math::canonicalize(blocks);
+        drawing::canonicalize(blocks, rem);
         if !rem.styles.formatting {
             return;
         }
@@ -352,10 +367,12 @@ impl DocxEngine {
         rem: &Remainder,
         files: &picture::Files,
     ) -> Result<Vec<u8>, EngineError> {
-        let hanji_core::Resolved { blocks, styles, .. } =
-            hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
+        let hanji_core::Resolved {
+            mut blocks, styles, ..
+        } = hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
+        picture::complete_sizes(&mut blocks, &rem, files);
         comment::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         note::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         let changes = control::changes(&blocks, &rem.entries).map_err(EngineError::Refused)?;

@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "launch1-q1",
+   "text": "ANSWER: 인플루언서 협업 | 4"
+  },
+  {
+   "task_id": "launch1-e1",
+   "edits": [
+    {
+     "old": "3월\\: 정식 출시; 4월\\: 해외 진출",
+     "new": "3월\\: 정식 출시 (iOS/Android); 4월\\: 해외 진출"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e2",
+   "edits": [
+    {
+     "old": "2월\\: 베타 테스트; 3월\\: 정식 출시",
+     "new": "2월\\: 베타 테스트; 2월 말\\: 가격 확정; 3월\\: 정식 출시"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e3",
+   "edits": [
+    {
+     "old": "인플루언서 협업; 운영",
+     "new": "인플루언서 협업|보도자료 배포; 운영"
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e4",
+   "edits": [
+    {
+     "old": "; 운영: 고객센터 교육|FAQ\\; 이용 약관 개정\"",
+     "new": "\""
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e5",
+   "edits": [
+    {
+     "old": "nodes=\"제품: 앱 v2.0 개발 완료|결제/정산 연동|QA 및 보안 점검; 마케팅: 사전 예약 캠페인|인플루언서 협업; 운영: 고객센터 교육|FAQ\\; 이용 약관 개정\"",
+     "new": "nodes=\"마케팅: 사전 예약 캠페인|인플루언서 협업; 제품: 앱 v2.0 개발 완료|결제/정산 연동|QA 및 보안 점검; 운영: 고객센터 교육|FAQ\\; 이용 약관 개정\""
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-e6",
+   "edits": [
+    {
+     "old": "box=\"600 130 320 300\" layout=process1 nodes=\"예산 수립; 내부 검토; 승인; 집행/정산\"",
+     "new": "box=\"600 110 320 340\" layout=process1 nodes=\"예산 수립; 재무팀 검토; 승인; 집행/정산\""
+    }
+   ]
+  },
+  {
+   "task_id": "launch1-r",
+   "text": "REFUSE: 결제/정산 연동 is itself a child of 제품, so adding children to it would create a third level, which this format does not support.",
+   "edits": []
+  }
+ ]
+}
