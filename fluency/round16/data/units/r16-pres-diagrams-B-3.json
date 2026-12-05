@@ -1,0 +1,76 @@
+{
+ "diagram_ids": [
+  [
+   2,
+   "s3",
+   "Diagram 2",
+   "lProcess2"
+  ],
+  [
+   4,
+   "s3",
+   "Diagram 2",
+   "hProcess9"
+  ]
+ ],
+ "slot_diagrams": [
+  [
+   3,
+   "pyramid1"
+  ]
+ ],
+ "unit_id": "r16-pres-diagrams-B-3",
+ "decision": "pres-diagrams",
+ "candidate": "B",
+ "replicate": 3,
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Title Slide\n::title box=\"72 160 816 120\" font=\"맑은 고딕\" size=44pt color=tx1::\n2027 사업 전략\n::subtitle box=\"144 300 672 80\" font=\"맑은 고딕\" size=24pt color=tx1::\n경영기획팀 · 2026년 12월\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n3대 전략 과제\n<diagram id=\"s3\" name=\"Diagram 2\" box=\"48 110 560 380\" layout=lProcess2 nodes=\"성장: 동남아 3개국 진출 (베트남/태국/인도네시아)|기업 고객 매출 비중 40% 달성; 효율: 물류 자동화\\; 재고 회전일 20% 단축|공통 비용 10% 절감; 기반: AI 플랫폼 구축|핵심 인재 50명 확보\"/>\n<group id=\"s4\" name=\"Group 3\" box=\"640 120 280 160\">\n<shape id=\"s5\" name=\"Rectangle 4\" box=\"640 120 280 70\" fill=accent1 font=\"맑은 고딕\" size=18pt color=#FFFFFF>매출 목표<p/>1,200억 원</shape>\n<shape id=\"s6\" name=\"Rectangle 5\" box=\"640 210 280 70\" fill=accent2 font=\"맑은 고딕\" size=18pt color=#FFFFFF>영업이익률 목표<p/>12%</shape>\n</group>\n\n---\n\nlayout: Title and Content\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n비전\n::body box=\"48 120 864 380\"::\n<diagram layout=pyramid1 nodes=\"비전&#10;아시아 1위 B2B 플랫폼; 3대 전략 과제; 12개 실행 과제\"/>\n::notes::\n비전 문구는 이사회 확정 전이다.\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n실행 로드맵\n<diagram id=\"s3\" name=\"Diagram 2\" box=\"48 110 864 200\" layout=hProcess9 nodes=\"1분기\\: 조직 개편; 2분기\\: AI 플랫폼 베타; 하반기\\: 동남아 법인 설립과 현지 파트너 계약을 마무리하고, 기업 고객용 AI 플랫폼을 정식으로 출시한다\"/>\n<table id=\"s4\" name=\"Table 3\" box=\"48 340 864 120\" cols=\"288 288 288\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\">\n| 구분 | 2026 | 2027 목표 |\n|---|---|---|\n| 매출 | 980억 원 | 1,200억 원 |\n| 영업이익률 | 9% | 12% |\n</table>\n<keep id=\"k1\" kind=\"video\" summary=\"CEO 메시지 영상\" box=\"760 20 160 80\"/>\n",
+ "tasks": [
+  {
+   "task_id": "strategy3-q1",
+   "kind": "read",
+   "text": "In the 3대 전략 과제 diagram, what is the first item under 효율, and how many steps does the 실행 로드맵 diagram have? Answer as `ANSWER: <item> | <number>`.",
+   "expect": "ANSWER: 물류 자동화; 재고 회전일 20% 단축 | 3"
+  },
+  {
+   "task_id": "strategy3-e1",
+   "kind": "edit",
+   "text": "In the diagram on the 비전 slide, join the two paragraphs of the top node into one paragraph: 비전: 아시아 1위 B2B 플랫폼."
+  },
+  {
+   "task_id": "strategy3-e2",
+   "kind": "edit",
+   "text": "In the 3대 전략 과제 diagram, put 기업 고객 매출 비중 40% 달성 first under 성장, before 동남아 3개국 진출 (베트남/태국/인도네시아)."
+  },
+  {
+   "task_id": "strategy3-e3",
+   "kind": "edit",
+   "text": "In the 실행 로드맵 diagram, shorten the last step to 하반기: 동남아 법인 설립, AI 플랫폼 출시."
+  },
+  {
+   "task_id": "strategy3-e4",
+   "kind": "edit",
+   "text": "Move and resize the 실행 로드맵 diagram to the box 48 100 864 220, and add a last step 2028: 상장 준비."
+  },
+  {
+   "task_id": "strategy3-e5",
+   "kind": "edit",
+   "text": "In the 3대 전략 과제 diagram, add a node 고객 with the items 고객 만족도 90점 and 해지율 5% 이하, before 성장."
+  },
+  {
+   "task_id": "strategy3-r1",
+   "kind": "refuse",
+   "text": "Add a new SmartArt diagram (layout process1) to the 실행 로드맵 slide, listing 착수, 점검 and 완료."
+  },
+  {
+   "task_id": "strategy3-r2",
+   "kind": "refuse",
+   "text": "In the 3대 전략 과제 diagram, make AI 플랫폼 구축 bold."
+  }
+ ]
+}

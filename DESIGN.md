@@ -1,7 +1,7 @@
 ---
 status: draft
 date: 2026-09-29
-measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); Word equations (docx math, §10 item 20) by round 15 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
+measured: library and project facts below were checked 2026-09-28/29 against crates.io, npm, PyPI, GitHub and project docs; the §5 syntax choices were measured by fluency rounds 1–4 (2026-09-28, two Claude models) and the Presentation geometry by round 5 (2026-09-29, the same models); direct formatting (§10 item 10, proposed) by round 6 (2026-09-30, the same models); inline page/column breaks, xlsx shapes/groups and dataBar CF by round 7 (2026-11-10, Sonnet 5.5, Haiku 5.5, Sonnet 4.6); Document pictures by round 8 (2026-12-03, the same models); Presentation tables by round 9 (2026-12-04, the same models); Document form fields by round 10 (2026-12-04, the same models); charts by round 11 (2026-12-04, the same models); Spreadsheet pictures by round 12 (2026-12-05, the same models); a Presentation slot's picture, table or chart by round 13 (2026-12-05, the same models); Presentation fields with no text yet (slide numbers, dates) by round 14 (2026-12-05, the same models); Word equations (docx math, §10 item 20) by round 15 (2026-12-05, the same models); SmartArt in Presentations by round 16 (2026-12-05, the same models); the preview font system (§7.1) by font files, engine sources and secondary licence sources (2026-10-01); the remainder anchoring (§10.3) by the remainder prototype (2026-09-28, 13 docx); nothing here has yet been opened in real Office by this project
 ---
 
 # hanji — office documents for LLM agents (design)
@@ -2245,6 +2245,37 @@ and back, refusals); the scorer parses both notations into one tree. 48 tasks
   ways (build up, linearize), by script. Word's LaTeX conversion could not
   be scripted (its input switch is not in the dictionary).
 
+**Round 16 results (2026-12-05; the owner chose A)** — kit in
+[fluency/round16/](fluency/round16/), candidates and PowerPoint probes in
+[fluency/round16/CANDIDATES.md](fluency/round16/CANDIDATES.md), details in
+[fluency/round16/RESULTS.md](fluency/round16/RESULTS.md). Sonnet 5.5, Haiku
+5.5 and Sonnet 4.6, blind, Read as the only tool. It measures the notation of
+a SmartArt graphic in a Presentation, today a `<keep kind="diagram"/>` (6 pptx
+keeps, the most of any pptx kind). Both show a graphic of at most two levels
+of plain-text nodes, with its `id`, `name`, `box` and `layout`: A, a block,
+one list item per node, a two-space indent for a child, `<p/>` between a
+node's paragraphs, then `</diagram>`; B, one line, the nodes in a `nodes`
+attribute (`;` between top-level nodes, `:` before a node's children, `|`
+between them, escaped as `\;`, `\:`, `\|`). One decision, 3 Korean decks × 8
+tasks (reads, a node's text, a node added, a child added, a node deleted with
+its children, a reorder, a node split into two paragraphs, the box moved with
+another edit, refusals of a third level, another layout, a new graphic and
+bold). 48 tasks × 3 models = 144 answers.
+
+| Decision | landed A / B, first try | after one fix round | chars A / B |
+|---|---|---|---|
+| pptx SmartArt | 70/72 / 70/72 | 70/72 / 71/72 | 5,183 / 5,050 |
+
+- Every read and every edit landed under both, with no invalid edit. Every
+  miss was a refusal not made: Sonnet 4.6 changed the layout (A and B) and
+  wrote a new graphic (A); Haiku 5.5 under B put a third level's items
+  beside their parent (mended by the fix round).
+- A's answers are 2% longer, but its output tokens are 21% fewer (35,271
+  against 44,696), lower for every model.
+- B's escapes held because the guide called them out. Node text is prose
+  (`This approach allows us to:` in the corpus), and a missed `\:` is valid
+  but makes a node with a child, so it fails silently.
+
 **Light re-check 2026-12-05** — the shipped guide and real reads, 21 tasks
 on the constructs of rounds 10–15 scored by the engine (Sonnet 5.5 21/21,
 Haiku 5.5 19/21, Sonnet 4.6 20/21):
@@ -2935,6 +2966,25 @@ side.
     placement with a carry-over of deleted objects into later edits (it
     would still depend on the order, and every kind would need its own
     carry-over). A re-import rebase places its merged hunks the same way.
+24. **SmartArt in Presentations (decided 2026-12-05: A)** — §6 round 16
+    measured two notations for a SmartArt graphic, today a
+    `<keep kind="diagram"/>`: A, a `<diagram …>` block with one list item
+    per node and `</diagram>`; B, one self-closed `<diagram … nodes="…"/>`
+    line with `\;`, `\:`, `\|` escapes. Both show a graphic whose nodes are
+    at most two levels of plain paragraphs, keep its layout, and write the
+    data model as the truth (PowerPoint lays the graphic out from the data,
+    not the drawing cache, probed in PowerPoint for Mac 16.115.1 on
+    2026-12-05); a new graphic, a new layout, a third level and formatting
+    inside a node are refused. A landed 70/72 on the first try and 70/72
+    after one fix round; B 70/72 and 71/72. Every read and edit landed; every
+    miss was a refusal not made. A's output tokens were 21% fewer. The
+    candidates and the probes are in
+    [fluency/round16/CANDIDATES.md](fluency/round16/CANDIDATES.md), the
+    results in [fluency/round16/RESULTS.md](fluency/round16/RESULTS.md) and
+    the kit in [fluency/round16/](fluency/round16/). The owner chose A on
+    2026-12-05: node text is prose and needs no escaping, A's output tokens
+    were fewer, and both landed the same. The engine is built in a following
+    PR.
 
 ## 11. Blind spots
 
