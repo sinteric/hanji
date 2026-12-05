@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- A list of edits (`edit --edits`) places the remainder once, from the
+  revision's text to the text after its last edit (DESIGN.md §4, §10 item
+  23), as it was already checked once: an object one edit cuts and another
+  pastes, the same tag, is moved with its own XML whichever edit comes
+  first, in every format. Before, a docx `<textbox>` or `<line/>` cut first
+  and pasted second was refused as new, and a picture was made anew
+  (reported as `wrap (the picture was deleted)`, its drawing XML not
+  carried). The edits become disjoint spans of the revision's text (an edit
+  of what an earlier one wrote, or right beside it, joins that span), each
+  aligned exactly as a single edit's; a tag pasted twice is still a copy
+  (refused where an object cannot be added), and one cut and not pasted is
+  still reported. A re-import rebase places its merged hunks the same way.
+  An entry that cannot be placed is now refused for the list, without
+  naming one of its edits.
 - Show a docx decorative line as `<line/>` (the owner, 2026-12-05; DESIGN.md
   §5.1 Lines (docx), §10 item 22; no A/B round, a light fluency check
   follows): a drawing that is one straight line with no text and no
