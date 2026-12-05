@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Show hwpx overlaid characters (글자 겹치기, `hp:compose`) as their
+  `composeText`, inline with the heading they number, instead of
+  `<keep kind="text" summary="compose"/>` (DESIGN.md §5.2 Overlaid
+  characters; mel-001's headings 10–12). Left as shown the element is
+  written back as stored; an edit of 1 to 9 characters writes
+  `composeText`; any other body becomes plain text and the report says
+  `replaced by text: compose (…)`; deleting it removes the element and is
+  reported. hwpx edits now go through `HwpxModel` (the Document grammar
+  with this settle step).
 - Show a docx footnote or endnote whose text is partly inside a plain
   run-level content control (no binding, lock, list or placeholder state)
   as `[^n]` with its text, instead of `<keep kind="footnote"/>` (DESIGN.md

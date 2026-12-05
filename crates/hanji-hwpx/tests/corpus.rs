@@ -6,9 +6,11 @@
 
 use std::path::PathBuf;
 
-use hanji_core::{Block, Engine, EngineError, Entry, ImportOptions, ImportReport, Kind, Remainder};
+use hanji_core::{
+    Block, Engine, EngineError, Entry, ImportOptions, ImportReport, Kind, Remainder, TextModel,
+};
 use hanji_hwpx::owpml::{layout_problems, section_number};
-use hanji_hwpx::{export_sections, write_package, xml, HwpxEngine};
+use hanji_hwpx::{export_sections, write_package, xml, HwpxEngine, HwpxModel};
 use hanji_testkit::{Format, Out};
 
 pub struct Hwpx;
@@ -16,6 +18,9 @@ pub struct Hwpx;
 impl Format for Hwpx {
     fn engine(&self) -> &dyn Engine {
         &HwpxEngine
+    }
+    fn model(&self) -> &dyn TextModel {
+        &HwpxModel
     }
     fn ext(&self) -> &'static str {
         "hwpx"

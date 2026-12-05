@@ -134,7 +134,8 @@ impl Format {
     /// Spreadsheet, whose structure text the engine reconciles itself.
     pub fn text_model(self) -> Option<&'static dyn TextModel> {
         match self {
-            Format::Docx | Format::Hwpx => Some(&DocumentModel),
+            Format::Docx => Some(&DocumentModel),
+            Format::Hwpx => Some(&hanji_hwpx::HwpxModel),
             Format::Pptx => Some(&PptxModel),
             Format::Xlsx => None,
         }

@@ -10,6 +10,7 @@
 //! not hold (tracked changes, without a loss report). The remainder needs
 //! the section XML as written. rhwp validates exports in the tests.
 
+pub mod compose;
 pub mod export;
 pub mod form;
 pub mod format;
@@ -22,10 +23,10 @@ pub mod safety;
 use std::collections::{BTreeSet, HashMap};
 
 use hanji_core::{
-    Block, Capabilities, Engine, EngineError, ImportOptions, ImportReport, Imported, Kind,
-    Remainder,
+    Block, Capabilities, DocumentModel, Engine, EngineError, ImportOptions, ImportReport, Imported,
+    Kind, Remainder, Report, Resolved, TextModel,
 };
-use hanji_format::{self as fmt, FrontMatter};
+use hanji_format::{self as fmt, Diagnostic, FrontMatter};
 use serde::{Deserialize, Serialize};
 
 pub use hanji_package::{package, xml};
@@ -166,6 +167,36 @@ impl HwpxEngine {
             next_id: split.next_id,
         };
         Ok((split.blocks, rem, report, split.stats))
+    }
+}
+
+/// The Document grammar against an hwpx remainder, with what Hancom does
+/// to an edit that placement alone does not (overlaid characters, §5.2).
+pub struct HwpxModel;
+
+impl TextModel for HwpxModel {
+    fn resolve(
+        &self,
+        text: &str,
+        rem: &Remainder,
+        caps: Capabilities,
+    ) -> Result<Resolved, Vec<Diagnostic>> {
+        DocumentModel.resolve(text, rem, caps)
+    }
+
+    fn restyle(&self, new: &Resolved, rem: &mut Remainder) {
+        DocumentModel.restyle(new, rem);
+    }
+
+    fn settle(
+        &self,
+        before: &Remainder,
+        _old: &[Block],
+        new: &[Block],
+        after: &mut Remainder,
+        report: &mut Report,
+    ) {
+        compose::settle(before, new, after, report);
     }
 }
 

@@ -40,10 +40,10 @@ date.
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
 | docx   |    13 |      0 |          4 |    14 |
-| hwpx   |    16 |      0 |          6 |    14 |
+| hwpx   |    16 |      0 |          5 |    11 |
 | pptx   |    27 |      0 |          6 |     9 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         19 |    41 |
+| all    |   102 |      0 |         18 |    38 |
 
 ## By kind, most first
 
@@ -54,7 +54,6 @@ date.
 | docx   | field           |     4 |     2 |
 | docx   | drawing         |     3 |     3 |
 | docx   | table           |     3 |     2 |
-| hwpx   | text            |     3 |     1 |
 | pptx   | picture         |     3 |     3 |
 | docx   | content-control |     2 |     1 |
 | docx   | tracked-move    |     2 |     1 |
@@ -93,7 +92,7 @@ date.
 | `crates/hanji-hwpx/corpus/issue1535_coanchored_float_exclusion.hwpx` | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/issue1948_cross_para_fieldend.hwpx`        | hwpx   |     2 | drawing 1, table 1 |
 | `crates/hanji-hwpx/corpus/landscape-001.hwpx`                        | hwpx   |     0 | |
-| `crates/hanji-hwpx/corpus/mel-001.hwpx`                              | hwpx   |     3 | text 3 |
+| `crates/hanji-hwpx/corpus/mel-001.hwpx`                              | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/para-001.hwpx`                             | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/table-text.hwpx`                           | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/tb-img-03.hwpx`                            | hwpx   |     0 | |
