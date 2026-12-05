@@ -80,7 +80,7 @@ pub struct Slide {
 #[non_exhaustive]
 pub enum SlideItem {
     /// `::name box="…"::` and the lines after it: paragraphs, list items,
-    /// empty paragraphs and placeholders.
+    /// empty paragraphs and placeholders, or one picture, table or chart.
     Slot(Slot),
     /// `<shape id="…" name="…" box="…">text</shape>`: a shape that is not a
     /// layout placeholder; `<p/>` starts another paragraph. Without text it
@@ -281,6 +281,18 @@ pub struct Slot {
     /// Its fill (§5.3).
     pub look: crate::look::Look,
     pub blocks: Vec<Block>,
+    /// The object the slot holds instead of text; its box is the slot's.
+    pub object: Option<SlotObject>,
+}
+
+/// A picture, table or chart filling a layout placeholder (§5.3, Slots):
+/// the line after its slot's marker, without id, name or box.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum SlotObject {
+    Picture(PictureItem),
+    Table(Box<TableItem>),
+    Chart(Box<ChartItem>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -467,23 +479,29 @@ pub struct GroupItem {
 impl Presentation {
     /// Canonical shapes, as [`Document::normalize`] gives a document's blocks.
     pub fn normalize(&mut self) {
+        fn cells(t: &mut TableItem) {
+            for row in &mut t.table.rows {
+                for c in row {
+                    if let Cell::Text(ps) = c {
+                        for p in ps.iter_mut() {
+                            p.content.normalize();
+                        }
+                    }
+                }
+            }
+        }
         fn items(its: &mut [SlideItem]) {
             for it in its {
                 match it {
-                    SlideItem::Slot(slot) => normalize_blocks(&mut slot.blocks),
-                    SlideItem::Shape(sh) => sh.paras.iter_mut().for_each(Inline::normalize),
-                    SlideItem::Group(g) => items(&mut g.items),
-                    SlideItem::Table(t) => {
-                        for row in &mut t.table.rows {
-                            for c in row {
-                                if let Cell::Text(ps) = c {
-                                    for p in ps.iter_mut() {
-                                        p.content.normalize();
-                                    }
-                                }
-                            }
+                    SlideItem::Slot(slot) => {
+                        normalize_blocks(&mut slot.blocks);
+                        if let Some(SlotObject::Table(t)) = &mut slot.object {
+                            cells(t);
                         }
                     }
+                    SlideItem::Shape(sh) => sh.paras.iter_mut().for_each(Inline::normalize),
+                    SlideItem::Group(g) => items(&mut g.items),
+                    SlideItem::Table(t) => cells(t),
                     SlideItem::Object(_)
                     | SlideItem::Line(_)
                     | SlideItem::Picture(_)

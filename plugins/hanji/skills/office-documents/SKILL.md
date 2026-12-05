@@ -136,6 +136,13 @@ change a value, add or delete a category or a series (a name and one value per
 category), change its type or title, move it; a new chart has no id or name.
 `hanji guide` has the rules.
 
+In a `.pptx`, a picture, table or chart filling a slot of the layout is its
+slot's marker with the box, then the object's line with no id, name or box:
+`::picture box="36 126 648 360"::` then `<picture src="media/image2.png"
+alt="지도"/>`. Edit it as a free one, move it with the marker's box, write a
+bare marker and a line into an empty slot to fill it, or delete both lines to
+empty the slot. A slot holds its text or one object, never both.
+
 In a `.xlsx`, a chart is one line naming its cells, `<chart name="차트 1"
 anchor="H5:M20" type=column title="…" categories=매출!$B$4:$B$18
 series="매출!D3: 매출!$D$4:$D$18"/>`: change its ranges, add or delete a

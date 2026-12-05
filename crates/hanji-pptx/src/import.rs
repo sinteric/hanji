@@ -22,8 +22,12 @@
 //!   paragraphs is a [`Kind::Shape`] entry on the slot's head. One without
 //!   text is left out of the text and kept in the slide entry (`hanji-latent`)
 //!   for a slot that fills it later.
-//! - A picture, chart or table placeholder that holds its object: a slot
-//!   whose text is the object's `<keep/>` (a `Bkeep` entry).
+//! - A placeholder filled with a picture, table or chart: a slot whose head's
+//!   place is the object (without id or name, its box the slot's), its
+//!   element whole a [`Kind::Shape`] entry on the head and its stand-in
+//!   holding the empty placeholder to leave if the object goes. An object
+//!   the free forms keep: a slot whose text is its `<keep/>` (a `Bkeep`
+//!   entry).
 //! - A shape with text that is not a layout placeholder: `<shape>`.
 //! - `a:p`: a paragraph (`Ppr`: its shell, `a:pPr`, `a:endParaRPr`); a list
 //!   item when its bullet (own, else inherited) is a character or a number.
@@ -38,7 +42,7 @@ use std::collections::BTreeMap;
 
 use hanji_core::presentation::{
     chart_head, group_head, kind, line_head, object_head, picture_head, shape_head, slide_head,
-    slot_head, table_head, HeadKind,
+    slot_head, slot_object_head, table_head, HeadKind,
 };
 use hanji_core::{Block, Entry, KeepIds, Kind, ListItem, Meta, Para};
 use hanji_format::{
@@ -46,7 +50,7 @@ use hanji_format::{
     SlideItem, TableItem, Unit,
 };
 use hanji_package::clip;
-use hanji_package::xml::{canon, fp, is_blank, Element, Node, Scope};
+use hanji_package::xml::{canon, fp, fragment, is_blank, Element, Node, Scope};
 
 use crate::deck::{LayoutInfo, SlotInfo};
 use crate::geom::{self, Frame};
@@ -91,6 +95,8 @@ pub struct Stats {
     pub slides: usize,
     pub slots: usize,
     pub keep_slots: usize,
+    /// Slots holding a picture, table or chart shown as its line.
+    pub slot_objects: usize,
     pub shapes: usize,
     pub latent: usize,
     pub notes: usize,
@@ -142,6 +148,8 @@ pub struct Importer<'a> {
 /// What one shape-tree child is to the text.
 enum What<'s> {
     Slot(&'s SlotInfo),
+    /// A placeholder holding a picture, table or chart the text shows.
+    SlotObject(&'s SlotInfo, hanji_format::SlotObject),
     KeepSlot(&'s SlotInfo),
     Latent(&'s SlotInfo),
     Shape(String, String),
@@ -296,12 +304,31 @@ impl Importer<'_> {
                     let t = Some((&slot.text, &layout.fonts));
                     self.text_shape(&el, &slot.bullets, &k.to_string(), true, g, t)?;
                 }
+                What::SlotObject(slot, obj) => {
+                    used.push(slot.name.clone());
+                    k += 1;
+                    self.stats.slot_objects += 1;
+                    tree.children.push(Node::El(wrap(
+                        ITEM,
+                        &[("k", &k.to_string()), ("slot", &slot.name), (AT_END, "1")],
+                        emptied_object(&el),
+                    )));
+                    let g = object_geom(&el).or(slot.geom);
+                    self.blocks.push(slot_object_head(&slot.name, &obj, g));
+                    self.whole(&el, &k.to_string());
+                    if let Some(a) = self.entries.last_mut().and_then(|e| e.meta.aux.get_mut(2)) {
+                        *a = shown(g);
+                    }
+                }
                 What::KeepSlot(slot) => {
                     used.push(slot.name.clone());
                     k += 1;
                     self.stats.keep_slots += 1;
-                    tree.children
-                        .push(Node::El(wrap(ITEM, &[("k", &k.to_string())], None)));
+                    tree.children.push(Node::El(wrap(
+                        ITEM,
+                        &[("k", &k.to_string()), ("slot", &slot.name), (AT_END, "1")],
+                        emptied_object(&el),
+                    )));
                     let g = object_geom(&el).or(slot.geom);
                     self.blocks.push(slot_head(&slot.name, g));
                     let bj = self.blocks.len();
@@ -972,8 +999,13 @@ fn what<'s>(
         if let Some(slot) = match_slot(layout, ty, *idx).filter(|s| !used.contains(&s.name)) {
             return match el.name.as_str() {
                 "p:sp" if text => What::Slot(slot),
-                "p:sp" if el.child("p:txBody").is_some() => What::Latent(slot),
-                "p:pic" | "p:graphicFrame" => What::KeepSlot(slot),
+                "p:sp" => What::Latent(slot),
+                "p:pic" | "p:graphicFrame" => {
+                    match slot_object_of(el, slot.geom, rels, styles, &layout.fonts, charts) {
+                        Some(o) => What::SlotObject(slot, o),
+                        None => What::KeepSlot(slot),
+                    }
+                }
                 _ => What::Other,
             };
         }
@@ -1009,6 +1041,86 @@ fn what<'s>(
         }
         _ => What::Other,
     }
+}
+
+/// The object a slot's placeholder holds as the text shows it (§5.3,
+/// Slots): its picture, table or chart without id, name or box. `None` for
+/// one the free forms keep (`<keep/>`).
+fn slot_object_of(
+    el: &Element,
+    inherited: Option<Geom>,
+    rels: &Rels,
+    styles: &crate::table::TableStyles,
+    fonts: &ThemeFonts,
+    charts: &BTreeMap<String, crate::chart::Shown>,
+) -> Option<hanji_format::SlotObject> {
+    use hanji_format::SlotObject;
+    if el.is("p:pic") {
+        let p = picture_item_in(el, &Frame::SLIDE, rels, inherited)?;
+        return Some(SlotObject::Picture(PictureItem {
+            id: String::new(),
+            name: String::new(),
+            geom: None,
+            ..p
+        }));
+    }
+    if !el.is("p:graphicFrame") {
+        return None;
+    }
+    if crate::table::tbl(el).is_some() {
+        let t = crate::table::read(el, styles, fonts)?;
+        return Some(SlotObject::Table(Box::new(TableItem {
+            id: String::new(),
+            name: String::new(),
+            geom: None,
+            ..t
+        })));
+    }
+    let c = crate::chart::item(el, charts, None)?;
+    Some(SlotObject::Chart(Box::new(hanji_format::ChartItem {
+        id: String::new(),
+        name: String::new(),
+        geom: None,
+        ..c
+    })))
+}
+
+/// The attribute of a slot object's stand-in whose empty placeholder goes
+/// last in the shape tree when the object is deleted.
+pub const AT_END: &str = "end";
+
+/// The empty placeholder a slot's object leaves when it is deleted, as
+/// PowerPoint leaves it (§5.3, Slots): a `p:sp` with the object's `p:ph`,
+/// id 0 and no name (the write gives both), an empty `p:spPr`, and an empty
+/// text body where the placeholder takes text.
+fn emptied_object(el: &Element) -> Option<Element> {
+    let (ty, _, ph) = placeholder(el)?;
+    let mut sp = fragment(concat!(
+        "<p:sp><p:nvSpPr><p:cNvPr id=\"0\" name=\"\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr>",
+        "<p:nvPr/></p:nvSpPr><p:spPr/></p:sp>"
+    ));
+    let ph = ph.clone();
+    if let Some(pr) = sp
+        .child_mut("p:nvSpPr")
+        .and_then(|nv| nv.child_mut("p:nvPr"))
+    {
+        pr.children.push(Node::El(ph));
+    }
+    if takes_text(&ty) {
+        sp.children.push(Node::El(fragment(
+            "<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody>",
+        )));
+    }
+    Some(sp)
+}
+
+/// Whether a placeholder of type `ty` holds text (a content, text, title or
+/// footer placeholder), as against one only an object fills.
+pub fn takes_text(ty: &str) -> bool {
+    !matches!(
+        ty,
+        "pic" | "clipArt" | "chart" | "tbl" | "dgm" | "media" | "sldImg"
+    )
 }
 
 /// The box stored with an entry: the one the text showed for it at import.
@@ -1144,6 +1256,17 @@ const ARTISTIC_EFFECTS: &str = "{BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}";
 /// linked image, a picture with artistic effects or a duotone, one cut to
 /// a custom shape, or one without a box or an image in the package.
 pub fn picture_item(el: &Element, f: &Frame, rels: &Rels) -> Option<PictureItem> {
+    picture_item_in(el, f, rels, None)
+}
+
+/// [`picture_item`] of a picture whose box, when it stores none, is
+/// `inherited` (a picture placeholder's picture sits in its layout's box).
+pub fn picture_item_in(
+    el: &Element,
+    f: &Frame,
+    rels: &Rels,
+    inherited: Option<Geom>,
+) -> Option<PictureItem> {
     if !el.is("p:pic") {
         return None;
     }
@@ -1181,7 +1304,7 @@ pub fn picture_item(el: &Element, f: &Frame, rels: &Rels) -> Option<PictureItem>
         .child("a:prstGeom")
         .and_then(|g| g.get("prst"))
         .filter(|m| m != "rect");
-    let geom = geom::own(el).map(|g| f.out(&g))?;
+    let geom = geom::own(el).or(inherited).map(|g| f.out(&g))?;
     let id = geom::shape_id(el)?;
     let c = c_nv_pr(el)?;
     let crop = bf.child("a:srcRect").map(crop_of).filter(|c| !c.is_zero());
@@ -1214,6 +1337,12 @@ fn unmodelled_picture(el: &Element) -> Element {
         }
         bf.children
             .retain(|n| !matches!(n, Node::El(x) if x.is("a:srcRect") && x.attrs.is_empty() && !x.has_elements()));
+    }
+    if let Some(sp) = e
+        .child_mut("p:spPr")
+        .filter(|s| s.child("a:prstGeom").is_none() && s.child("a:custGeom").is_none())
+    {
+        hanji_package::picture::set_preset(sp, "rect", "a:");
     }
     if let Some(g) = e
         .child_mut("p:spPr")
