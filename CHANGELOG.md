@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Show hwpx overlaid characters (글자 겹치기, `hp:compose`) as their
+  `composeText`, inline with the heading they number, instead of
+  `<keep kind="text" summary="compose"/>` (DESIGN.md §5.2 Overlaid
+  characters; mel-001's headings 10–12). Left as shown the element is
+  written back as stored; an edit of 1 to 9 characters writes
+  `composeText`; any other body becomes plain text and the report says
+  `replaced by text: compose (…)`; deleting it removes the element and is
+  reported. hwpx edits now go through `HwpxModel` (the Document grammar
+  with this settle step).
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a
