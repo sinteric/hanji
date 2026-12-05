@@ -39,17 +39,17 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          7 |    24 |
+| docx   |    13 |      0 |          7 |    21 |
 | hwpx   |    16 |      0 |          6 |    14 |
 | pptx   |    27 |      0 |          6 |     9 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         22 |    51 |
+| all    |   102 |      0 |         22 |    48 |
 
 ## By kind, most first
 
 | format | kind            | keeps | files |
 | ------ | --------------- | ----: | ----: |
-| docx   | drawing         |    11 |     5 |
+| docx   | drawing         |     8 |     5 |
 | hwpx   | table           |     7 |     3 |
 | pptx   | diagram         |     6 |     3 |
 | docx   | field           |     4 |     2 |
@@ -71,7 +71,7 @@ date.
 | file                                                                 | format | keeps | kinds |
 | -------------------------------------------------------------------- | ------ | ----: | ----- |
 | `prototype/remainder/corpus/Bug54849.docx`                           | docx   |     2 | endnote 1, footnote 1 |
-| `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     4 | drawing 4 |
+| `prototype/remainder/corpus/WordWithAttachments.docx`                | docx   |     1 | drawing 1 |
 | `prototype/remainder/corpus/delins.docx`                             | docx   |     0 | |
 | `prototype/remainder/corpus/docx4j-tables.docx`                      | docx   |     2 | table 2 |
 | `prototype/remainder/corpus/fdo76098.docx`                           | docx   |     1 | drawing 1 |

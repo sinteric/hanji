@@ -34,7 +34,7 @@
     "files": 102,
     "failed": 0,
     "with_keeps": 22,
-    "keeps": 51
+    "keeps": 48
   },
   "formats": [
     {
@@ -42,7 +42,7 @@
       "files": 13,
       "failed": 0,
       "with_keeps": 7,
-      "keeps": 24
+      "keeps": 21
     },
     {
       "format": "hwpx",
@@ -70,7 +70,7 @@
     {
       "format": "docx",
       "kind": "drawing",
-      "keeps": 11,
+      "keeps": 8,
       "files": 5
     },
     {
@@ -177,9 +177,9 @@
     {
       "path": "prototype/remainder/corpus/WordWithAttachments.docx",
       "format": "docx",
-      "keeps": 4,
+      "keeps": 1,
       "kinds": {
-        "drawing": 4
+        "drawing": 1
       }
     },
     {
