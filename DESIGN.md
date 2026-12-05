@@ -563,6 +563,25 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   box stays `<keep kind="drawing"/>` when its content is not this text (docx
   several paragraphs; a table, a picture, a chart, a group, OLE, empty; an
   unshown note; a picture keeps its box a placeholder for now).
+- **Overlaid characters (hwpx, 글자 겹치기):** an `hp:compose` whose
+  `composeText` is 1 to 9 characters (no control character, tab or other
+  character `hp:t` writes as an element) is those characters, inline in
+  its run, as Hancom's private-use heading numbers already are (mel-001
+  overlays U+F02BA with U+F02C3 for heading 10). The frame, size, overlap
+  type, `charPrCnt` and the `hp:charPr` slots stay in the remainder
+  (`Wrap` `hp:compose`). Left as shown, the element is written back as
+  stored. An edited body that is still 1 to 9 characters is written to
+  `composeText` and keeps the rest: Hancom writes ten `hp:charPr` slots
+  whatever the length (all 21 overlays in rhwp's 579 sample files have
+  `charPrCnt="10"`, the first slot set and nine `4294967295`, with zero,
+  one or two characters), so no attribute follows the length. Typing `10` there
+  overlays `1` and `0`; the overlay itself is not visible in the text.
+  Any other body (longer, or holding a tab, a line break or an object) is
+  plain text in the run, and the report says `replaced by text: compose`;
+  deleting all of it removes the element, and the report says so. An empty
+  `composeText` stays `<keep kind="text"/>`. Hancom's own limit and its
+  reading of an edited `composeText` are unprobed: the 9 is HWP 5.0's
+  `tcps` (rhwp `CharOverlap`).
 - **Pictures** (§10 item 13): a docx or hwpx picture is a Markdown image
   with its size, `![alt](src){width=113.4pt height=56.7pt}`, where it is
   anchored: inline (docx `wp:inline`, hwpx 글자처럼 취급) or floating (docx

@@ -2,8 +2,10 @@
 //! edits, side-by-side tables (§10.8), tracked changes (§10.2), §8
 //! neutralisation and the surface-before-export list.
 
-use hanji_core::{edit, rewrite, Capabilities, Engine, EngineError, ImportOptions, Part, Refusal};
-use hanji_hwpx::{package, xml, HwpxEngine};
+use hanji_core::{
+    edit, edit_in, rewrite, Capabilities, Engine, EngineError, ImportOptions, Part, Refusal,
+};
+use hanji_hwpx::{package, xml, HwpxEngine, HwpxModel};
 
 const CAPS: Capabilities = Capabilities::FORMATTING;
 const NS: &str = r#"xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section" xmlns:hh="http://www.hancom.co.kr/hwpml/2011/head" xmlns:hc="http://www.hancom.co.kr/hwpml/2011/core""#;
@@ -2121,4 +2123,120 @@ fn a_chart_line_is_refused_with_the_reason() {
         edit(&imp.remainder, &imp.text, "매출\n", &new, CAPS),
         Err(Refusal::Invalid(_))
     ));
+}
+
+const COMPOSE: &str = r#"<hp:compose circleType="CHAR" charSz="-3" composeType="OVERLAP" charPrCnt="10" composeText="&#xF02BA;&#xF02C3;"><hp:charPr prIDRef="0"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/><hp:charPr prIDRef="4294967295"/></hp:compose>"#;
+
+fn compose_pkg() -> Vec<u8> {
+    hwpx(&[p_with(&format!(
+        "<hp:t>앞 </hp:t>{COMPOSE}<hp:t> 일한만큼</hp:t>"
+    ))])
+}
+
+fn edit_compose(old: &str, new: &str) -> hanji_core::Reanchored {
+    let imp = import(&compose_pkg());
+    edit_in(&HwpxModel, &imp.remainder, &imp.text, old, new, CAPS).unwrap()
+}
+
+#[test]
+fn overlaid_characters_show_as_their_text() {
+    let imp = import(&compose_pkg());
+    assert!(
+        imp.text.contains("앞 \u{F02BA}\u{F02C3} 일한만큼"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("<keep"), "{}", imp.text);
+}
+
+#[test]
+fn unedited_overlaid_characters_keep_the_stored_xml() {
+    let pkg = compose_pkg();
+    let imp = import(&pkg);
+    let sec = section(&export(&imp.text, &imp.remainder));
+    assert!(sec.contains(COMPOSE), "{sec}");
+    assert_eq!(canon(&export(&imp.text, &imp.remainder)), canon(&pkg));
+}
+
+#[test]
+fn editing_overlaid_characters_writes_compose_text() {
+    let r = edit_compose("\u{F02BA}\u{F02C3}", "10");
+    assert!(
+        r.report.refused.is_empty() && r.report.removed.is_empty() && r.report.replaced.is_empty(),
+        "{:?}",
+        r.report
+    );
+    let out = export(&r.text, &r.remainder);
+    let sec = section(&out);
+    assert!(sec.contains(r#"composeText="10""#), "{sec}");
+    assert!(sec.contains(r#"charPrCnt="10""#), "{sec}");
+    assert_eq!(sec.matches("<hp:charPr ").count(), 10, "{sec}");
+    assert!(sec.contains("<hp:t>앞 </hp:t><hp:compose"), "{sec}");
+    let back = import(&out);
+    assert!(back.text.contains("앞 10 일한만큼"), "{}", back.text);
+    assert!(!back.text.contains("<keep"), "{}", back.text);
+}
+
+#[test]
+fn overlaid_characters_too_long_to_overlay_become_text() {
+    let r = edit_compose("\u{F02BA}\u{F02C3}", "열번째 항목입니다만");
+    assert!(r.report.removed.is_empty(), "{:?}", r.report);
+    assert!(
+        r.report.replaced.iter().any(|x| x.1 == "compose"),
+        "{:?}",
+        r.report
+    );
+    let out = export(&r.text, &r.remainder);
+    let sec = section(&out);
+    assert!(!sec.contains("<hp:compose"), "{sec}");
+    let back = import(&out);
+    assert!(
+        back.text.contains("앞 열번째 항목입니다만 일한만큼"),
+        "{}",
+        back.text
+    );
+}
+
+#[test]
+fn deleting_overlaid_characters_removes_the_element() {
+    let r = edit_compose("앞 \u{F02BA}\u{F02C3} 일한만큼", "앞  일한만큼");
+    assert!(
+        r.report.removed.iter().any(|x| x.2.contains("글자 겹치기")),
+        "{:?}",
+        r.report
+    );
+    let sec = section(&export(&r.text, &r.remainder));
+    assert!(!sec.contains("<hp:compose"), "{sec}");
+}
+
+#[test]
+fn mel_001_shows_its_overlaid_heading_numbers() {
+    let path = format!("{}/corpus/mel-001.hwpx", env!("CARGO_MANIFEST_DIR"));
+    let pkg = std::fs::read(&path).unwrap();
+    let imp = import(&pkg);
+    assert!(
+        !imp.text.contains("summary=\"compose\""),
+        "compose keep left"
+    );
+    for n in ['\u{F02C3}', '\u{F02C4}', '\u{F02C5}'] {
+        assert!(imp.text.contains(&format!("\u{F02BA}{n} ")), "{n:?}");
+    }
+    let r = edit_in(
+        &HwpxModel,
+        &imp.remainder,
+        &imp.text,
+        "\u{F02BA}\u{F02C3} 일한만큼",
+        "10 일한만큼",
+        CAPS,
+    )
+    .unwrap();
+    assert!(
+        r.report.refused.is_empty() && r.report.removed.is_empty() && r.report.replaced.is_empty(),
+        "{:?}",
+        r.report
+    );
+    let out = export(&r.text, &r.remainder);
+    let back = import(&out);
+    assert!(back.text.contains("10 일한만큼"), "edited heading");
+    assert!(back.text.contains("\u{F02BA}\u{F02C4} "), "other headings");
 }
