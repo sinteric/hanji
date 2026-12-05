@@ -461,9 +461,19 @@ is its own `<line …/>` object line, §5.3), inline `<keep/>`.
   original run XML stay in the remainder as a `Wrap`. Editing the body
   rewrites `w:t` / `w:delText` and keeps the rest; deleting the tag
   removes the mark, and the report says so. Replacing the tag with
-  ordinary text drops the mark and leaves the words (PutGet). A
-  revision stays a `<keep/>` when it is a move (`w:moveFrom` /
-  `w:moveTo`: the pair shares an id the tags cannot hold), when it
+  ordinary text drops the mark and leaves the words (PutGet). A tracked
+  move shows each half with the same tags: `w:moveTo` as `<ins>`,
+  `w:moveFrom` as `<del>`, as Word draws a move, and Accept All / Reject
+  All give that text. The pair is linked by `w:name` on its
+  `w:moveFromRangeStart` / `w:moveToRangeStart`, which stay in the
+  remainder with their ends, so the tags need not hold it. Left as it
+  was, a move writes back byte for byte. Once either half's text changes
+  or a half is deleted (its text, or its tag), both halves become a
+  plain `w:ins` / `w:del` (the paragraph marks' `w:moveTo` /
+  `w:moveFrom` too, `w:t` in the deletion becoming `w:delText`), the
+  four range markers go, and the report says so, so Word never reads
+  half a move (docx `TextModel::settle`; export does the same for a
+  remainder written without it). A revision stays a `<keep/>` when it
   wraps a paragraph or table, or when its inner content is not this
   text. Tracked-change export refuses a change to another author's
   revision. Paragraph-mark property revisions (`w:pPr/w:rPr/w:ins`)
@@ -783,8 +793,10 @@ is its own `<line …/>` object line, §5.3), inline `<keep/>`.
   empty one is `<ins/>` / `<del/>`). Author, date and revision id stay in
   the remainder. Editing the body keeps it a tracked change of that author.
   Deleting the tag removes the revision mark. hwpx and pptx refuse it.
-  Moves (`w:moveFrom` / `w:moveTo`), revisions that wrap a paragraph or
-  table, and inner content these tags cannot hold stay `<keep/>`.
+  A tracked move is `<del>` where the text moved from (`w:moveFrom`) and
+  `<ins>` where it moved to (`w:moveTo`), as Word draws it (§5.2).
+  Revisions that wrap a paragraph or table, and inner content these tags
+  cannot hold stay `<keep/>`.
 
 ### 5.2 Document
 

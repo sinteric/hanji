@@ -1,8 +1,8 @@
 //! The office types and home formats, and what each format's engine and
 //! text grammar give the operations.
 
-use hanji_core::{Block, Capabilities, DocumentModel, Engine, Remainder, TextModel};
-use hanji_docx::DocxEngine;
+use hanji_core::{Block, Capabilities, Engine, Remainder, TextModel};
+use hanji_docx::{DocxEngine, DocxModel};
 use hanji_format::vocab::{Border, Fill};
 use hanji_format::{Diagnostic, Key, Names, Value};
 use hanji_hwpx::HwpxEngine;
@@ -134,7 +134,7 @@ impl Format {
     /// Spreadsheet, whose structure text the engine reconciles itself.
     pub fn text_model(self) -> Option<&'static dyn TextModel> {
         match self {
-            Format::Docx => Some(&DocumentModel),
+            Format::Docx => Some(&DocxModel),
             Format::Hwpx => Some(&hanji_hwpx::HwpxModel),
             Format::Pptx => Some(&PptxModel),
             Format::Xlsx => None,

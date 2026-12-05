@@ -32,7 +32,8 @@ pub use track::{ExportOptions, History, Reviewer};
 use std::collections::HashMap;
 
 use hanji_core::{
-    Capabilities, Engine, EngineError, ImportOptions, ImportReport, Imported, Remainder,
+    Capabilities, DocumentModel, Engine, EngineError, ImportOptions, ImportReport, Imported,
+    Remainder, TextModel,
 };
 use hanji_format::{self as fmt, FrontMatter};
 use serde::{Deserialize, Serialize};
@@ -40,6 +41,37 @@ use serde::{Deserialize, Serialize};
 use crate::ooxml::{DOC_PART, W_NS, W_NS_STRICT};
 
 pub struct DocxEngine;
+
+/// The Document grammar against a docx remainder: [`DocumentModel`], and
+/// what Word does with an edit placement alone does not (a tracked move
+/// whose text changed is an insertion and a deletion, §5.2).
+pub struct DocxModel;
+
+impl TextModel for DocxModel {
+    fn resolve(
+        &self,
+        text: &str,
+        rem: &Remainder,
+        caps: Capabilities,
+    ) -> Result<hanji_core::Resolved, Vec<fmt::Diagnostic>> {
+        DocumentModel.resolve(text, rem, caps)
+    }
+
+    fn restyle(&self, new: &hanji_core::Resolved, rem: &mut Remainder) {
+        DocumentModel.restyle(new, rem);
+    }
+
+    fn settle(
+        &self,
+        before: &Remainder,
+        _old: &[hanji_core::Block],
+        new: &[hanji_core::Block],
+        after: &mut Remainder,
+        report: &mut hanji_core::Report,
+    ) {
+        revision::settle(before, new, after, report);
+    }
+}
 
 /// The parts of `document.xml` around the body, stored once.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -375,6 +407,7 @@ impl DocxEngine {
         picture::complete_sizes(&mut blocks, &rem, files);
         comment::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         note::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
+        revision::unpair(&mut rem, &blocks);
         let changes = control::changes(&blocks, &rem.entries).map_err(EngineError::Refused)?;
         control::apply(&mut rem.parts, &changes).map_err(EngineError::Refused)?;
         write_package(&rem, export_document_with(&blocks, &rem, files)?)

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Show a docx tracked move as the tracked-change tags it already has:
+  `w:moveTo` as `<ins>…</ins>`, `w:moveFrom` as `<del>…</del>` (DESIGN.md
+  §5.2 Tracked changes; no new syntax), instead of two
+  `<keep kind="tracked-move"/>` (testWORD_2006ml.docx). Left as it was,
+  the move writes back byte for byte. Editing either half's text, or
+  deleting a half, makes both halves a plain insertion and deletion and
+  drops the move's range markers, reported as `tracked move <name>` in
+  `replaced`, so Word never reads half a move. docx has its own
+  `TextModel` for this, `DocxModel`.
+
 - Keep summaries say what is hidden (no id, kind or count changes): a docx
   drawing whose `name` is empty (LibreOffice) or that is a chart, text box
   or group says `chart: pie "Sales"`, `text box: …`, `group of 16 text
