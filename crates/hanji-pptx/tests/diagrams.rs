@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hanji_core::edit::edit_in;
-use hanji_core::{Capabilities, Engine, ImportOptions, Imported, Part, Remainder};
+use hanji_core::{Capabilities, Engine, EngineError, ImportOptions, Imported, Part, Remainder};
 use hanji_package::{opc, package, xml};
 use hanji_pptx::{PptxEngine, PptxModel};
 
@@ -50,6 +50,19 @@ fn export(text: &str, rem: &Remainder) -> (Vec<Part>, String) {
         .unwrap_or_else(|e| panic!("{e}"));
     let back = import(&out).text;
     (package::read(&out).unwrap(), back)
+}
+
+fn refused(text: &str, rem: &Remainder) -> String {
+    match PptxEngine.export(text, rem) {
+        Ok(_) => panic!("written:\n{text}"),
+        Err(EngineError::Refused(m)) => m,
+        Err(EngineError::Invalid(d)) => d
+            .iter()
+            .map(|x| x.message.clone())
+            .collect::<Vec<_>>()
+            .join("\n"),
+        Err(e) => panic!("{e}"),
+    }
 }
 
 fn text_of(parts: &[Part], name: &str) -> String {
@@ -358,6 +371,75 @@ fn a_deleted_diagram_takes_its_parts() {
     assert!(opc::rels_of(&parts, SLIDE)
         .iter()
         .all(|r| !r.ty.contains("diagram")));
+}
+
+#[test]
+fn what_a_diagram_cannot_write_is_refused() {
+    let imp = import(&deck("shp-shapes.pptx"));
+    for (old, new, says) in [
+        ("layout=process1", "layout=vList5", "keep layout=process1"),
+        (
+            "- shapes[5]\n",
+            "- shapes[5]\n  - a\n    - b\n",
+            "third level",
+        ),
+        (
+            "- shapes[5]\n",
+            "- **shapes[5]**\n",
+            "formatting inside a node",
+        ),
+        (
+            "- shapes[5]\n",
+            "- [shapes]{size=20pt}[5]\n",
+            "formatting inside a node",
+        ),
+        (
+            "<diagram id=\"s8\" name=\"Diagram 7\" box",
+            "<diagram box",
+            "cannot be created",
+        ),
+        ("\n- shapes[5]", "\n  - shapes[5]", "comes after its parent"),
+        ("</diagram>", "", "not closed"),
+    ] {
+        let text = replaced(&imp.text, old, new);
+        let m = refused(&text, &imp.remainder);
+        assert!(m.contains(says), "{new:?}: {m}");
+    }
+    let text = format!(
+        "{}\n---\n\nlayout: Blank\n<diagram id=\"s9\" name=\"Diagram 9\" box=\"1 1 100 100\" layout=process1>\n- a\n</diagram>\n",
+        imp.text.trim_end()
+    );
+    assert!(refused(&text, &imp.remainder).contains("not a diagram of this file"));
+}
+
+#[test]
+fn a_new_diagram_in_a_slot_is_refused() {
+    let imp = import(&deck("ph-populated-placeholders.pptx"));
+    let block = "::diagram box=\"216 162 288 216\"::\n<diagram layout=AlternatingHexagons>\n-\n  -\n-\n  -\n-\n  -\n</diagram>\n";
+    let (text, rem) = edit(&imp, block, "");
+    let out = PptxEngine
+        .export(&text, &rem)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let emptied = import(&out);
+    assert!(!emptied.text.contains("<diagram"));
+    let left = package::read(&out).unwrap();
+    assert!(left.iter().all(|p| !p.name.starts_with("ppt/diagrams/")));
+    assert!(!text_of(&left, "[Content_Types].xml").contains("/ppt/diagrams/"));
+    let refill = replaced(
+        &emptied.text,
+        "layout: 4_Custom Layout\n",
+        &format!("layout: 4_Custom Layout\n{block}"),
+    );
+    let m = refused(&refill, &emptied.remainder);
+    assert!(m.contains("cannot be created"), "{m}");
+    let text = replaced(
+        &imp.text,
+        block,
+        "::diagram box=\"216 162 288 216\"::\n<diagram layout=AlternatingHexagons>\n- 하나\n  - 둘\n- 셋\n</diagram>\n",
+    );
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    whole(&parts, "ppt/diagrams/data1.xml");
 }
 
 #[test]

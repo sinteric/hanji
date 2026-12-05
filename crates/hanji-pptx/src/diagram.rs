@@ -497,6 +497,11 @@ fn same_shape(a: &[Point], b: &[DiagramNode]) -> bool {
             .all(|(x, y)| same_shape(&x.children, &y.children))
 }
 
+/// Why a graphic's layout cannot change, for a message.
+pub fn layout_problem(was: &str, now: &str) -> String {
+    format!("a diagram's layout is shown, never changed: keep layout={was} (not {now}). The nodes, the box and the diagram's place may change; another SmartArt layout is chosen in PowerPoint")
+}
+
 /// Writes `w`'s nodes into the graphic a frame shows (whose layout is `was`):
 /// the changed parts, and the drawing cache to drop. Nothing when the
 /// graphic already shows them.
@@ -518,6 +523,19 @@ pub fn write(
         .map_err(|e| format!("{data_part}: {e}"))?;
     let m =
         model(&doc.root).ok_or("this diagram is kept as it is (it is not shown as a <diagram>)")?;
+    let mut ds = Diagrams::default();
+    if let Some(lo) = layout_rid(el) {
+        if let Some(r) = rels.iter().find(|r| r.id == lo && !r.external) {
+            let target = opc::resolve_target(part, &r.target);
+            if let Some(u) = root_of(parts, &target).and_then(|l| l.get("uniqueId")) {
+                ds.layouts.insert(lo, last_segment(&u));
+            }
+        }
+    }
+    let was = layout_of(el, &ds, &m).unwrap_or_default();
+    if w.layout != was {
+        return Err(layout_problem(&was, &w.layout));
+    }
     if m.shown() == w.nodes {
         return Ok(Written::default());
     }

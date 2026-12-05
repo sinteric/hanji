@@ -96,6 +96,53 @@ fn a_diagram_in_a_slot_has_no_id_name_or_box() {
 }
 
 #[test]
+fn what_a_diagram_cannot_hold_is_refused_with_the_reason() {
+    for (from, to, says) in [
+        (
+            "  - 결과는 2주 안에 알린다\n",
+            "  - 결과는 2주 안에 알린다\n    - 셋째 단계\n",
+            "third level",
+        ),
+        (
+            "- 2단계<p/>면접\n",
+            "- **2단계**<p/>면접\n",
+            "formatting inside a node",
+        ),
+        (
+            "- 2단계<p/>면접\n",
+            "- [2단계]{color=#FF0000}<p/>면접\n",
+            "formatting inside a node",
+        ),
+        (
+            "- 1단계<p/>서류 심사\n",
+            "  - 1단계<p/>서류 심사\n",
+            "comes after its parent",
+        ),
+        ("  - 결과는", "   - 결과는", "indented by none"),
+        ("  - 결과는", "  결과는", "its nodes, each - and its text"),
+        (
+            "<diagram id=\"s3\" name=\"Diagram 2\" box",
+            "<diagram box",
+            "cannot be created",
+        ),
+        (
+            "name=\"Diagram 2\"",
+            "name=\"Diagram 9\"",
+            "not a diagram of this file",
+        ),
+        (" layout=vList5", "", "shows its layout"),
+        ("</diagram>\n", "", "not closed"),
+        ("layout=vList5>", "layout=vList5/>", "not closed by />"),
+    ] {
+        let body = SLIDE.replacen(from, to, 1);
+        assert_ne!(body, SLIDE, "{from:?}");
+        let e = errors(&body);
+        assert!(e.contains(says), "{to:?}: {e}");
+    }
+    assert!(errors("layout: Title Only\n</diagram>\n").contains("without its diagram"));
+}
+
+#[test]
 fn a_group_holds_a_diagram_as_one_of_its_objects() {
     let body = "layout: Title Only\n<group id=\"g6\" name=\"Group 5\" box=\"18 52 675 329\">\n<diagram id=\"s9\" name=\"Diagram 7\" box=\"39 290 632 91\" layout=vList5>\n- RN/1<p/>Ready\n  - soon\n</diagram>\n<shape id=\"s10\" name=\"TextBox 9\" box=\"18 52 100 20\">x</shape>\n</group>\n";
     let mut n = names();
