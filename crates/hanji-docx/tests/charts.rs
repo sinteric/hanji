@@ -168,7 +168,7 @@ fn a_chart_in_text_or_floating_stays_a_placeholder() {
         let (text, _) = open(&pkg);
         assert!(!text.contains("<chart"), "{change:?}: {text}");
         assert!(
-            text.contains("kind=\"drawing\" summary=\"Chart 2\""),
+            text.contains("kind=\"drawing\" summary=\"chart: pie &quot;A Chart&quot;\""),
             "{change:?}: {text}"
         );
     }

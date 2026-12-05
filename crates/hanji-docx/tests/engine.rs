@@ -4150,3 +4150,25 @@ fn a_symbol_whose_char_is_a_tab_stays_a_placeholder() {
         .unwrap();
     assert!(imp.text.contains("kind=\"symbol\""), "{}", imp.text);
 }
+
+#[test]
+fn a_keep_summary_says_what_it_hides_without_a_name() {
+    let drawing = r#"<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="" descr=""/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name=""/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId9"/></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"#;
+    let field = |instr: &str| {
+        format!(
+            r#"<w:p><w:r><w:t>Page </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>{instr}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#
+        )
+    };
+    let empty = r#"<w:p><w:r><w:t>Mark </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#;
+    let body = format!("{drawing}{}{empty}", field(" PAGE "));
+    let imp = DocxEngine
+        .import(&docx(&body, vec![]), &ImportOptions::default())
+        .unwrap();
+    for s in [
+        "kind=\"drawing\" summary=\"picture\"",
+        "kind=\"field\" summary=\"field PAGE (empty)\"",
+        "kind=\"field\" summary=\"empty field\"",
+    ] {
+        assert!(imp.text.contains(s), "{s}\n{}", imp.text);
+    }
+}

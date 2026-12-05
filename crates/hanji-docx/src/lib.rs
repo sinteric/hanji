@@ -261,6 +261,7 @@ impl DocxEngine {
         )
         .with_images(picture::images(&parts))
         .with_charts(chart::sources(&parts))
+        .with_chart_labels(chart::labels(&parts))
         .with_core(&parts)
         .body(body)
         .map_err(|e| EngineError::Package(format!("{DOC_PART}: {e}")))?;
