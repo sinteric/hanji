@@ -2,9 +2,10 @@
 //! §8 neutralisation and the surface-before-export list.
 
 use hanji_core::{
-    edit, rewrite, Block, Capabilities, Engine, EngineError, ImportOptions, Kind, Part, Refusal,
+    edit, edit_in, rewrite, Block, Capabilities, Engine, EngineError, ImportOptions, Kind, Part,
+    Refusal,
 };
-use hanji_docx::{package, DocxEngine, ExportOptions, History, Reviewer};
+use hanji_docx::{package, DocxEngine, DocxModel, ExportOptions, History, Reviewer};
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -2777,9 +2778,173 @@ fn del_p(text: &str) -> String {
     )
 }
 
-fn move_p() -> String {
-    r#"<w:p><w:moveTo w:id="3" w:author="Kim" w:date="2026-01-01T00:00:00Z"><w:r><w:t>moved</w:t></w:r></w:moveTo></w:p>"#
-        .into()
+const KIM: &str = r#"w:author="Kim" w:date="2026-01-01T00:00:00Z""#;
+
+fn move_docx() -> Vec<u8> {
+    docx(
+        &format!(
+            r#"<w:p><w:pPr><w:rPr><w:moveFrom w:id="1" {KIM}/></w:rPr></w:pPr><w:moveFromRangeStart w:id="2" {KIM} w:name="move1"/><w:moveFrom w:id="3" {KIM}><w:r><w:t>moved</w:t></w:r><w:r><w:instrText> PAGE </w:instrText></w:r></w:moveFrom></w:p><w:moveFromRangeEnd w:id="2"/><w:p><w:r><w:t>middle</w:t></w:r></w:p><w:p><w:pPr><w:rPr><w:moveTo w:id="4" {KIM}/></w:rPr></w:pPr><w:moveToRangeStart w:id="5" {KIM} w:name="move1"/><w:moveTo w:id="6" {KIM}><w:r><w:t>moved</w:t></w:r></w:moveTo></w:p><w:moveToRangeEnd w:id="5"/><w:p><w:pPr><w:rPr><w:ins w:id="7" {KIM}/></w:rPr></w:pPr><w:r><w:t>last</w:t></w:r></w:p>"#
+        ),
+        vec![],
+    )
+}
+
+fn move_edit(model: bool, old: &str, new: &str) -> (hanji_core::Reanchored, String) {
+    let imp = DocxEngine
+        .import(&move_docx(), &ImportOptions::default())
+        .unwrap();
+    let r = if model {
+        edit_in(&DocxModel, &imp.remainder, &imp.text, old, new, CAPS).unwrap()
+    } else {
+        edit(&imp.remainder, &imp.text, old, new, CAPS).unwrap()
+    };
+    let out = DocxEngine.export(&r.text, &r.remainder).unwrap();
+    let back = DocxEngine
+        .import(&out, &ImportOptions::default())
+        .unwrap()
+        .text;
+    assert_eq!(back, r.text);
+    (r, doc_xml(&out))
+}
+
+fn unmoved(xml: &str) {
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(xml.contains(r#"<w:pPr><w:rPr><w:del w:id="1""#), "{xml}");
+    assert!(xml.contains(r#"<w:pPr><w:rPr><w:ins w:id="4""#), "{xml}");
+    assert!(
+        xml.contains(r#"<w:del w:id="3" w:author="Kim" w:date="2026-01-01T00:00:00Z"><w:r><w:delText>moved</w:delText></w:r><w:r><w:delInstrText> PAGE </w:delInstrText></w:r></w:del>"#),
+        "{xml}"
+    );
+    assert!(xml.contains(r#"<w:pPr><w:rPr><w:ins w:id="7""#), "{xml}");
+}
+
+#[test]
+fn a_move_shows_as_an_insertion_and_a_deletion() {
+    let source = move_docx();
+    let imp = DocxEngine
+        .import(&source, &ImportOptions::default())
+        .unwrap();
+    assert!(
+        imp.text
+            .contains("<del>moved</del>\n\nmiddle\n\n<ins>moved</ins>"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("kind=\"tracked-move\""), "{}", imp.text);
+    let out = DocxEngine.export(&imp.text, &imp.remainder).unwrap();
+    assert_eq!(doc_xml(&out), doc_xml(&source));
+}
+
+#[test]
+fn an_edit_beside_a_move_keeps_it() {
+    let (r, xml) = move_edit(true, "middle", "centre");
+    assert!(r.report.replaced.is_empty(), "{:?}", r.report);
+    assert!(xml.contains(r#"<w:moveTo w:id="6""#), "{xml}");
+    assert!(xml.contains(r#"w:name="move1""#), "{xml}");
+}
+
+#[test]
+fn editing_a_moved_text_makes_both_halves_an_insertion_and_a_deletion() {
+    let (r, xml) = move_edit(true, "<ins>moved</ins>", "<ins>moved here</ins>");
+    assert_eq!(r.report.replaced.len(), 1, "{:?}", r.report);
+    assert_eq!(r.report.replaced[0].1, "tracked move move1");
+    assert!(r.report.replaced[0].2.contains("insertion and deletion"));
+    unmoved(&xml);
+    assert!(
+        xml.contains(r#"<w:ins w:id="6" w:author="Kim" w:date="2026-01-01T00:00:00Z"><w:r><w:t>moved here</w:t>"#),
+        "{xml}"
+    );
+    let (_, xml) = move_edit(true, "<del>moved</del>", "<del>moving</del>");
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(xml.contains("<w:delText>moving</w:delText>"), "{xml}");
+}
+
+#[test]
+fn deleting_one_half_of_a_move_leaves_the_other_an_insertion_or_deletion() {
+    let (r, xml) = move_edit(true, "<del>moved</del>\n\n", "");
+    assert!(!r.report.removed.is_empty(), "{:?}", r.report);
+    assert_eq!(r.report.replaced.len(), 1, "{:?}", r.report);
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(xml.contains(r#"<w:ins w:id="6""#), "{xml}");
+    assert!(!xml.contains(r#"<w:del w:id="3""#), "{xml}");
+    let (r, xml) = move_edit(true, "<ins>moved</ins>", "moved");
+    assert_eq!(r.report.replaced.len(), 1, "{:?}", r.report);
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(xml.contains(r#"<w:del w:id="3""#), "{xml}");
+}
+
+#[test]
+fn a_move_written_without_settling_is_still_never_half_a_move() {
+    let (_, xml) = move_edit(false, "<ins>moved</ins>", "<ins>moved here</ins>");
+    unmoved(&xml);
+    let (_, xml) = move_edit(false, "<del>moved</del>\n\n", "");
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(xml.contains(r#"<w:ins w:id="6""#), "{xml}");
+}
+
+#[test]
+fn the_corpus_move_reads_as_an_insertion_and_a_deletion() {
+    let path = format!(
+        "{}/../../prototype/remainder/corpus/testWORD_2006ml.docx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let source = std::fs::read(&path).unwrap();
+    let imp = DocxEngine.import(&source, &ImportOptions::RAW).unwrap();
+    let lines: Vec<&str> = imp.text.lines().collect();
+    assert!(
+        lines.contains(&"<ins>Second paragraph here</ins>"),
+        "{}",
+        imp.text
+    );
+    assert!(
+        lines.contains(&"<del>Second paragraph here</del>"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("tracked-move"), "{}", imp.text);
+    let out = DocxEngine.export(&imp.text, &imp.remainder).unwrap();
+    assert_eq!(doc_xml(&out), doc_xml(&source));
+    let r = edit_in(
+        &DocxModel,
+        &imp.remainder,
+        &imp.text,
+        "<ins>Second paragraph here</ins>",
+        "<ins>Second paragraph, moved</ins>",
+        CAPS,
+    )
+    .unwrap();
+    assert_eq!(r.report.replaced.len(), 1, "{:?}", r.report);
+    assert_eq!(r.report.replaced[0].1, "tracked move move468187193");
+    let xml = doc_xml(&DocxEngine.export(&r.text, &r.remainder).unwrap());
+    assert!(!xml.contains("w:move"), "{xml}");
+    assert!(
+        xml.contains("<w:ins w:id=\"6\" w:author=\"Allison, Timothy B.\" w:date=\"2016-11-29T12:51:00Z\"><w:r><w:t>Second paragraph, moved</w:t>"),
+        "{xml}"
+    );
+    assert!(
+        xml.contains("<w:delText>Second paragraph here</w:delText>"),
+        "{xml}"
+    );
+}
+
+#[test]
+fn a_change_to_a_move_cannot_be_tracked() {
+    let opts = ExportOptions::tracked(Reviewer::new("hanji", "2026-09-29T00:00:00Z"));
+    let imp = DocxEngine
+        .import(&move_docx(), &ImportOptions::default())
+        .unwrap();
+    for (old, new) in [
+        ("<ins>moved</ins>", "<ins>moved here</ins>"),
+        ("<del>moved</del>\n\n", ""),
+    ] {
+        let mut h = History::new(&imp.text, &imp.remainder).unwrap();
+        let r = edit_in(&DocxModel, &imp.remainder, &imp.text, old, new, CAPS).unwrap();
+        h.push(&r).unwrap();
+        match DocxEngine.export_with(&r.text, &r.remainder, &opts, Some(&h)) {
+            Err(EngineError::Refused(m)) => assert!(m.contains("tracked"), "{m}"),
+            other => panic!("{other:?}"),
+        }
+    }
 }
 
 #[test]
@@ -2814,15 +2979,6 @@ fn a_plain_deletion_shows_as_del_text() {
         "{}",
         imp.text
     );
-}
-
-#[test]
-fn a_move_stays_a_placeholder() {
-    let imp = DocxEngine
-        .import(&docx(&move_p(), vec![]), &ImportOptions::default())
-        .unwrap();
-    assert!(imp.text.contains("kind=\"tracked-move\""), "{}", imp.text);
-    assert!(!imp.text.contains("<ins>"), "{}", imp.text);
 }
 
 #[test]

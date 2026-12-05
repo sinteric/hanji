@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Show a docx tracked move as the tracked-change tags it already has:
+  `w:moveTo` as `<ins>…</ins>`, `w:moveFrom` as `<del>…</del>` (DESIGN.md
+  §5.2 Tracked changes; no new syntax), instead of two
+  `<keep kind="tracked-move"/>` (testWORD_2006ml.docx). Left as it was,
+  the move writes back byte for byte. Editing either half's text, or
+  deleting a half, makes both halves a plain insertion and deletion and
+  drops the move's range markers, reported as `tracked move <name>` in
+  `replaced`, so Word never reads half a move. docx has its own
+  `TextModel` for this, `DocxModel`.
+
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a

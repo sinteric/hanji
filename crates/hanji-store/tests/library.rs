@@ -969,3 +969,33 @@ fn a_spreadsheet_read_written_back_with_its_data_blocks_is_refused_with_the_reas
         "{e:?}"
     );
 }
+
+#[test]
+fn an_edited_tracked_move_is_reported_as_an_insertion_and_a_deletion() {
+    let mut ws = ws();
+    let o = open(&mut ws, "prototype/remainder/corpus/testWORD_2006ml.docx");
+    let c = ws
+        .edit(
+            &o.doc_id,
+            1,
+            &one(
+                "<ins>Second paragraph here</ins>",
+                "<ins>Second paragraph, moved</ins>",
+            ),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(c.replaced.len(), 1, "{c:?}");
+    assert_eq!(c.replaced[0].kind, "tracked move move468187193");
+    assert!(
+        c.replaced[0].reason.contains("insertion and deletion"),
+        "{c:?}"
+    );
+    let (_, bytes) = ws.export_bytes(&o.doc_id, None, &ACK).unwrap();
+    let doc = String::from_utf8(
+        package::get(&package::read(&bytes).unwrap(), "word/document.xml")
+            .unwrap()
+            .to_vec(),
+    )
+    .unwrap();
+    assert!(!doc.contains("w:move"), "{doc}");
+}

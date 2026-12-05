@@ -39,11 +39,11 @@ date.
 
 | format | files | failed | with keeps | keeps |
 | ------ | ----: | -----: | ---------: | ----: |
-| docx   |    13 |      0 |          7 |    24 |
+| docx   |    13 |      0 |          7 |    22 |
 | hwpx   |    16 |      0 |          6 |    14 |
 | pptx   |    27 |      0 |          6 |     9 |
 | xlsx   |    46 |      0 |          3 |     4 |
-| all    |   102 |      0 |         22 |    51 |
+| all    |   102 |      0 |         22 |    49 |
 
 ## By kind, most first
 
@@ -57,7 +57,6 @@ date.
 | hwpx   | text            |     3 |     1 |
 | pptx   | picture         |     3 |     3 |
 | docx   | content-control |     2 |     1 |
-| docx   | tracked-move    |     2 |     1 |
 | hwpx   | drawing         |     2 |     2 |
 | hwpx   | form-control    |     2 |     1 |
 | xlsx   | pivot-table     |     2 |     1 |
@@ -81,7 +80,7 @@ date.
 | `prototype/remainder/corpus/sample-docx.docx`                        | docx   |     0 | |
 | `prototype/remainder/corpus/tdf124637_sectionMargin.docx`            | docx   |     0 | |
 | `prototype/remainder/corpus/tdf154481.docx`                          | docx   |     3 | drawing 1, field 2 |
-| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |     8 | content-control 2, drawing 1, field 2, table 1, tracked-move 2 |
+| `prototype/remainder/corpus/testWORD_2006ml.docx`                    | docx   |     6 | content-control 2, drawing 1, field 2, table 1 |
 | `prototype/remainder/corpus/testWORD_various.docx`                   | docx   |     0 | |
 | `crates/hanji-hwpx/corpus/basic-table-01.hwpx`                       | hwpx   |     0 | |
 | `crates/hanji-hwpx/corpus/eq-002.hwpx`                               | hwpx   |     0 | |
