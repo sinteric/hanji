@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Keep summaries say what is hidden (no id, kind or count changes): a docx
+  drawing whose `name` is empty (LibreOffice) or that is a chart, text box
+  or group says `chart: pie "Sales"`, `text box: …`, `group of 16 text
+  boxes: …`; a field shows its outer instruction only and `(empty)` or
+  `empty field` instead of a trailing `→`; a content control its own
+  title or gallery (`Cover Pages: …`); a table its size, and with no text
+  the reason (`table 4×12, empty (gridBefore/gridAfter)`). hwpx: a push or
+  radio button shows its caption, a box its own description (not its
+  picture's), `rect with a picture: …`, and an empty picture frame
+  `picture with no image, 56.7×56.7pt`. pptx: a video or sound picture
+  names its media, `video: media1.mp4 (…)`.
 - Check a list of edits once, after its last edit (the owner, 2026-12-05;
   DESIGN.md §4): each `old` is still matched in the text the edits before
   it leave, and an `old` that does not match still names its edit, but a
