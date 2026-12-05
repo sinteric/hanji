@@ -1378,13 +1378,11 @@ impl<'a> Placer<'a> {
         }
     }
 
-    /// An `hp:equation` wrap must still cover exactly one `$…$` / `<math>`
-    /// atom; replacing it with ordinary text drops the object.
     fn equation_anchors(&mut self) {
         let ids: Vec<u64> = self
             .entries
             .iter()
-            .filter(|e| e.kind == Kind::Wrap && e.meta.tag == "hp:equation")
+            .filter(|e| e.kind == Kind::Wrap && matches!(e.meta.tag.as_str(), "hp:equation" | MATH))
             .map(|e| e.id)
             .collect();
         for id in ids {
@@ -1973,6 +1971,10 @@ pub const FORM_FIELD: &str = "formfield";
 /// The `meta.tag` of a wrap holding a Document chart's drawing (§5.2): it
 /// covers one [`Atom::Chart`].
 pub const CHART: &str = "chart";
+
+/// The `meta.tag` of a wrap holding a Word equation's OMML (`m:oMath` or
+/// `m:oMathPara`, §5.2): it covers one [`Atom::Math`].
+pub const MATH: &str = "m:oMath";
 
 fn covers_chart(blocks: &[Block], e: &Entry) -> bool {
     covers_atom(blocks, e, |a| matches!(a, Atom::Chart(_)))

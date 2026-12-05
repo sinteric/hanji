@@ -15,6 +15,7 @@ pub mod export;
 pub mod form;
 pub mod format;
 pub mod import;
+mod math;
 pub mod note;
 pub mod numbering;
 pub mod ooxml;
@@ -73,6 +74,21 @@ impl DocShell {
         serde_json::from_str(s).map_err(|e| EngineError::Package(e.to_string()))
     }
 
+    fn declare_math(&mut self, rem: &Remainder) -> Result<(), EngineError> {
+        match rem.namespaces.iter().find(|(p, _)| p == "m") {
+            Some((_, uri)) if uri == math::MATH_NS => Ok(()),
+            Some((_, uri)) => Err(EngineError::Refused(format!(
+                "the document binds the prefix m: to {uri}, not to Office Math, so a new equation cannot be written"
+            ))),
+            None => {
+                let at = self.root_open.len() - 1;
+                self.root_open
+                    .insert_str(at, &format!(" xmlns:m=\"{}\"", math::MATH_NS));
+                Ok(())
+            }
+        }
+    }
+
     /// `document.xml` around the body's children.
     pub(crate) fn document(&self, body: &[xml::Node]) -> String {
         let mut s = self.prolog.clone();
@@ -107,11 +123,14 @@ impl DocxEngine {
     /// paragraph that had no text, and has now without writing its own
     /// `{…}`, keeps the formatting it had, and the text shows it from now
     /// on. `rem`'s entries stop marking a paragraph whose text shows it.
+    /// An equation's LaTeX takes the spelling a read of the exported file
+    /// gives it (§5.2).
     pub fn complete(blocks: &mut [hanji_core::Block], rem: &mut Remainder) {
         use hanji_core::{Block, Kind};
         use hanji_format::{styled, Cell, Inline, Props};
         picture::complete_sizes(blocks, rem);
         chart::complete_sizes(blocks, rem);
+        math::canonicalize(blocks);
         if !rem.styles.formatting {
             return;
         }
@@ -561,7 +580,7 @@ pub fn export_document_with(
     rem: &Remainder,
     files: &picture::Files,
 ) -> Result<Exported, EngineError> {
-    let shell = DocShell::of(rem)?;
+    let mut shell = DocShell::of(rem)?;
     let plan = picture::Plan::new(blocks, rem, files).map_err(EngineError::Refused)?;
     let mut numbering = numbering::Numbering::read(&rem.parts);
     let lists = hanji_core::plan_lists(blocks, &rem.entries, &mut numbering)
@@ -574,6 +593,9 @@ pub fn export_document_with(
     let mut body = ex.body(blocks).map_err(EngineError::Refused)?;
     let changes = control::changes(blocks, &rem.entries).map_err(EngineError::Refused)?;
     control::sync_nodes(&mut body, &changes);
+    if ex.wrote_math() {
+        shell.declare_math(rem)?;
+    }
     let document = shell.document(&body).into_bytes();
     let pictures = plan
         .changes(&document, &shell.removable())

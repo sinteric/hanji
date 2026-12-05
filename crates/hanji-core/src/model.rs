@@ -286,9 +286,10 @@ impl Capabilities {
     };
 
     /// Direct formatting, table position, comment balloons, tracked changes,
-    /// footnotes, form fields and charts (DOCX).
+    /// footnotes, form fields, charts and Word equations (DOCX).
     pub const DOCUMENT: Capabilities = Capabilities {
         formatting: true,
+        math: true,
         fields: true,
         charts: true,
         table_place: true,

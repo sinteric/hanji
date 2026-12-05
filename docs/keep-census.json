@@ -33,16 +33,16 @@
   "total": {
     "files": 102,
     "failed": 0,
-    "with_keeps": 23,
-    "keeps": 61
+    "with_keeps": 22,
+    "keeps": 59
   },
   "formats": [
     {
       "format": "docx",
       "files": 13,
       "failed": 0,
-      "with_keeps": 8,
-      "keeps": 34
+      "with_keeps": 7,
+      "keeps": 32
     },
     {
       "format": "hwpx",
@@ -120,12 +120,6 @@
       "kind": "content-control",
       "keeps": 2,
       "files": 1
-    },
-    {
-      "format": "docx",
-      "kind": "math",
-      "keeps": 2,
-      "files": 2
     },
     {
       "format": "docx",
@@ -234,10 +228,8 @@
     {
       "path": "prototype/remainder/corpus/loadAndSave.docx",
       "format": "docx",
-      "keeps": 1,
-      "kinds": {
-        "math": 1
-      }
+      "keeps": 0,
+      "kinds": {}
     },
     {
       "path": "prototype/remainder/corpus/sample-docx.docx",
@@ -263,12 +255,11 @@
     {
       "path": "prototype/remainder/corpus/testWORD_2006ml.docx",
       "format": "docx",
-      "keeps": 12,
+      "keeps": 11,
       "kinds": {
         "content-control": 2,
         "drawing": 1,
         "field": 2,
-        "math": 1,
         "object": 3,
         "table": 1,
         "tracked-move": 2

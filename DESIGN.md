@@ -494,8 +494,57 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
   the script changes, as for any other text edit. Deleting the math
   removes the equation. A new `$…$` writes a new equation (a guessed box;
   Hancom lays it out when it opens the file). An equation whose script
-  the math grammar cannot hold stays `<keep kind="math"/>`. docx math
-  (OMML) stays a placeholder; pptx refuses `$…$`.
+  the math grammar cannot hold stays `<keep kind="math"/>`. pptx refuses
+  `$…$`.
+- **Equations (docx):** a Word equation (OMML) is LaTeX inside `$…$` /
+  `<math>…</math>` (§10 item 20, round 15 A). An `m:oMathPara` holding one
+  `m:oMath` alone in its paragraph (beside markers only), or an `m:oMath` in
+  a paragraph, whose every element is in round 15's subset (fractions,
+  binomials, scripts, roots, sums, products and integrals, brackets, Greek
+  and symbols, functions with their limits, accents, overbars, matrices;
+  run formatting the equation font only) is shown, the OMML itself kept in
+  the remainder (`Wrap` `m:oMath`). Alone in its paragraph (its line, list
+  item or table cell) it is the display equation, inside text an inline
+  one. It is shown only when its LaTeX reads back to the same tree, so a
+  read is always a valid edit. An equation whose tree is unchanged
+  (spacing, `\,`, another spelling of the same construct) and whose
+  display or inline place is unchanged is written back byte for byte. An
+  edited, moved or new one is written as Word writes it (round 15 P1–P3):
+  `m:oMathPara` › `m:oMath` with no `m:oMathParaPr` when alone, a bare
+  `m:oMath` between the split runs inside text; one `m:r` per stretch of
+  characters with `w:rFonts` Cambria Math, an `m:ctrlPr` with the same
+  fonts and `w:i` on every structure, a function name `m:sty p` inside
+  `m:fName`, `\lim` / `\max` / `\min` limits as `m:limLow`, an integral
+  with no `m:chr`, `m:subHide` / `m:supHide` for a missing limit,
+  `m:degHide` and an empty `m:deg` for `\sqrt`, `m:begChr` / `m:endChr`
+  only for brackets other than parentheses, a hat accent with no `m:chr`,
+  `\overline` as `m:bar` `m:pos top`, a matrix as `m:m` with `m:mcs`
+  (centred columns) inside an `m:d` for its brackets, and a minus as
+  U+002D. An edited equation keeps its own run and control properties (its
+  first `m:r`'s `w:rPr`, its first `m:ctrlPr`, its `m:oMathParaPr`). A new
+  equation in a file whose root does not declare `xmlns:m` declares it
+  there. The operand of a sum, integral or function is what follows it up
+  to the next operator (`+`, `=`, `,`, `\le` …) or `{…}` right after it;
+  `\frac{a}{b}` and `\binom{n}{k}` always brace their arguments, a script
+  braces anything but one letter or digit, an operator's limits are always
+  braced, brackets grow (`\left…\right`) when they hold a fraction, a sum,
+  product or integral, or a matrix, and the only spaces are after a command
+  before a letter and between a function's limits and its operand
+  (`\log_2 x`). The text stores that spelling: a write in another one
+  reports `canonicalized`, and the spelling is a fixed point of LaTeX →
+  OMML → LaTeX. An equation takes no `**…**`, `*…*` or other marks (Word
+  styles an equation's runs itself): a write that puts one on it drops it
+  the same way. A body outside the subset (named: `\color`, `\tag`,
+  `\text`, `\begin{cases}` …), a `$` inside, an unbalanced brace or
+  bracket, Word's linear format (`√`, `∑`, `■`, combining accents), an
+  empty equation and one inside a text box are refused with the reason.
+  Word for Mac 16.115.1 opened two exports holding every construct of the
+  subset (2026-12-05, by script): each of the 10 equations linearized to
+  the intended UnicodeMath and kept its display or inline place, and the
+  file Word saved from the first read back to the same text. A tracked-change export
+  refuses an added, changed, moved or deleted equation (Word could track
+  its runs; hanji does not write that yet). Word's own LaTeX conversion is
+  unprobed (CANDIDATES.md P4): the OMML follows P3's shapes.
 - **Text boxes (docx, hwpx):** a drawing whose text box is ordinary text
   (docx `w:txbxContent` / VML `v:textbox` in one paragraph; hwpx
   `hp:drawText` in one or more paragraphs) is that text, as a field's
@@ -2623,7 +2672,7 @@ side.
     field whose cached text is edited to something else becomes plain text.
     Built on 2026-12-05 as §5.2, Fields (pptx) describes it: the 7 field
     keeps of `onlyoffice-sample.pptx` are `<field type=slidenum/>` now.
-20. **Word equations in Documents (decided 2026-12-05: A)** —
+20. **Word equations in Documents (decided and built 2026-12-05: A)** —
     §6 round 15 measured two notations for a docx equation (OMML), today a
     `<keep kind="math"/>` (§5.2, Equations (hwpx)): A, LaTeX inside `$…$`;
     B, Word's linear format (UnicodeMath) inside `$…$`. Both keep §5.2's
@@ -2646,7 +2695,9 @@ side.
     results in [fluency/round15/RESULTS.md](fluency/round15/RESULTS.md) and
     the kit in [fluency/round15/](fluency/round15/). The owner chose A on
     2026-12-05: every task landed on the first try, and LaTeX is what the
-    models write by habit.
+    models write by habit. Built on 2026-12-05 as §5.2, Equations (docx)
+    describes it: the 2 docx `math` keeps of `loadAndSave.docx` and
+    `testWORD_2006ml.docx` are `$…$` now.
 
 ## 11. Blind spots
 
