@@ -291,6 +291,21 @@ pub fn align_full(
             pair(&mut bmap, &mut used, i, j);
         }
     }
+    for (olds, news) in &stretches {
+        let o: Vec<usize> = olds
+            .iter()
+            .copied()
+            .filter(|&i| bmap[i].is_none())
+            .collect();
+        let n: Vec<usize> = news.iter().copied().filter(|j| !used.contains(j)).collect();
+        if o.len() == n.len() {
+            for (&i, &j) in o.iter().zip(&n) {
+                if matches!((&old[i], &new[j]), (Block::Para(_), Block::Para(_))) {
+                    pair(&mut bmap, &mut used, i, j);
+                }
+            }
+        }
+    }
     // Block placeholders are found by id wherever they went (before heads
     // follow them: an object's head goes where its placeholder went).
     for (i, b) in old.iter().enumerate() {
@@ -552,14 +567,16 @@ pub fn map_pos(ops: &[Op], p: usize, right: bool) -> usize {
 
 /// Per new character: `(old char it comes from, equal?)`. Replaced text
 /// takes the run of the first replaced character; inserted text joins the
-/// run on its left.
-fn owners_after(ops: &[Op], new_len: usize) -> Vec<Option<(usize, bool)>> {
+/// run on its left, or on its right where it is at an old position in
+/// `right` (the start of a wrap it joins).
+fn owners_after(ops: &[Op], new_len: usize, right: &HashSet<usize>) -> Vec<Option<(usize, bool)>> {
     let mut out = vec![None; new_len];
     for o in ops {
         for (j, slot) in out.iter_mut().enumerate().take(o.j2).skip(o.j1) {
             *slot = match o.tag {
                 Tag::Equal => Some((o.i1 + (j - o.j1), true)),
                 Tag::Replace => Some((o.i1, false)),
+                Tag::Insert if right.contains(&o.i1) => Some((o.i1, false)),
                 Tag::Insert => Some((o.i1.saturating_sub(1), false)),
                 Tag::Delete => None,
             };
@@ -657,6 +674,11 @@ pub struct Alignment {
     pub ambiguous: HashSet<usize>,
     /// Old heads the alignment cannot place without guessing (their entries are refused).
     pub unsure: HashSet<usize>,
+    /// Text inserted at either end of a wrap the text does not delimit (a
+    /// text box, a field's result, a content control) joins it when it
+    /// continues the word there: what an exact edit does, whose span is
+    /// widened to whole words. A whole-text diff (design C) sets it.
+    pub words_join_wraps: bool,
 }
 
 impl Alignment {
@@ -695,6 +717,7 @@ impl Alignment {
             global,
             ambiguous,
             unsure,
+            words_join_wraps: true,
             ..Default::default()
         }
     }
@@ -1245,7 +1268,7 @@ impl<'a> Placer<'a> {
                 self.put(e, npath.clone(), Some(p), Some(p));
             }
             Kind::Wrap => {
-                let (a, b) = (map_pos(ops, s, true), map_pos(ops, en, false));
+                let (a, b) = self.wrap_ends(e, ops, path, None, npath, None);
                 if en > s && b <= a {
                     self.set(e, Status::Removed("all of its text was deleted".into()));
                 } else {
@@ -1261,7 +1284,11 @@ impl<'a> Placer<'a> {
                 if !self.owners.contains_key(&key) {
                     let old_len = ops.iter().map(|o| o.i2).max().unwrap_or(0);
                     let owner = self.old_owner(path, old_len);
-                    let own = owners_after(ops, new_len)
+                    let right: HashSet<usize> = self
+                        .joined_starts(path, ops, None, npath, None)
+                        .into_iter()
+                        .collect();
+                    let own = owners_after(ops, new_len, &right)
                         .into_iter()
                         .map(|src| match src {
                             None => (None, None),
@@ -1281,6 +1308,94 @@ impl<'a> Placer<'a> {
             }
             _ => self.put(e, npath.clone(), e.start, e.end),
         }
+    }
+
+    /// Where wrap `e` of the paragraph at `path` begins and ends under
+    /// `ops`. `old` is the stream `ops` maps from with the paragraph's base
+    /// in it, and `new` the stream it maps to; neither for the paragraph's
+    /// own diff against the one at `npath`.
+    fn wrap_ends(
+        &self,
+        e: &Entry,
+        ops: &[Op],
+        path: &Path,
+        old: Option<(usize, &[u32])>,
+        npath: &Path,
+        new: Option<&[u32]>,
+    ) -> (usize, usize) {
+        let base = old.map_or(0, |o| o.0);
+        let (s, en) = (base + e.start.unwrap_or(0), base + e.end.unwrap_or(0));
+        let (mut a, mut z) = (map_pos(ops, s, true), map_pos(ops, en, false));
+        let Some(op) = inline_at(self.old, path) else {
+            return (a, z);
+        };
+        if !self.al.words_join_wraps || en <= s {
+            return (a, z);
+        }
+        let own_keys;
+        let ok: &[u32] = match old {
+            Some(o) => o.1,
+            None => {
+                own_keys = keys(op);
+                &own_keys
+            }
+        };
+        let new_keys;
+        let nk: &[u32] = match new {
+            Some(n) => n,
+            None => match inline_at(self.new, npath) {
+                Some(np) => {
+                    new_keys = keys(np);
+                    &new_keys
+                }
+                None => return (a, z),
+            },
+        };
+        let word = |u: Option<&u32>| {
+            u.and_then(|&u| char::from_u32(u))
+                .is_some_and(|c| !c.is_whitespace())
+        };
+        let (ls, le) = (s - base, en - base);
+        let opens = op.spans.iter().any(|x| x.start == ls);
+        let closes = op.spans.iter().any(|x| x.end == le);
+        for o in ops.iter().filter(|o| o.tag == Tag::Insert) {
+            let added = &nk[o.j1..o.j2];
+            if o.i1 == en && !closes && word(ok.get(en - 1)) && word(added.first()) {
+                let k = added.iter().position(|&u| u == SEP).unwrap_or(added.len());
+                z = z.max(o.j1 + k);
+            }
+            if o.i1 == s && !opens && word(ok.get(s)) && word(added.last()) {
+                let k = added.iter().rposition(|&u| u == SEP).map_or(0, |k| k + 1);
+                a = a.min(o.j1 + k);
+            }
+        }
+        (a, z)
+    }
+
+    /// The starts of the wraps of the paragraph at `path` that text inserted
+    /// before them joins ([`Alignment::words_join_wraps`]), in the positions
+    /// of `ops`: that text takes the wrap's run, as an exact edit gives it.
+    fn joined_starts(
+        &self,
+        path: &Path,
+        ops: &[Op],
+        old: Option<(usize, &[u32])>,
+        npath: &Path,
+        new: Option<&[u32]>,
+    ) -> Vec<usize> {
+        if !self.al.words_join_wraps {
+            return vec![];
+        }
+        let base = old.map_or(0, |o| o.0);
+        self.entries_at(path)
+            .into_iter()
+            .filter(|e| e.kind == Kind::Wrap && !e.spans_paragraphs())
+            .filter_map(|e| {
+                let s = base + e.start?;
+                let a = self.wrap_ends(e, ops, path, old, npath, new).0;
+                (a < map_pos(ops, s, true)).then_some(s)
+            })
+            .collect()
     }
 
     /// `chars`: new characters owned by run `e` → one entry, maybe in pieces.
@@ -2021,6 +2136,17 @@ impl<'a> Placer<'a> {
                 }
             }
         }
+        let mut right = HashSet::new();
+        for path in &old.order {
+            let b = old.base[path];
+            right.extend(self.joined_starts(
+                path,
+                ops,
+                Some((b, &old.text)),
+                path,
+                Some(&new.text),
+            ));
+        }
         let mut new_owner: Vec<Option<u64>> = vec![None; new.text.len()];
         let mut new_src: Vec<Option<usize>> = vec![None; new.text.len()];
         for o in ops {
@@ -2035,7 +2161,10 @@ impl<'a> Placer<'a> {
                 } else {
                     o.i1 as isize - 1
                 };
-                if src < 0 || old.text[src as usize] == SEP {
+                if src < 0
+                    || old.text[src as usize] == SEP
+                    || (o.tag == Tag::Insert && right.contains(&o.i1))
+                {
                     src = o.i1 as isize; // inserted at a paragraph start: join the run on the right
                 }
                 // Replaced text that starts with a paragraph mark takes the run of
@@ -2085,8 +2214,15 @@ impl<'a> Placer<'a> {
                         continue;
                     }
                     Kind::Wrap => {
-                        let a = new.locate(map_pos(ops, b + s, true));
-                        let z = new.locate(map_pos(ops, b + en, false));
+                        let (a, z) = self.wrap_ends(
+                            e,
+                            ops,
+                            path,
+                            Some((b, &old.text)),
+                            path,
+                            Some(&new.text),
+                        );
+                        let (a, z) = (new.locate(a), new.locate(z));
                         match (a, z) {
                             (Some(a), Some(z)) if a.0 == z.0 => {
                                 if en > s && z.1 <= a.1 {
