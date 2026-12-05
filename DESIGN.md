@@ -1984,7 +1984,7 @@ slot, fields mid-sentence and in the notes, refusals); 48 tasks × 3 models =
   it, and typing over it makes plain text (§5.2 keeps the field today).
   *Insert › Slide Number* in a text box could not be scripted.
 
-**Round 15 results (2026-12-05; awaiting the owner's decision)** — kit in
+**Round 15 results (2026-12-05; the owner chose A)** — kit in
 [fluency/round15/](fluency/round15/), candidates and Word probes in
 [fluency/round15/CANDIDATES.md](fluency/round15/CANDIDATES.md), details in
 [fluency/round15/RESULTS.md](fluency/round15/RESULTS.md). Sonnet 5.5, Haiku
@@ -2619,7 +2619,7 @@ side.
     field whose cached text is edited to something else becomes plain text.
     Built on 2026-12-05 as §5.2, Fields (pptx) describes it: the 7 field
     keeps of `onlyoffice-sample.pptx` are `<field type=slidenum/>` now.
-20. **Word equations in Documents (open, awaiting the owner's decision)** —
+20. **Word equations in Documents (decided 2026-12-05: A)** —
     §6 round 15 measured two notations for a docx equation (OMML), today a
     `<keep kind="math"/>` (§5.2, Equations (hwpx)): A, LaTeX inside `$…$`;
     B, Word's linear format (UnicodeMath) inside `$…$`. Both keep §5.2's
@@ -2640,7 +2640,9 @@ side.
     and the probes are in
     [fluency/round15/CANDIDATES.md](fluency/round15/CANDIDATES.md), the
     results in [fluency/round15/RESULTS.md](fluency/round15/RESULTS.md) and
-    the kit in [fluency/round15/](fluency/round15/).
+    the kit in [fluency/round15/](fluency/round15/). The owner chose A on
+    2026-12-05: every task landed on the first try, and LaTeX is what the
+    models write by habit.
 
 ## 11. Blind spots
 

@@ -112,3 +112,13 @@ model.
 - Most edits change one equation or one line; the writes from nothing are three per candidate per model (a ratio
   with roots, a numbered question, a matrix).
 - One run per prompt.
+
+### Decision: A, LaTeX
+
+The owner chose A on 2026-12-05: a Word equation is LaTeX inside `$…$` (or `<math>…</math>`), `$x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}$`;
+alone in its paragraph it is Word's display equation, inside text an inline one.
+
+- **A landed every task on the first try**, 72 of 72, with no invalid answer.
+- **B's misses were its own**: combining accents copied back precomposed (twice, not mended by the fix round) and a
+  fraction over the wrong numerator.
+- **B's answers were 18.6% shorter**, but A is the notation the models write by habit.
