@@ -315,7 +315,19 @@ fn a_reorder_across_children_renumbers_the_connections() {
     let text = replaced(&text, last, &format!("{last}{first}"));
     let (parts, back) = export(&text, &imp.remainder);
     assert_eq!(back, text);
-    whole(&parts, "ppt/diagrams/data2.xml");
+    let points = |r: &xml::Element| -> BTreeSet<String> {
+        r.child("dgm:ptLst")
+            .unwrap()
+            .elements()
+            .filter_map(|p| p.get("modelId"))
+            .collect()
+    };
+    let before = package::read(&deck("60810.pptx")).unwrap();
+    assert_eq!(
+        points(&whole(&parts, "ppt/diagrams/data2.xml")),
+        points(&root(&before, "ppt/diagrams/data2.xml")),
+        "moved nodes keep their points and presentation points"
+    );
 }
 
 #[test]

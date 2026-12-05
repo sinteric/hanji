@@ -640,8 +640,8 @@ fn fresh_id(seed: &str, taken: &mut BTreeSet<String>) -> String {
 }
 
 /// The data model rewritten to hold `nodes`: old and new nodes paired by
-/// their level and text (a longest common subsequence, then in order within
-/// each stretch between pairs); a paired node keeps its point, a new one gets
+/// their level and text (a longest common subsequence, then a node moved
+/// elsewhere, then in order within each stretch between pairs); a paired node keeps its point, a new one gets
 /// a point, its `parOf` connection and transitions, and an old one left over
 /// goes with its transitions, presentation points and connections.
 fn restructure(
@@ -670,6 +670,14 @@ fn restructure(
     for &(a, b) in &anchors {
         pair[b] = Some(a);
         used[a] = true;
+    }
+    for b in 0..news.len() {
+        if pair[b].is_none() {
+            if let Some(a) = (0..olds.len()).find(|&a| !used[a] && ok[a] == nk[b]) {
+                pair[b] = Some(a);
+                used[a] = true;
+            }
+        }
     }
     let bounds: Vec<(usize, usize)> = std::iter::once((0, 0))
         .chain(anchors.iter().map(|&(a, b)| (a + 1, b + 1)))
