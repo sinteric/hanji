@@ -1,0 +1,4 @@
+{
+ "message": "Read the file prompt.md in the current directory: it holds a task prompt, then the answer you gave, then the validator's errors for it. Read only that file, all of it. Reply with a corrected JSON object for the whole prompt, and nothing else.",
+ "errors": "- `review2-r`: "
+}

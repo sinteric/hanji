@@ -1,0 +1,40 @@
+---
+type: presentation
+format: pptx
+schema: 1
+size: 960 x 540 pt
+---
+
+layout: Title Slide
+::title box="72 160 816 120" font="맑은 고딕" size=44pt color=tx1::
+신규 서비스 출시 계획
+::subtitle box="144 300 672 80" font="맑은 고딕" size=24pt color=tx1::
+서비스기획팀 · 2026년 12월
+
+---
+
+layout: Title and Content
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+출시 일정
+::body box="48 120 864 360"::
+<diagram layout=hProcess9 nodes="1월\: 시장 조사; 2월\: 베타 테스트; 3월\: 정식 출시; 4월\: 해외 진출"/>
+::notes::
+일정은 베타 결과에 따라 2주까지 늦출 수 있다.
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+출시 준비 항목
+<diagram id="s3" name="Diagram 2" box="48 110 600 380" layout=lProcess2 nodes="제품: 앱 v2.0 개발 완료|결제/정산 연동|QA 및 보안 점검; 마케팅: 사전 예약 캠페인|인플루언서 협업; 운영: 고객센터 교육|FAQ\; 이용 약관 개정"/>
+<picture id="s4" name="Picture 3" box="680 120 240 160" src="media/image2.png" alt="앱 화면"/>
+<shape id="s5" name="TextBox 4" box="680 300 240 80" font="맑은 고딕" size=16pt color=#111827>담당: 서비스기획팀<p/>점검일: 매주 월요일</shape>
+
+---
+
+layout: Title Only
+::title box="48 24 864 80" font="맑은 고딕" size=36pt color=tx1::
+예산과 승인 절차
+<chart id="s3" name="Chart 2" box="48 110 520 340" type=column title="분기별 예산 (억 원)" categories="1분기|2분기" series="개발: 4.2|3.1; 마케팅: 1.5|3.8"/>
+<diagram id="s4" name="Diagram 3" box="600 130 320 300" layout=process1 nodes="예산 수립; 내부 검토; 승인; 집행/정산"/>
+<keep id="k1" kind="picture" summary="결재 도장 이미지" box="820 450 100 60"/>

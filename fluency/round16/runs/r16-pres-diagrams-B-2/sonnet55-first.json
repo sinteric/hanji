@@ -1,0 +1,67 @@
+{
+ "answers": [
+  {
+   "task_id": "review2-q1",
+   "text": "ANSWER: 팀장이 평가하고 면담한다 | 4"
+  },
+  {
+   "task_id": "review2-e1",
+   "edits": [
+    {
+     "old": "; 4단계 결과 통보 (2월 3주)\"/>",
+     "new": "; 4단계&#10;결과 통보 (2월 3주)\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "review2-e2",
+   "edits": [
+    {
+     "old": "실적 보고서\\|프로젝트 결과물",
+     "new": "실적 보고서\\|프로젝트 결과물\\|동료 의견"
+    }
+   ]
+  },
+  {
+   "task_id": "review2-e3",
+   "edits": [
+    {
+     "old": "4단계 결과 통보 (2월 3주)\"/>",
+     "new": "4단계 결과 통보 (2월 3주): 등급과 연봉 조정률을 함께 알린다\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "review2-e4",
+   "edits": [
+    {
+     "old": "리더십|협업; \"/>",
+     "new": "리더십|협업; 태도\"/>"
+    }
+   ]
+  },
+  {
+   "task_id": "review2-e5",
+   "edits": [
+    {
+     "old": "|이의 신청은 2주 안에 접수한다",
+     "new": ""
+    }
+   ]
+  },
+  {
+   "task_id": "review2-e6",
+   "edits": [
+    {
+     "old": "KPI 달성률|; 역량",
+     "new": "KPI 달성률|; 가치: 고객 중심; 역량"
+    }
+   ]
+  },
+  {
+   "task_id": "review2-r",
+   "text": "REFUSE: A diagram's layout is shown only and cannot be changed to another layout such as hProcess9.",
+   "edits": []
+  }
+ ]
+}

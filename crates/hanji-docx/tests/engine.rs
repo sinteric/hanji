@@ -4103,13 +4103,17 @@ fn a_vml_textbox_shows_as_ordinary_text() {
 }
 
 #[test]
-fn two_paragraphs_in_a_text_box_stay_a_placeholder() {
+fn two_paragraphs_in_a_text_box_show_as_a_textbox_tag() {
     let inner = format!("{}{}", txbx_p("a"), txbx_p("b"));
     let imp = DocxEngine
         .import(&drawing_docx(&txbx(&inner)), &ImportOptions::default())
         .unwrap();
-    assert!(imp.text.contains("kind=\"drawing\""), "{}", imp.text);
-    assert!(!imp.text.contains("before a"), "{}", imp.text);
+    assert!(
+        imp.text.contains("before <textbox>a<p/>b</textbox> after"),
+        "{}",
+        imp.text
+    );
+    assert!(!imp.text.contains("kind=\"drawing\""), "{}", imp.text);
 }
 
 #[test]

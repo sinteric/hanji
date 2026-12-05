@@ -198,11 +198,21 @@ impl HwpxEngine {
         rem: &Remainder,
         files: &picture::Files,
     ) -> Result<Vec<u8>, EngineError> {
-        let hanji_core::Resolved { blocks, styles, .. } =
-            hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
+        let hanji_core::Resolved {
+            mut blocks, styles, ..
+        } = hanji_core::model_of(text, rem, self.capabilities()).map_err(EngineError::Invalid)?;
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
+        complete_pictures(&mut blocks, &rem, files);
         write_package(&rem, export_sections_with(&blocks, &rem, files)?)
+    }
+}
+
+/// New pictures' sizes and 개체 설명문 where the text leaves them out (§5.2).
+fn complete_pictures(blocks: &mut [Block], rem: &Remainder, files: &picture::Files) {
+    if let Ok(shell) = shell_of(rem) {
+        let width = |k: usize| shell.sections.get(k).map(|s| export::text_width(s) as i64);
+        picture::complete_sizes(blocks, rem, files, &width);
     }
 }
 
@@ -238,11 +248,17 @@ impl HwpxEngine {
     /// (border widths snapped to Hancom's, line spacing in whole percents).
     /// `rem`'s entries stop marking a paragraph whose text shows it.
     pub fn complete(blocks: &mut [Block], rem: &mut Remainder) {
+        Self::complete_with_files(blocks, rem, &picture::Files::new());
+    }
+
+    /// [`HwpxEngine::complete`] with the files the host hands the write, by
+    /// the name a picture's `src` gives them (§5.2, a picture from a file):
+    /// a new picture of a host's image shows the size and 개체 설명문 the
+    /// write gives it, as [`HwpxEngine::export_with_files`] writes them.
+    /// Pass the same files to both.
+    pub fn complete_with_files(blocks: &mut [Block], rem: &mut Remainder, files: &picture::Files) {
         use hanji_format::{styled, Cell, Inline, Props};
-        if let Ok(shell) = shell_of(rem) {
-            let width = |k: usize| shell.sections.get(k).map(|s| export::text_width(s) as i64);
-            picture::complete_sizes(blocks, rem, &width);
-        }
+        complete_pictures(blocks, rem, files);
         if !rem.styles.formatting {
             return;
         }

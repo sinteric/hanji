@@ -149,6 +149,7 @@ pub(crate) struct Parser<'a> {
     defs: Vec<(usize, usize, String)>,
     /// Parsing a table cell (or a presentation shape): `<p/>` starts another paragraph.
     pub(crate) in_cell: bool,
+    in_textbox: bool,
     /// Lines from here on are not part of the block being parsed (the end
     /// of a presentation slot).
     pub(crate) stop: usize,
@@ -192,8 +193,11 @@ const P_FORM: &str =
     "<p/> and <p style=\"Name\"/> are single tags that start a paragraph: no </p>, and no attribute but style.";
 const TEXT_FIELD_FORM: &str = "in a Presentation a field is a slide number or a date, a single tag <field type=slidenum/> or <field type=datetime1/>, its type one of slidenum, datetime, datetime1 … datetime13, datetimeFigureOut.";
 
+const TEXTBOX_FORM: &str = "a text box's paragraphs hold plain text separated by <p/>: <textbox>first paragraph<p/>second paragraph</textbox>, with no formatting, <br/> or other tags inside; write \\< for a literal <";
+
 const INLINE_TAGS: &str =
-    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, and <p/> in a table cell";
+    "<u>…</u>, <br/>, <pagebreak/>, <columnbreak/>, <math>…</math>, <comment>…</comment>, <ins>…</ins>, <del>…</del>, <textbox>…<p/>…</textbox>, <field name=\"…\">value</field>, <keep id=\"…\" kind=\"…\" summary=\"…\"/>, <line/>, and <p/> in a table cell";
+const LINE_FORM: &str = "in a Document a line is <line/> with no attributes: the file's line keeps its place and look; you can move or delete it, not add or change one.";
 
 impl<'a> Parser<'a> {
     pub(crate) fn new(text: &'a str, names: &'a Names) -> Parser<'a> {
@@ -207,6 +211,7 @@ impl<'a> Parser<'a> {
             refs: vec![],
             defs: vec![],
             in_cell: false,
+            in_textbox: false,
             stop,
             object_line: false,
             object_geom: None,
@@ -1763,6 +1768,25 @@ impl<'a> Parser<'a> {
                         (name @ ("comment" | "ins" | "del"), true) => {
                             fail!(x, "</{name}> without an opening <{name}>.")
                         }
+                        ("textbox", false) => {
+                            if self.in_textbox {
+                                fail!(x, "a <textbox> cannot hold another <textbox>: {TEXTBOX_FORM}.");
+                            }
+                            if st.link.is_some() || st.style.is_some() || st.span.is_some() {
+                                fail!(x, "a <textbox> cannot be inside a link or [text]{{…}}: it stands at its object's place in the paragraph.");
+                            }
+                            if !tag.attrs.is_empty() {
+                                fail!(x, "<textbox> takes no attributes: {TEXTBOX_FORM}.");
+                            }
+                            if tag.self_closing {
+                                fail!(x, "<textbox/> holds no text: delete the tag to remove the text box.");
+                            }
+                            let paras = self.textbox_body(line, src, after, col_of(x))?;
+                            st.push(off, Atom::TextBox(paras.0));
+                            x = paras.1;
+                            continue;
+                        }
+                        ("textbox", true) => fail!(x, "</textbox> without an opening <textbox>."),
                         ("br", false) => {
                             if !tag.attrs.is_empty() {
                                 fail!(x, "<br/> takes no attributes.");
@@ -1837,6 +1861,10 @@ impl<'a> Parser<'a> {
                             st.push(off, Atom::Field(Box::new(f)));
                         }
                         ("field", true) => fail!(x, "</field> without an opening <field name=\"…\">."),
+                        ("line", false) if !self.presentation && tag.self_closing && tag.attrs.is_empty() => {
+                            st.push(off, Atom::Line);
+                        }
+                        ("line", _) if !self.presentation => fail!(x, "{LINE_FORM}"),
                         ("p", false) if tag.self_closing && self.in_cell => {
                             if st.link.is_some() {
                                 fail!(x, "a <p/> cannot be inside a link.");
@@ -1991,6 +2019,63 @@ impl<'a> Parser<'a> {
             splits: st.splits,
             trailing: st.trailing,
         })
+    }
+
+    fn textbox_body(
+        &mut self,
+        line: usize,
+        src: &[Src],
+        from: usize,
+        col: usize,
+    ) -> Option<(Vec<String>, usize)> {
+        let Some(end) = textbox_end(src, from) else {
+            self.err(
+                line,
+                col,
+                format!("<textbox> is not closed by </textbox> on the same line: {TEXTBOX_FORM}."),
+            );
+            return None;
+        };
+        let (in_cell, in_textbox) = (self.in_cell, self.in_textbox);
+        (self.in_cell, self.in_textbox) = (true, true);
+        let out = self.inline_full(line, &src[from..end], Some("textbox"));
+        (self.in_cell, self.in_textbox) = (in_cell, in_textbox);
+        let out = out?;
+        let Some(stop) = out.stop else {
+            self.err(line, col, format!("{TEXTBOX_FORM}."));
+            return None;
+        };
+        let plain = out.inline.spans.is_empty()
+            && out.trailing.is_empty()
+            && out.splits.iter().all(|s| s.1.is_none())
+            && out.inline.units.iter().all(|u| {
+                matches!(u.atom, Atom::Char(_)) && u.marks == Marks::NONE && u.props.is_empty()
+            });
+        if !plain {
+            self.err(line, col, format!("{TEXTBOX_FORM}."));
+            return None;
+        }
+        let mut paras = vec![String::new()];
+        let mut splits = out.splits.iter().map(|s| s.0).peekable();
+        for (k, u) in out.inline.units.iter().enumerate() {
+            while splits.peek() == Some(&k) {
+                splits.next();
+                paras.push(String::new());
+            }
+            if let Atom::Char(c) = u.atom {
+                paras.last_mut().unwrap().push(c);
+            }
+        }
+        paras.extend(splits.map(|_| String::new()));
+        if paras.iter().all(String::is_empty) {
+            self.err(
+                line,
+                col,
+                "this <textbox> holds no text: delete the tag to remove the text box.",
+            );
+            return None;
+        }
+        Some((paras, from + stop))
     }
 
     fn keep_tag(&mut self, line: usize, tag: &Tag) -> Option<Keep> {
@@ -2627,14 +2712,43 @@ fn tagged_end(src: &[Src], from: usize, close: &str) -> Option<(usize, usize)> {
         .map(|y| (y, y + close.len()))
 }
 
+fn textbox_end(src: &[Src], from: usize) -> Option<usize> {
+    let close: Vec<char> = "</textbox>".chars().collect();
+    let mut y = from;
+    while y < src.len() {
+        if src[y].2 == '\\' && src.get(y + 1).is_some_and(|s| s.2.is_ascii_punctuation()) {
+            y += 2;
+            continue;
+        }
+        if src[y..]
+            .iter()
+            .map(|s| s.2)
+            .take(close.len())
+            .eq(close.iter().copied())
+        {
+            return Some(y + close.len());
+        }
+        y += 1;
+    }
+    None
+}
+
 /// `<math>…</math>` or `<comment>…</comment>` at `src[y]`: the index after it.
 fn skip_raw_atom(src: &[Src], y: usize) -> Option<usize> {
     let (tag, after) = parse_tag(src, y)?;
-    if tag.closing || !matches!(tag.name.as_str(), "math" | "comment" | "ins" | "del") {
+    if tag.closing
+        || !matches!(
+            tag.name.as_str(),
+            "math" | "comment" | "ins" | "del" | "textbox"
+        )
+    {
         return None;
     }
     if tag.self_closing {
         return Some(after);
+    }
+    if tag.name == "textbox" {
+        return textbox_end(src, after);
     }
     let close = format!("</{}>", tag.name);
     tagged_end(src, after, &close).map(|m| m.1)

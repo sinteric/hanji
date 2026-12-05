@@ -1,0 +1,122 @@
+[
+ {
+  "unit_id": "r16-pres-diagrams-A-1",
+  "decision": "pres-diagrams",
+  "candidate": "A",
+  "replicate": 1,
+  "prompt_file": "prompts/r16-pres-diagrams-A-1.md",
+  "prompt_chars": 7508,
+  "seed_chars": 1446,
+  "n_tasks": 8,
+  "tasks": [
+   "launch1-q1",
+   "launch1-e1",
+   "launch1-e2",
+   "launch1-e3",
+   "launch1-e4",
+   "launch1-e5",
+   "launch1-e6",
+   "launch1-r"
+  ]
+ },
+ {
+  "unit_id": "r16-pres-diagrams-B-1",
+  "decision": "pres-diagrams",
+  "candidate": "B",
+  "replicate": 1,
+  "prompt_file": "prompts/r16-pres-diagrams-B-1.md",
+  "prompt_chars": 7468,
+  "seed_chars": 1406,
+  "n_tasks": 8,
+  "tasks": [
+   "launch1-q1",
+   "launch1-e1",
+   "launch1-e2",
+   "launch1-e3",
+   "launch1-e4",
+   "launch1-e5",
+   "launch1-e6",
+   "launch1-r"
+  ]
+ },
+ {
+  "unit_id": "r16-pres-diagrams-A-2",
+  "decision": "pres-diagrams",
+  "candidate": "A",
+  "replicate": 2,
+  "prompt_file": "prompts/r16-pres-diagrams-A-2.md",
+  "prompt_chars": 7675,
+  "seed_chars": 1559,
+  "n_tasks": 8,
+  "tasks": [
+   "review2-q1",
+   "review2-e1",
+   "review2-e2",
+   "review2-e3",
+   "review2-e4",
+   "review2-e5",
+   "review2-e6",
+   "review2-r"
+  ]
+ },
+ {
+  "unit_id": "r16-pres-diagrams-B-2",
+  "decision": "pres-diagrams",
+  "candidate": "B",
+  "replicate": 2,
+  "prompt_file": "prompts/r16-pres-diagrams-B-2.md",
+  "prompt_chars": 7638,
+  "seed_chars": 1522,
+  "n_tasks": 8,
+  "tasks": [
+   "review2-q1",
+   "review2-e1",
+   "review2-e2",
+   "review2-e3",
+   "review2-e4",
+   "review2-e5",
+   "review2-e6",
+   "review2-r"
+  ]
+ },
+ {
+  "unit_id": "r16-pres-diagrams-A-3",
+  "decision": "pres-diagrams",
+  "candidate": "A",
+  "replicate": 3,
+  "prompt_file": "prompts/r16-pres-diagrams-A-3.md",
+  "prompt_chars": 7805,
+  "seed_chars": 1690,
+  "n_tasks": 8,
+  "tasks": [
+   "strategy3-q1",
+   "strategy3-e1",
+   "strategy3-e2",
+   "strategy3-e3",
+   "strategy3-e4",
+   "strategy3-e5",
+   "strategy3-r1",
+   "strategy3-r2"
+  ]
+ },
+ {
+  "unit_id": "r16-pres-diagrams-B-3",
+  "decision": "pres-diagrams",
+  "candidate": "B",
+  "replicate": 3,
+  "prompt_file": "prompts/r16-pres-diagrams-B-3.md",
+  "prompt_chars": 7771,
+  "seed_chars": 1656,
+  "n_tasks": 8,
+  "tasks": [
+   "strategy3-q1",
+   "strategy3-e1",
+   "strategy3-e2",
+   "strategy3-e3",
+   "strategy3-e4",
+   "strategy3-e5",
+   "strategy3-r1",
+   "strategy3-r2"
+  ]
+ }
+]

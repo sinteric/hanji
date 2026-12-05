@@ -10,6 +10,7 @@ use hanji_docx::{package, DocxEngine, ExportOptions, History, Reviewer};
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const CAPS: Capabilities = Capabilities::DOCUMENT;
 const AUTHOR: &str = "hanji";
+const DRAWING_NS: &str = r#"xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml""#;
 
 const STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style><w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/></w:style></w:styles>"#;
 
@@ -25,7 +26,7 @@ fn part(name: &str, data: &str) -> Part {
 
 fn docx(body: &str) -> Vec<u8> {
     let doc = format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="{W}"><w:body>{body}<w:sectPr/></w:body></w:document>"#
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="{W}" {DRAWING_NS}><w:body>{body}<w:sectPr/></w:body></w:document>"#
     );
     package::write(&[
         part(
@@ -270,4 +271,90 @@ fn a_field_result_shown_as_text_is_not_tracked() {
     let simple = r#"<w:p><w:r><w:t xml:space="preserve">page </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>7</w:t></w:r></w:fldSimple></w:p>"#;
     let m = refused(run(simple, &[("page 7", "page 8")]));
     assert!(m.contains("the result of a field"), "{m}");
+}
+
+fn text_box(text: &str) -> String {
+    format!(
+        r##"<mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:inline><wp:extent cx="914400" cy="457200"/><wp:docPr id="1" name="Text Box 1"/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:txbx><w:txbxContent><w:p w14:paraId="1A2B3C4D"><w:r><w:t>{text}</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shape id="Text Box 1" o:spid="_x0000_s1026" type="#_x0000_t202" style="width:72pt;height:36pt"><v:textbox><w:txbxContent><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent>"##
+    )
+}
+
+fn boxed(text: &str) -> String {
+    format!(
+        r#"<w:p><w:r><w:t xml:space="preserve">before </w:t></w:r><w:r>{}</w:r><w:r><w:t xml:space="preserve"> after</w:t></w:r></w:p>"#,
+        text_box(text)
+    )
+}
+
+#[test]
+fn an_edited_text_box_is_its_object_deleted_and_an_edited_copy_inserted() {
+    let x = run(&boxed("Hello world"), &[("Hello world", "Hello there")]).unwrap();
+    let rev = |name: &str, id: u32| {
+        format!(r#"<w:{name} w:id="{id}" w:author="hanji" w:date="2026-09-29T00:00:00Z">"#)
+    };
+    let old = format!(
+        "{}<w:r>{}</w:r></w:del>",
+        rev("del", 1),
+        text_box("Hello world")
+    );
+    assert!(x.contains(&old), "{x}");
+    let ins = &x[x.find(&rev("ins", 2)).expect("an insertion")..];
+    let ins = &ins[..ins.find("</w:ins>").unwrap()];
+    assert_eq!(ins.matches("<w:t>Hello there</w:t>").count(), 2, "{ins}");
+    assert!(
+        !ins.contains("Hello world") && !ins.contains("delText"),
+        "{ins}"
+    );
+    assert!(
+        ins.contains(r#"<wp:docPr id="2" name="Text Box 1"/>"#),
+        "{ins}"
+    );
+    assert!(ins.contains(r#"o:spid="_x0000_s1027""#), "{ins}");
+    assert!(!ins.contains("w14:paraId"), "{ins}");
+    assert!(
+        !x.contains("Hello worldHello") && !x.contains("Hello wthere"),
+        "{x}"
+    );
+    assert_eq!(x.matches("<w:del ").count(), 1, "{x}");
+    assert_eq!(x.matches("<w:ins ").count(), 1, "{x}");
+}
+
+#[test]
+fn an_unchanged_text_box_is_written_as_it_was() {
+    let x = run(&boxed("Hello world"), &[("before", "Before")]).unwrap();
+    assert!(
+        x.contains(&format!("<w:r>{}</w:r>", text_box("Hello world"))),
+        "{x}"
+    );
+    assert_eq!(x.matches("<w:ins ").count(), 1, "{x}");
+}
+
+#[test]
+fn a_deleted_text_box_is_a_deleted_run_with_its_object_as_it_was() {
+    let x = run(
+        &boxed("Hello world"),
+        &[("before Hello world after", "before after")],
+    )
+    .unwrap();
+    assert!(
+        x.contains(&format!(
+            r#"<w:del w:id="1" w:author="hanji" w:date="2026-09-29T00:00:00Z"><w:r>{}</w:r>"#,
+            text_box("Hello world")
+        )),
+        "{x}"
+    );
+    assert!(!x.contains("<w:ins "), "{x}");
+}
+
+#[test]
+fn a_text_box_outside_a_run_is_refused_when_its_text_changes() {
+    let body = format!("<w:p>{}</w:p>", text_box("Hello world"));
+    let pkg = docx(&body);
+    assert!(text(&pkg).contains("Hello world"), "{}", text(&pkg));
+    match run(&body, &[("Hello world", "Hello there")]) {
+        Err(EngineError::Refused(m)) => {
+            assert!(m.contains("export without tracked changes"), "{m}")
+        }
+        other => panic!("{other:?}"),
+    }
 }

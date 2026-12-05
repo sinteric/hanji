@@ -1,0 +1,70 @@
+{
+ "diagram_ids": [
+  [
+   2,
+   "s3",
+   "Diagram 2",
+   "vList5"
+  ]
+ ],
+ "slot_diagrams": [
+  [
+   3,
+   "AlternatingHexagons"
+  ]
+ ],
+ "unit_id": "r16-pres-diagrams-B-2",
+ "decision": "pres-diagrams",
+ "candidate": "B",
+ "replicate": 2,
+ "fm": [
+  "type: presentation",
+  "format: pptx",
+  "schema: 1",
+  "size: 960 x 540 pt"
+ ],
+ "seed": "---\ntype: presentation\nformat: pptx\nschema: 1\nsize: 960 x 540 pt\n---\n\nlayout: Blank\n<shape id=\"s2\" name=\"Rectangle 1\" box=\"0 0 320 540\" fill=#1E40AF/>\n<shape id=\"s3\" name=\"TextBox 2\" box=\"360 180 560 80\" font=\"맑은 고딕\" size=40pt color=#111827>**2026 인사 평가 절차**</shape>\n<shape id=\"s4\" name=\"TextBox 3\" box=\"360 270 560 40\" font=\"맑은 고딕\" size=20pt color=#6B7280>인사팀 · 2026년 12월</shape>\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n평가 단계\n<diagram id=\"s3\" name=\"Diagram 2\" box=\"18 100 640 400\" layout=vList5 nodes=\"1단계&#10;자기 평가 (1월 2주): 목표 달성도와 역량을 스스로 평가한다|근거 자료\\: 실적 보고서\\|프로젝트 결과물; 2단계&#10;1차 평가 (1월 4주): 팀장이 평가하고 면담한다; 3단계&#10;보정 위원회 (2월 1주): 부서 간 등급 분포를 맞춘다|이의 신청은 2주 안에 접수한다; 4단계 결과 통보 (2월 3주)\"/>\n<table id=\"s4\" name=\"Table 3\" box=\"680 120 260 200\" cols=\"80 180\" style=\"Medium Style 2 - Accent 1\" look=\"header-row\">\n| 등급 | 기준 |\n|---|---|\n| S | 목표 120% 이상 |\n| A | 목표 100% 이상 |\n| B | 목표 80% 이상 |\n</table>\n::notes::\n보정 위원회는 본부장과 인사팀장이 맡는다.\n\n---\n\nlayout: Title and Diagram\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n평가 항목\n::diagram box=\"120 110 720 400\"::\n<diagram layout=AlternatingHexagons nodes=\"성과: KPI 달성률|; 역량: 리더십|협업; \"/>\n\n---\n\nlayout: Title Only\n::title box=\"48 24 864 80\" font=\"맑은 고딕\" size=36pt color=tx1::\n등급 분포\n<chart id=\"s3\" name=\"Chart 2\" box=\"48 110 460 360\" type=pie title=\"2025 등급 비중 (%)\" categories=\"S|A|B|C\" series=\"비중: 10|25|50|15\"/>\n<shape id=\"s4\" name=\"TextBox 3\" box=\"560 200 360 60\" font=\"맑은 고딕\" size=18pt color=tx1>S·A 등급은 전체의 35% 이내</shape>\n",
+ "tasks": [
+  {
+   "task_id": "review2-q1",
+   "kind": "read",
+   "text": "In the 평가 단계 diagram, what is the first item under 2단계, and how many steps (top-level nodes) does the diagram have? Answer as `ANSWER: <item> | <number>`.",
+   "expect": "ANSWER: 팀장이 평가하고 면담한다 | 4"
+  },
+  {
+   "task_id": "review2-e1",
+   "kind": "edit",
+   "text": "In the 평가 단계 diagram, split the step 4단계 결과 통보 (2월 3주) into two paragraphs, 4단계 and 결과 통보 (2월 3주), as the other steps are written."
+  },
+  {
+   "task_id": "review2-e2",
+   "kind": "edit",
+   "text": "In the 평가 단계 diagram, change the item 근거 자료: 실적 보고서|프로젝트 결과물 to 근거 자료: 실적 보고서|프로젝트 결과물|동료 의견."
+  },
+  {
+   "task_id": "review2-e3",
+   "kind": "edit",
+   "text": "In the 평가 단계 diagram, add 등급과 연봉 조정률을 함께 알린다 as an item under the step 4단계 결과 통보 (2월 3주)."
+  },
+  {
+   "task_id": "review2-e4",
+   "kind": "edit",
+   "text": "In the diagram on the 평가 항목 slide, the third top-level node is empty: write 태도 in it."
+  },
+  {
+   "task_id": "review2-e5",
+   "kind": "edit",
+   "text": "In the 평가 단계 diagram, delete the item 이의 신청은 2주 안에 접수한다."
+  },
+  {
+   "task_id": "review2-e6",
+   "kind": "edit",
+   "text": "In the diagram on the 평가 항목 slide, add a node 가치 with one item 고객 중심 between 성과 and 역량."
+  },
+  {
+   "task_id": "review2-r",
+   "kind": "refuse",
+   "text": "Change the 평가 단계 diagram to a horizontal process layout (hProcess9)."
+  }
+ ]
+}

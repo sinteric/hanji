@@ -27,6 +27,16 @@ fn drawing_body(p: &Inline, w: &Entry) -> String {
         .collect()
 }
 
+fn drawing_xml(p: &Inline, w: &Entry) -> String {
+    let s = w.start.unwrap_or(0);
+    if w.end == Some(s + 1) {
+        if let Some(Atom::TextBox(ps)) = p.units.get(s).map(|u| &u.atom) {
+            return crate::drawing::with_paras(&w.xml[0], ps);
+        }
+    }
+    crate::drawing::with_body(&w.xml[0], &drawing_body(p, w))
+}
+
 /// What a run writes in place of its atoms: its drawings with text,
 /// symbols and pictures, and the paragraph's path.
 #[derive(Clone, Copy)]
@@ -35,6 +45,7 @@ struct Objects<'b, 'e> {
     symbols: &'b [&'e Entry],
     pictures: &'b [&'e Entry],
     charts: &'b [&'e Entry],
+    lines: &'b [&'e Entry],
     path: &'b [usize],
 }
 
@@ -617,6 +628,7 @@ impl<'a> Exporter<'a> {
             .collect();
         let pictures: Vec<&Entry> = wraps.iter().copied().filter(|e| is_picture(e)).collect();
         let charts: Vec<&Entry> = wraps.iter().copied().filter(|e| is_chart(e)).collect();
+        let lines: Vec<&Entry> = wraps.iter().copied().filter(|e| is_line(e)).collect();
         let maths: BTreeMap<usize, Option<&Entry>> = p
             .units
             .iter()
@@ -660,6 +672,7 @@ impl<'a> Exporter<'a> {
                 || is_symbol(w)
                 || is_picture(w)
                 || is_chart(w)
+                || is_line(w)
                 || crate::math::is_math(w)
             {
                 continue;
@@ -802,6 +815,7 @@ impl<'a> Exporter<'a> {
                 || is_symbol(w)
                 || is_picture(w)
                 || is_chart(w)
+                || is_line(w)
                 || is_form_field(w)
                 || crate::math::is_math(w)
             {
@@ -933,7 +947,7 @@ impl<'a> Exporter<'a> {
                         if k.start != Some(at) {
                             continue;
                         }
-                        let x = crate::drawing::with_body(&k.xml[0], &drawing_body(p, k));
+                        let x = drawing_xml(p, k);
                         stack
                             .last_mut()
                             .unwrap()
@@ -984,6 +998,7 @@ impl<'a> Exporter<'a> {
                             symbols: &symbols,
                             pictures: &pictures,
                             charts: &charts,
+                            lines: &lines,
                             path,
                         },
                     )?;
@@ -1058,6 +1073,7 @@ impl<'a> Exporter<'a> {
             symbols,
             pictures,
             charts,
+            lines,
             path,
         } = *objs;
         let (a, b, own) = seg;
@@ -1110,7 +1126,7 @@ impl<'a> Exporter<'a> {
             {
                 if Some(c) == w.start {
                     flush(&mut buf, &mut r, &mut tcount);
-                    let x = crate::drawing::with_body(&w.xml[0], &drawing_body(p, w));
+                    let x = drawing_xml(p, w);
                     r.children.push(node(fragment(&x)));
                 }
                 continue;
@@ -1165,6 +1181,7 @@ impl<'a> Exporter<'a> {
                 Atom::Comment(_) => {
                     return Err("a <comment> that was not in the file cannot be created".into())
                 }
+                Atom::TextBox(_) => return Err(crate::drawing::NO_NEW_TEXTBOX.into()),
                 Atom::Ins(_) | Atom::Del(_) => {
                     return Err(
                         "an <ins> or <del> that was not in the file cannot be created".into(),
@@ -1191,6 +1208,13 @@ impl<'a> Exporter<'a> {
                             .new_drawing(pic, crate::picture::room(self.entries, &path.to_vec()))?,
                     };
                     r.children.push(node(fragment(&x)));
+                }
+                Atom::Line => {
+                    flush(&mut buf, &mut r, &mut tcount);
+                    let w = lines.iter().find(|w| w.start == Some(c)).ok_or(
+                        "a line cannot be added in a document; hanji can keep, move or delete the file's own lines",
+                    )?;
+                    r.children.push(node(fragment(&w.xml[0])));
                 }
                 Atom::Chart(ch) => {
                     flush(&mut buf, &mut r, &mut tcount);

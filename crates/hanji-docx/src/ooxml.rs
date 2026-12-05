@@ -62,6 +62,10 @@ pub(crate) fn is_picture(e: &Entry) -> bool {
     e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::PICTURE
 }
 
+pub(crate) fn is_line(e: &Entry) -> bool {
+    e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::LINE
+}
+
 pub(crate) fn is_chart(e: &Entry) -> bool {
     e.kind == Kind::Wrap && e.meta.tag == hanji_core::place::CHART
 }
