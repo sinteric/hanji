@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+- Check a list of edits once, after its last edit (the owner, 2026-12-05;
+  DESIGN.md §4): each `old` is still matched in the text the edits before
+  it leave, and an `old` that does not match still names its edit, but a
+  text that is invalid only between edits (a chart's categories changed
+  before its series) no longer refuses the list. A refusal points at the
+  final text. The same holds for an edit list rebased over a re-import.
+- Fix a pptx write that set a slot's size nobody asked for: the text a
+  write stores showed what each slot and shape inherits from the entry at
+  its position in the remainder before the write, so slots added on
+  earlier slides made a bare marker (`::title::`) read another shape's
+  formatting (`size=18pt` instead of its layout's 44 pt), which the next
+  export wrote as `sz="1800"`. A new text is now resolved again against its
+  placed remainder (`TextModel::reads_entries`).
+- A picture, table or chart written into an empty pptx slot with a bare
+  marker now reads back with its box (and a picture slot's crop) in the
+  text the write stores, as its export reads back (DESIGN.md §5.3 Slots):
+  PutGet held only after an export before. That box or crop written back
+  as shown keeps the exact value the write gave.
+- The edit report names a pptx field replaced by text,
+  `replaced by text: field type=datetime1 (…)` (`Changed::replaced`,
+  `Report::replaced`), instead of `removed with its text: wrap (…)`.
+- A spreadsheet write that still holds a read's `<data>` block is refused
+  once per block, saying the block is a read-only view of cells and cells
+  change through range operations (`hanji ops`), instead of once per line
+  with "everything in a Spreadsheet is inside a sheet".
+- Guide: what each pptx date type shows in a Korean deck, and that another
+  date form is another `type`, never typed text; an edit list is checked
+  once, after its last edit.
+
 - Show a docx embedded object's preview picture as a picture,
   `![](media/image3.emf){width=355.5pt height=124.5pt}` (DESIGN.md §5.2
   Pictures; the owner's decision, no new syntax): once §8 has removed the

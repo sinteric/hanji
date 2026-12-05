@@ -547,6 +547,7 @@ const SHAPE_FORM: &str =
     "<shape name=\"…\" anchor=\"B2:D5\">text</shape> or <shape name=\"…\" anchor=\"B2:D5\"/>";
 const GROUP_FORM: &str = "<group name=\"…\">, one <shape> line per member, and </group>";
 const KEEP_FORM: &str = "<keep id=\"…\" kind=\"…\" summary=\"…\"/>";
+const DATA_READ_ONLY: &str = "a <data> block is a read-only view of cells, not part of the text: leave it out when you write the text back. Cells change through range operations (hanji ops).";
 
 /// Parse the structure text of a Spreadsheet, checking placeholders
 /// against `names.keeps` (a `None` list skips that check).
@@ -571,6 +572,13 @@ pub fn parse_spreadsheet(text: &str, names: &Names) -> Result<Spreadsheet, Vec<D
             continue;
         }
         let col = text.len() - text.trim_start().len() + 1;
+        if t.starts_with("<data") {
+            p.err(i, col, DATA_READ_ONLY);
+            i = (i + 1..n)
+                .find(|&k| p.lines[k].text.trim().starts_with("</data"))
+                .map_or(i + 1, |k| k + 1);
+            continue;
+        }
         if t.starts_with("</sheet") {
             match open.take() {
                 Some((_, s)) => sheets.push(s),
@@ -752,9 +760,7 @@ pub fn parse_spreadsheet(text: &str, names: &Names) -> Result<Spreadsheet, Vec<D
             i += 1;
             continue;
         }
-        if t.starts_with("<data") {
-            p.err(i, col, "a <data> block is the read view of a table's cells; cells are written by range operations, never as text. Leave it out of the structure.");
-        } else if t.starts_with('|') {
+        if t.starts_with('|') {
             p.err(i, col, format!("a pipe table here belongs inside a table block: {TABLE_FORM}. Cell data is written by range operations."));
         } else {
             p.err(i, col, format!("a sheet holds only table blocks ({TABLE_FORM}), merge lines ({MERGE_FORM}), hyperlink lines ({HYPERLINK_FORM}), note lines ({NOTE_FORM}), validation lines ({VALIDATION_FORM}), conditional-format lines ({CONDITIONAL_FORMAT_FORM}), shape lines ({SHAPE_FORM}), group blocks ({GROUP_FORM}), chart lines ({CHART_FORM}), picture lines ({PICTURE_FORM}), placeholders ({KEEP_FORM}) and the format lines of its cells."));

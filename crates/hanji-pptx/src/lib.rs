@@ -128,6 +128,10 @@ impl TextModel for PptxModel {
         field::settle(before, old, new, after, report);
     }
 
+    fn reads_entries(&self) -> bool {
+        true
+    }
+
     fn resolve(
         &self,
         text: &str,
@@ -144,11 +148,19 @@ impl TextModel for PptxModel {
         // A bare slot marker is the slot where its layout puts it (§5.3): its
         // box is the layout's, which the canonical text shows.
         let mut layout = None;
-        for b in &mut blocks {
+        for (at, b) in blocks.iter_mut().enumerate() {
             let Block::Head(h) = b else { continue };
             match hanji_core::presentation::kind(h) {
                 hanji_core::presentation::HeadKind::Slide { layout: l } => {
                     layout = shell.deck.layout(l)
+                }
+                hanji_core::presentation::HeadKind::Slot { name }
+                    if hanji_core::presentation::holds_object(h)
+                        && hanji_core::presentation::geom_of(h).is_none() =>
+                {
+                    if let Some(slot) = layout.and_then(|l| l.slot(name)) {
+                        show_slot_object(h, slot, rem, at);
+                    }
                 }
                 // A new line is drawn as the write draws it unless its text says otherwise.
                 hanji_core::presentation::HeadKind::Line { id: "", .. }
@@ -206,6 +218,49 @@ impl TextModel for PptxModel {
     }
 }
 
+fn show_slot_object(h: &mut hanji_core::Head, slot: &deck::SlotInfo, rem: &Remainder, at: usize) {
+    use hanji_core::Place;
+    let Some(obj) = hanji_core::presentation::slot_object(h) else {
+        return;
+    };
+    let stored = rem
+        .entries
+        .iter()
+        .filter(|e| e.kind == hanji_core::Kind::Shape && e.path == [at])
+        .map(|e| (e, xml::fragment(&e.xml[0])))
+        .find(|(_, el)| export::fits(Some(&obj), el))
+        .map(|(e, el)| import::shown_of(&e.meta.aux).or_else(|| geom::own(&el)));
+    let image = match &obj {
+        fmt::SlotObject::Picture(p) => {
+            let part = import::part_of_src(&p.src);
+            rem.parts
+                .iter()
+                .find(|x| x.name == part)
+                .and_then(|x| hanji_package::image::info(&x.data))
+                .map(|i| i.natural_emu())
+        }
+        _ => None,
+    };
+    let Some(g) = export::bare_slot_box(&obj, slot, image, stored) else {
+        return;
+    };
+    let g = g.shown();
+    match &mut h.place {
+        Some(Place::Picture(p)) => {
+            p.geom = Some(g);
+            if stored.is_none() && p.crop.is_none() && export::fills_slot(&slot.ty) {
+                p.crop = image
+                    .zip(slot.geom)
+                    .and_then(|(i, l)| export::fill_crop(i, &l))
+                    .map(|c| c.shown());
+            }
+        }
+        Some(Place::Table(t)) => t.geom = Some(g),
+        Some(Place::Chart(c)) => c.geom = Some(g),
+        _ => {}
+    }
+}
+
 /// The group `g` as the write leaves it: its stored element (the one group
 /// of the file with its id, name and objects) with `g` applied, read back.
 /// `None` when no group or more than one matches, or the write refuses it.
@@ -244,8 +299,8 @@ fn canonical_group(
 /// (§5.3), as a write gives it: from the item's `Shape` entry at its head,
 /// or for a new placeholder or text box from its layout. Items without
 /// either keep what the text says. (Read against the remainder of another
-/// revision, an entry may be another item's; the write reads the text
-/// against its own.)
+/// revision, an entry may be another item's: an edit resolves its new text
+/// again against the placed remainder, `TextModel::reads_entries`.)
 fn show_inherited(out: &mut [Block], rem: &Remainder, shell: &DeckShell) {
     use hanji_core::presentation::{kind, HeadKind};
     use hanji_core::Kind;

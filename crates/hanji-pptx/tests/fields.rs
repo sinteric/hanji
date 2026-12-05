@@ -393,11 +393,12 @@ fn typing_over_a_fields_text_makes_it_plain_text_and_says_so() {
     let (text, rem, report) = edit(&imp, "페이지 3 / 12", "페이지 9 / 12");
     assert!(
         report
-            .removed
+            .replaced
             .iter()
-            .any(|x| x.1 == Kind::Wrap && x.2.contains("typed over")),
+            .any(|x| x.1 == "field type=slidenum" && x.2.contains("no longer updates")),
         "{report:?}"
     );
+    assert!(report.removed.is_empty(), "{report:?}");
     assert!(text.contains("페이지 9 / 12"), "{text}");
     let parts = putget(&text, &rem);
     let x = xml(&parts, "ppt/slides/slide1.xml");
@@ -411,10 +412,16 @@ fn typing_over_a_fields_text_makes_it_plain_text_and_says_so() {
 
     let imp = import(&boxed("slidenum", BLANK));
     let (text, rem, report) = edit(&imp, "**<field type=slidenum/>**", "7");
-    assert!(
-        report.removed.iter().any(|x| x.2.contains("typed over")),
-        "{report:?}"
+    assert_eq!(
+        report
+            .replaced
+            .iter()
+            .map(|x| x.1.as_str())
+            .collect::<Vec<_>>(),
+        ["field type=slidenum"],
+        "a field with no text, replaced by text: {report:?}"
     );
+    assert!(report.removed.is_empty(), "{report:?}");
     let parts = putget(&text, &rem);
     let x = xml(&parts, "ppt/slides/slide1.xml");
     assert!(fields(&x).is_empty(), "{x}");

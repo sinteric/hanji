@@ -25,9 +25,9 @@ pub mod merge;
 pub mod storage;
 pub mod view;
 
-use hanji_core::edit::{edit_in, reanchor_span_in, rewrite_in, Reanchored};
+use hanji_core::edit::{reanchor_span_in, rewrite_in, Reanchored};
 use hanji_core::remainder::fnv1a;
-use hanji_core::{ImportOptions, Remainder, Report};
+use hanji_core::{ImportOptions, Refusal, Remainder, Report};
 use hanji_format::sheet::WindowOf;
 use hanji_xlsx::XlsxEngine;
 use serde::{Deserialize, Serialize};
@@ -207,6 +207,10 @@ pub struct Changed {
     /// Entries removed with the text or block they belonged to.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub removed: Vec<Loss>,
+    /// Entries the text written in their place replaced (a pptx field
+    /// typed over): `kind` names what each was (`field type=datetime1`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub replaced: Vec<Loss>,
     /// Range operations applied (Spreadsheets; structure edits first).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub applied: Option<usize>,
@@ -451,11 +455,28 @@ fn locate(text: &str, old: &str, rev: u32) -> Result<usize> {
     }
 }
 
-fn losses(r: &Report) -> Vec<Loss> {
-    r.removed
-        .iter()
-        .map(|(_, k, why)| Loss::of(*k, why))
-        .collect()
+#[derive(Default)]
+struct Losses {
+    removed: Vec<Loss>,
+    replaced: Vec<Loss>,
+}
+
+impl Losses {
+    fn add(&mut self, r: &Report) {
+        self.removed
+            .extend(r.removed.iter().map(|(_, k, why)| Loss::of(*k, why)));
+        self.replaced.extend(
+            r.replaced
+                .iter()
+                .map(|(_, what, why)| Loss::named(what, why)),
+        );
+    }
+}
+
+fn losses(r: &Report) -> Losses {
+    let mut l = Losses::default();
+    l.add(r);
+    l
 }
 
 fn engine_err(e: hanji_core::EngineError) -> Error {
@@ -887,7 +908,9 @@ impl<S: Storage> Workspace<S> {
     }
 
     /// Exact-span edits, applied in order against revision `rev` (which
-    /// must be the current one, or older by re-imports only).
+    /// must be the current one, or older by re-imports only): each `old` is
+    /// matched in the text the edits before it leave, and the text is
+    /// checked once, after the last edit.
     pub fn edit(&mut self, id: &str, rev: u32, edits: &[TextEdit]) -> Result<Changed> {
         if edits.is_empty() {
             return Err(Error::bad(
@@ -898,32 +921,18 @@ impl<S: Storage> Workspace<S> {
         let over = Self::after(&doc, rev)?;
         let (text, rem) = self.revision(&doc, doc.head)?;
         let next = if over.is_empty() {
+            let (spans, t) = spans_of(&text, edits, rev)?;
             match doc.format.text_model() {
                 Some(m) => {
-                    let (ra, removed) = chain(&text, &rem, edits.len(), |k, t, r| {
-                        let (e, at) = (&edits[k], |x: Error| x.at_edit(k, edits.len()));
-                        locate(t, &e.old, rev).map_err(at)?;
-                        edit_in(m, r, t, &e.old, &e.new, doc.format.caps())
-                            .map_err(|x| at(x.into()))
-                    })?;
-                    self.finish(&doc, &text, ra.expect("at least one edit"), removed)?
+                    let at = |k: usize, x: Error| x.at_edit(k, edits.len());
+                    let (ra, lost) = chain(m, &text, &rem, &spans, doc.format.caps(), at)?;
+                    self.finish(&doc, &text, ra.expect("at least one edit"), lost)?
                 }
-                None => {
-                    let mut t = text.clone();
-                    for (k, e) in edits.iter().enumerate() {
-                        let s = locate(&t, &e.old, rev).map_err(|x| x.at_edit(k, edits.len()))?;
-                        t.replace_range(s..s + e.old.len(), &e.new);
-                    }
-                    self.structure(&doc, &text, &t, &rem)?
-                }
+                None => self.structure(&doc, &text, &t, &rem)?,
             }
         } else {
             let base = self.text(&doc, rev)?;
-            let mut ours = base.clone();
-            for (k, e) in edits.iter().enumerate() {
-                let s = locate(&ours, &e.old, rev).map_err(|x| x.at_edit(k, edits.len()))?;
-                ours.replace_range(s..s + e.old.len(), &e.new);
-            }
+            let (_, ours) = spans_of(&base, edits, rev)?;
             self.rebase(&doc, rev, &over, &base, &ours, &text, &rem)?
         };
         self.store(&mut doc, RevOp::Edit, edit_summary(edits), next)
@@ -938,8 +947,8 @@ impl<S: Storage> Workspace<S> {
             match doc.format.text_model() {
                 Some(m) => {
                     let ra = rewrite_in(m, &rem, &text, new_text, doc.format.caps())?;
-                    let removed = losses(&ra.report);
-                    self.finish(&doc, &text, ra, removed)?
+                    let lost = losses(&ra.report);
+                    self.finish(&doc, &text, ra, lost)?
                 }
                 None => self.structure(&doc, &text, new_text, &rem)?,
             }
@@ -1222,7 +1231,7 @@ impl<S: Storage> Workspace<S> {
         doc: &DocRecord,
         before: &str,
         mut ra: Reanchored,
-        removed: Vec<Loss>,
+        lost: Losses,
     ) -> Result<Next> {
         let f = doc.format;
         f.complete(&mut ra.new, &mut ra.remainder);
@@ -1242,7 +1251,7 @@ impl<S: Storage> Workspace<S> {
         let mut changed = self.changed(doc, before == text);
         changed.canonicalized = canonicalized;
         changed.placed = Some(ra.report.placed);
-        changed.removed = removed;
+        (changed.removed, changed.replaced) = (lost.removed, lost.replaced);
         Ok(Next {
             text,
             rem: ra.remainder,
@@ -1309,6 +1318,7 @@ impl<S: Storage> Workspace<S> {
             rebased_over: vec![],
             placed: None,
             removed: vec![],
+            replaced: vec![],
             applied: None,
             moved: vec![],
             notices: vec![],
@@ -1365,19 +1375,19 @@ impl<S: Storage> Workspace<S> {
         };
         let mut next = match doc.format.text_model() {
             Some(m) => {
-                // Last first, so the earlier spans stay where they are.
-                let last_first: Vec<&Hunk> = hunks.iter().rev().collect();
-                let (ra, removed) = chain(theirs, rem, last_first.len(), |k, t, r| {
-                    let h = last_first[k];
-                    let ra = reanchor_span_in(m, r, t, h.start, h.end, &h.text, doc.format.caps())?;
-                    if ra.report.refused.is_empty() {
-                        Ok(ra)
-                    } else {
-                        Err(hanji_core::Refusal::Unplaceable(ra.report).into())
-                    }
-                })?;
+                let last_first: Vec<Span> = hunks
+                    .iter()
+                    .rev()
+                    .map(|h| Span {
+                        start: h.start,
+                        end: h.end,
+                        new: h.text.clone(),
+                    })
+                    .collect();
+                let caps = doc.format.caps();
+                let (ra, lost) = chain(m, theirs, rem, &last_first, caps, |_, x| x)?;
                 match ra {
-                    Some(ra) => self.finish(doc, theirs, ra, removed)?,
+                    Some(ra) => self.finish(doc, theirs, ra, lost)?,
                     None => Next {
                         text: theirs.to_string(),
                         rem: rem.clone(),
@@ -1416,25 +1426,83 @@ fn edit_summary(edits: &[TextEdit]) -> String {
     }
 }
 
-/// Re-anchoring steps applied in turn, each to the text and remainder the
-/// one before made: the last result (`None` for no steps) and every entry
-/// removed on the way.
+struct Span {
+    start: usize,
+    end: usize,
+    new: String,
+}
+
+fn spans_of(text: &str, edits: &[TextEdit], rev: u32) -> Result<(Vec<Span>, String)> {
+    let mut t = text.to_string();
+    let mut spans = vec![];
+    for (k, e) in edits.iter().enumerate() {
+        let s = locate(&t, &e.old, rev).map_err(|x| x.at_edit(k, edits.len()))?;
+        t.replace_range(s..s + e.old.len(), &e.new);
+        spans.push(Span {
+            start: s,
+            end: s + e.old.len(),
+            new: e.new.clone(),
+        });
+    }
+    Ok((spans, t))
+}
+
+fn changed_span<'a>(before: &str, after: &'a str) -> (usize, usize, &'a str) {
+    let pre = before
+        .char_indices()
+        .zip(after.chars())
+        .find(|((_, a), b)| a != b)
+        .map_or(before.len().min(after.len()), |((k, _), _)| k);
+    let suf: usize = before[pre..]
+        .chars()
+        .rev()
+        .zip(after[pre..].chars().rev())
+        .take_while(|(a, b)| a == b)
+        .map(|(a, _)| a.len_utf8())
+        .sum();
+    (pre, before.len() - suf, &after[pre..after.len() - suf])
+}
+
 fn chain(
+    m: &dyn hanji_core::TextModel,
     text: &str,
     rem: &Remainder,
-    steps: usize,
-    mut step: impl FnMut(usize, &str, &Remainder) -> Result<Reanchored>,
-) -> Result<(Option<Reanchored>, Vec<Loss>)> {
-    let (mut cur, mut removed): (Option<Reanchored>, Vec<Loss>) = (None, vec![]);
-    for k in 0..steps {
+    spans: &[Span],
+    caps: hanji_core::Capabilities,
+    at: impl Fn(usize, Error) -> Error,
+) -> Result<(Option<Reanchored>, Losses)> {
+    let mut cur: Option<Reanchored> = None;
+    let mut lost = Losses::default();
+    let mut k = 0;
+    while k < spans.len() {
         let (t, r) = cur
             .as_ref()
             .map_or((text, rem), |c| (c.text.as_str(), &c.remainder));
-        let ra = step(k, t, r)?;
-        removed.extend(losses(&ra.report));
+        let mut after = t.to_string();
+        let mut j = k;
+        let ra = loop {
+            let sp = &spans[j];
+            after.replace_range(sp.start..sp.end, &sp.new);
+            let (s, e, new) = if j == k {
+                (sp.start, sp.end, sp.new.as_str())
+            } else {
+                changed_span(t, &after)
+            };
+            match reanchor_span_in(m, r, t, s, e, new, caps) {
+                Err(Refusal::Invalid(_)) if j + 1 < spans.len() => j += 1,
+                Err(x @ Refusal::Invalid(_)) => return Err(x.into()),
+                Err(x) => return Err(at(j, x.into())),
+                Ok(ra) if !ra.report.refused.is_empty() => {
+                    return Err(at(j, Refusal::Unplaceable(ra.report).into()))
+                }
+                Ok(ra) => break ra,
+            }
+        };
+        lost.add(&ra.report);
         cur = Some(ra);
+        k = j + 1;
     }
-    Ok((cur, removed))
+    Ok((cur, lost))
 }
 
 #[cfg(not(target_family = "wasm"))]

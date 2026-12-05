@@ -56,6 +56,14 @@ impl Loss {
             reason: name_in(reason).into_owned(),
         }
     }
+
+    /// A loss whose kind is its own name (`field type=datetime1`).
+    pub fn named(what: &str, reason: &str) -> Loss {
+        Loss {
+            kind: what.into(),
+            reason: name_in(reason).into_owned(),
+        }
+    }
 }
 
 /// A §8 item: neutralised on import, or to surface before export.

@@ -69,7 +69,7 @@ enum Cmd {
         old_file: Option<PathBuf>,
         #[arg(long, requires = "old_file", conflicts_with = "edits")]
         new_file: Option<PathBuf>,
-        /// A JSON file with a list of {"old": …, "new": …}, applied in order ("-": stdin).
+        /// A JSON file with a list of {"old": …, "new": …}, applied in order and checked once, after the last ("-": stdin).
         #[arg(long)]
         edits: Option<PathBuf>,
     },
@@ -392,6 +392,9 @@ fn changed_text(c: &Changed) -> String {
             "removed with its text: {} ({})\n",
             l.kind, l.reason
         ));
+    }
+    for l in &c.replaced {
+        s.push_str(&format!("replaced by text: {} ({})\n", l.kind, l.reason));
     }
     for m in &c.moved {
         s.push_str(&format!(
