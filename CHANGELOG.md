@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Give a node added to a pptx SmartArt graphic its sibling's look
+  (DESIGN.md §5.3 Diagrams): its point copies the sibling's `dgm:prSet`
+  `custT` and `dgm:spPr` fill, and its text is one run per paragraph with
+  the sibling's first run properties, where it took the layout's default
+  fill and mixed run and paragraph-end marks (seen in PowerPoint for Mac).
 - Show pptx SmartArt graphics in a Presentation's text (DESIGN.md §5.3
   Diagrams, §10 item 24; fluency round 16, A): `<diagram id name box
   layout=vList5>`, one `- text` line per node (a child indented two

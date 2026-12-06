@@ -273,8 +273,8 @@ fn an_added_sibling_and_child_rewrite_the_data_and_drop_the_cache() {
     assert_eq!(xml.matches("type=\"parTrans\"").count(), 5);
     assert_eq!(xml.matches("type=\"sibTrans\"").count(), 5);
     assert!(
-        xml.contains("<a:rPr lang=\"en-US\" dirty=\"0\"/><a:t>새 단계</a:t>"),
-        "the run takes its sibling's paragraph end"
+        xml.contains("<a:rPr lang=\"en-US\" dirty=\"0\" smtClean=\"0\"/><a:t>새 단계</a:t>"),
+        "the run takes its sibling's first run"
     );
     cache_gone(&parts, SLIDE, DRAWING);
 }
@@ -585,4 +585,59 @@ fn a_reorder_moves_the_presentation_points_with_their_nodes() {
             ("childNode", "We"),
         ]
     );
+}
+
+#[test]
+fn an_added_node_takes_its_siblings_fill_and_text_style() {
+    let imp = import(&deck("60810.pptx"));
+    let parent = "- This approach allows us to:\n";
+    let last = "  - Starting with a pool means we avoid the usual suspects syndrome – it is more inclusive \n";
+    let text = replaced(
+        &imp.text,
+        parent,
+        &format!("{parent}  - A new first child\n"),
+    );
+    let text = replaced(&text, last, &format!("{last}- A new top-level step\n"));
+    let (parts, back) = export(&text, &imp.remainder);
+    assert_eq!(back, text);
+    let r = whole(&parts, "ppt/diagrams/data2.xml");
+    let point = |t: &str| {
+        r.child("dgm:ptLst")
+            .unwrap()
+            .elements()
+            .find(|p| p.text_of(&["a:t"]) == t)
+            .unwrap_or_else(|| panic!("{t}"))
+            .clone()
+    };
+    let first_rpr = |p: &xml::Element| p.descendants("a:rPr")[0].to_xml();
+    for (new, like, fill) in [
+        (
+            "A new top-level step",
+            "We express potential by matching people into succession pools ",
+            "accent5",
+        ),
+        (
+            "A new first child",
+            "Work out whether we will have the talent we need for specific types of roles in the future",
+            "accent6",
+        ),
+    ] {
+        let (n, s) = (point(new), point(like));
+        assert_eq!(
+            n.child("dgm:prSet").unwrap().get("custT").as_deref(),
+            Some("1"),
+            "{new}"
+        );
+        let sp = n.child("dgm:spPr").unwrap();
+        assert_eq!(sp.to_xml(), s.child("dgm:spPr").unwrap().to_xml(), "{new}");
+        assert!(sp.to_xml().contains(&format!("val=\"{fill}\"")), "{new}");
+        let p = n.descendants("a:p");
+        assert_eq!(p.len(), 1, "{new}");
+        assert_eq!(p[0].descendants("a:r").len(), 1, "{new}");
+        assert_eq!(first_rpr(&n), first_rpr(&s), "{new}");
+    }
+    let top = first_rpr(&point("A new top-level step"));
+    for want in ["sz=\"1800\"", "b=\"1\"", "i=\"1\"", "val=\"bg1\""] {
+        assert!(top.contains(want), "{want} in {top}");
+    }
 }
