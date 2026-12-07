@@ -32,7 +32,7 @@ fn main() {
         let t0 = Instant::now();
         let res: Result<serde_json::Value, String> = (|| {
             let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
-            let doc = rhwp::wasm_api::HwpDocument::from_bytes(&bytes).map_err(|e| format!("open: {e}"))?;
+            let doc = rhwp::document_core::DocumentCore::from_bytes(&bytes).map_err(|e| format!("open: {e}"))?;
             let t_open = t0.elapsed().as_secs_f64();
             let n = doc.page_count();
             let mut pages = vec![];
