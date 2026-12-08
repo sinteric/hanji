@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Bump rhwp from sinteric/rhwp `d2fdbebf` (0.8.7) to sinteric/rhwp main
+  `88a9ca4` (0.9.2, sinteric/rhwp#9: upstream edwardkim/rhwp `c5208776a`
+  plus the fork patches). sinteric/rhwp#11 makes typeset reserve the painted
+  height of a treat-as-char table whose edited cell reflows taller than its
+  row while the other cells keep their stored lines; without it the next
+  table on the page overlapped it (the preview gate's edited fixture). rhwp's web-font download is behind its default
+  `native-webfonts` feature (sinteric/rhwp#10), so Hanji, which turns rhwp's
+  default features off, links no HTTP or TLS client. The HWPX preview opens
+  documents through `DocumentCore`, because rhwp since 0.9.1 builds
+  `wasm_api` only with its `wasm-api` feature. rhwp now vendors its svg2pdf
+  fork, so the workspace `[patch.crates-io]` entry for it is gone.
+  `hanji-hwpx/validate` now pins the same sinteric/rhwp revision (it pinned
+  upstream edwardkim/rhwp `680111ec`) and zip 9.0.4.
 - Give a node added to a pptx SmartArt graphic its sibling's look
   (DESIGN.md §5.3 Diagrams): its point copies the sibling's `dgm:prSet`
   `custT` and `dgm:spPr` fill, and its text is one run per paragraph with
