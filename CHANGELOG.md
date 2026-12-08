@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Open Hancom's binary .hwp (HWP 5.0; HWP 3.0 to read) as an hwpx
+  document through rhwp (DESIGN.md §5.6). The file is known by its header,
+  whatever it is called; `open` and `reimport` report what rhwp did not
+  carry across (`from_hwp.losses`), and `preview` takes an .hwp too. It
+  exports as .hwpx. `hanji export DOC out.hwp` (`ExportOptions::with_hwp`)
+  writes HWP 5.0 only when three checks find no change: the unedited file's
+  round trip through HWPX measured at open (`from_hwp.hwp_changes`), rhwp's
+  own write check, and the .hwp reading back as the revision's text
+  (placeholder ids aside, and pictures compared by their bytes, because
+  rhwp renumbers them when it writes HWP). Otherwise it is refused with the
+  list. Measured on rhwp 0.9.2 (sinteric/rhwp `975b12d`; `88a9ca4` only adds a typeset fix) with rhwp's 833
+  sample .hwp files up to 1,000,000 bytes: 829 open, 718 come back
+  unchanged, and every one of those that took an edit (716) wrote an .hwp
+  that reads back as the edit. hanji opens with §8 neutralisation, which
+  removes OLE objects such as charts, so 629 can be saved back as .hwp.
+  The slowest file, one table of over 7,000 cells, takes 16 minutes to
+  open. New feature `hwp` in `hanji-hwpx` (on by default in
+  `hanji-store`), new measurement tool `crates/hanji-hwpx/hwp-roundtrip`,
+  and six .hwp fixtures from rhwp's samples. HWPX colours read `#FFFFFFFF` (the HWP
+  COLORREF for none, which rhwp writes) as no colour. The plugin skill
+  still says .hwp is unsupported until a release carries this.
+
 - Bump rhwp from sinteric/rhwp `d2fdbebf` (0.8.7) to sinteric/rhwp main
   `88a9ca4` (0.9.2, sinteric/rhwp#9: upstream edwardkim/rhwp `c5208776a`
   plus the fork patches). sinteric/rhwp#11 makes typeset reserve the painted

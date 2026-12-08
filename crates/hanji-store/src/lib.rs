@@ -86,6 +86,14 @@ pub struct DocRecord {
     /// The file it was opened from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// The file was binary HWP, opened as the HWPX rhwp wrote for it (§5.6).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_hwp: bool,
+    /// What saving the file as .hwp unedited would change, measured when it
+    /// was opened or re-imported from .hwp ([`FromHwp::hwp_changes`]). An .hwp
+    /// export is refused while this is not empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hwp_changes: Vec<String>,
     pub head: u32,
     pub revisions: Vec<Revision>,
 }
@@ -124,6 +132,20 @@ impl From<&hanji_core::ImportReport> for ImportReport {
     }
 }
 
+/// A binary HWP file read through rhwp as HWPX (§5.6): what did not cross,
+/// rhwp's content-loss entries and the differences between rhwp's model of
+/// the .hwp and of the HWPX it wrote. Empty when nothing was lost.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct FromHwp {
+    pub losses: Vec<String>,
+    /// What saving the file as .hwp again, unedited, would change: the HWPX
+    /// written back as .hwp and compared with the original file. Empty when
+    /// it comes back the same, which an .hwp export needs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hwp_changes: Vec<String>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[non_exhaustive]
 pub struct Opened {
@@ -135,6 +157,9 @@ pub struct Opened {
     pub template: Option<String>,
     pub lines: usize,
     pub report: ImportReport,
+    /// The file was binary HWP: it was opened as HWPX through rhwp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_hwp: Option<FromHwp>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -241,6 +266,9 @@ pub struct ExportOptions {
     pub acknowledge_surfaced: bool,
     /// Write the model's edits as tracked changes (docx, §10.2).
     pub tracked_changes: bool,
+    /// Write an hwpx Document as binary HWP 5.0 through rhwp (§5.6). Refused,
+    /// with what would be lost, unless rhwp's check finds nothing lost.
+    pub hwp: bool,
 }
 
 impl ExportOptions {
@@ -248,17 +276,25 @@ impl ExportOptions {
     pub const ACKNOWLEDGE_SURFACED: ExportOptions = ExportOptions {
         acknowledge_surfaced: true,
         tracked_changes: false,
+        hwp: false,
     };
 
     pub fn new(acknowledge_surfaced: bool, tracked_changes: bool) -> ExportOptions {
         ExportOptions {
             acknowledge_surfaced,
             tracked_changes,
+            hwp: false,
         }
     }
 
     pub fn with_tracked_changes(mut self) -> ExportOptions {
         self.tracked_changes = true;
+        self
+    }
+
+    /// Write binary HWP instead of HWPX (an hwpx Document only).
+    pub fn with_hwp(mut self) -> ExportOptions {
+        self.hwp = true;
         self
     }
 }
@@ -276,6 +312,9 @@ pub struct Exported {
     pub digest: String,
     /// What leaves with the file that nobody may have reviewed (§8).
     pub surfaced: Vec<Item>,
+    /// The bytes are binary HWP 5.0, which rhwp wrote and checked: nothing was lost.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hwp: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -290,6 +329,9 @@ pub struct Reimported {
     /// The person's changes to the text, as a unified diff, followed by
     /// bounded cell value/formula/cache changes for a Spreadsheet.
     pub diff: String,
+    /// The file was binary HWP: it was read as HWPX through rhwp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_hwp: Option<FromHwp>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -488,6 +530,120 @@ fn engine_err(e: hanji_core::EngineError) -> Error {
     }
 }
 
+/// Binary HWP in (§5.6): the HWPX rhwp writes for it, and what did not cross.
+fn hwp_in(bytes: &[u8]) -> Result<(Vec<u8>, FromHwp)> {
+    #[cfg(feature = "hwp")]
+    {
+        use hanji_core::Engine;
+        let c = hanji_hwpx::hwp::to_hwpx(bytes)?;
+        let engine = hanji_hwpx::HwpxEngine;
+        let imp = engine.import(&c.bytes, &ImportOptions::default())?;
+        let ours = engine.export(&imp.text, &imp.remainder)?;
+        let hwp_changes = hanji_hwpx::hwp::round_trip(bytes, &ours)?;
+        Ok((
+            c.bytes,
+            FromHwp {
+                losses: c.losses,
+                hwp_changes,
+            },
+        ))
+    }
+    #[cfg(not(feature = "hwp"))]
+    {
+        let _ = bytes;
+        Err(hwp_off())
+    }
+}
+
+/// HWPX out as binary HWP (§5.6), refused with what would be lost. A
+/// document opened from .hwp must have come back unchanged from the round
+/// trip measured then ([`DocRecord::hwp_changes`]); rhwp checks its own
+/// write (its model of the .hwp against its model of the HWPX); and the .hwp
+/// read back through rhwp must give `text`, the text of the HWPX, so nothing
+/// hanji shows is lost either.
+fn hwp_out(doc: &DocRecord, rev: u32, hwpx: &[u8], text: &str) -> Result<Vec<u8>> {
+    let refused = |what: &str, losses: &[String]| {
+        let list: Vec<String> = losses.iter().map(|l| format!("- {l}")).collect();
+        Error::new(
+            Code::Refused,
+            format!(
+                "rhwp cannot write revision {rev} of {} as .hwp without losing content{what}:\n{}\nExport it as .hwpx instead: Hancom Office opens that and can save it as .hwp.",
+                doc.id,
+                list.join("\n")
+            ),
+        )
+    };
+    if !doc.hwp_changes.is_empty() {
+        return Err(refused(
+            ": the .hwp it was read from does not come back the same even unedited (measured when it was read)",
+            &doc.hwp_changes,
+        ));
+    }
+    #[cfg(feature = "hwp")]
+    {
+        let c = hanji_hwpx::hwp::to_hwp(hwpx)?;
+        let mut losses = c.losses;
+        if losses.is_empty() {
+            use hanji_core::Engine;
+            let back = hanji_hwpx::hwp::to_hwpx(&c.bytes)?;
+            let read = hanji_hwpx::HwpxEngine.import(&back.bytes, &ImportOptions::default())?;
+            let ours = hanji_hwpx::hwp::comparable_text(text, hwpx)?;
+            let theirs = hanji_hwpx::hwp::comparable_text(&read.text, &back.bytes)?;
+            if ours != theirs {
+                let (a, b): (Vec<&str>, Vec<&str>) =
+                    (ours.lines().collect(), theirs.lines().collect());
+                let k = a
+                    .iter()
+                    .zip(&b)
+                    .position(|(x, y)| x != y)
+                    .unwrap_or(a.len().min(b.len()));
+                let line = |t: &str| t.lines().nth(k).unwrap_or("").to_string();
+                losses.push(format!(
+                    "the .hwp reads back as other text from line {}: {:?} became {:?}",
+                    k + 1,
+                    line(text),
+                    line(&read.text)
+                ));
+            }
+        }
+        if losses.is_empty() {
+            return Ok(c.bytes);
+        }
+        Err(refused("", &losses))
+    }
+    #[cfg(not(feature = "hwp"))]
+    {
+        let _ = (refused, hwpx, text);
+        Err(hwp_off())
+    }
+}
+
+#[cfg(not(feature = "hwp"))]
+fn hwp_off() -> Error {
+    Error::new(
+        Code::Unsupported,
+        "this build of hanji has no binary HWP support (the hwp feature is off): use .hwpx, which Hancom Office opens and saves.",
+    )
+}
+
+/// The format of a file by its bytes and name: binary HWP by its header
+/// (opened as hwpx), a zip package by its extension. `None` for binary HWP
+/// means the bytes need [`hwp_in`] first.
+fn format_of(name: &str, bytes: &[u8]) -> std::result::Result<Option<Format>, Error> {
+    if hanji_hwpx::hwp::is_hwp(bytes) {
+        return Ok(None);
+    }
+    let ext = name.rsplit_once('.').map(|e| e.1.to_lowercase());
+    if ext.as_deref() == Some("hwp") && bytes.starts_with(b"PK\x03\x04") {
+        return Ok(Some(Format::Hwpx));
+    }
+    Format::of_name(name).map(Some).ok_or_else(|| {
+        Error::bad(format!(
+            "cannot tell the format of {name:?}: hanji opens .docx, .hwp, .hwpx, .pptx and .xlsx files."
+        ))
+    })
+}
+
 impl<S: Storage> Workspace<S> {
     pub fn new(storage: S) -> Workspace<S> {
         Workspace { storage }
@@ -662,6 +818,7 @@ impl<S: Storage> Workspace<S> {
         Ok(out)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn import(
         &mut self,
         id_from: &str,
@@ -670,6 +827,7 @@ impl<S: Storage> Workspace<S> {
         template: Option<String>,
         source: Option<String>,
         op: RevOp,
+        from_hwp: Option<FromHwp>,
     ) -> Result<Opened> {
         let opts = ImportOptions::default().with_template(template.clone());
         let imp = format.engine().import(bytes, &opts)?;
@@ -680,6 +838,11 @@ impl<S: Storage> Workspace<S> {
             format,
             template: template.clone(),
             source,
+            from_hwp: from_hwp.is_some(),
+            hwp_changes: from_hwp
+                .as_ref()
+                .map(|f| f.hwp_changes.clone())
+                .unwrap_or_default(),
             head: 0,
             revisions: vec![],
         };
@@ -700,21 +863,34 @@ impl<S: Storage> Workspace<S> {
             template,
             lines: imp.text.lines().count(),
             report: (&imp.report).into(),
+            from_hwp,
         })
     }
 
     /// Import a package (§8 neutralisation runs); `name` gives its format
-    /// and the document id.
+    /// and the document id. Binary HWP, known by its header, opens as the
+    /// HWPX rhwp writes for it, with what did not cross (§5.6).
     pub fn open_bytes(
         &mut self,
         name: &str,
         bytes: &[u8],
         source: Option<String>,
     ) -> Result<Opened> {
-        let format = Format::of_name(name).ok_or_else(|| {
-            Error::bad(format!("cannot tell the format of {name:?}: hanji opens .docx, .hwpx, .pptx and .xlsx files."))
-        })?;
-        self.import(name, format, bytes, None, source, RevOp::Open)
+        match format_of(name, bytes)? {
+            Some(format) => self.import(name, format, bytes, None, source, RevOp::Open, None),
+            None => {
+                let (hwpx, from) = hwp_in(bytes)?;
+                self.import(
+                    name,
+                    Format::Hwpx,
+                    &hwpx,
+                    None,
+                    source,
+                    RevOp::Open,
+                    Some(from),
+                )
+            }
+        }
     }
 
     /// A new file of `ty` (rule 3): the blank package of its format, or a
@@ -745,7 +921,7 @@ impl<S: Storage> Workspace<S> {
             None => (blank::package(format), None),
         };
         let name = reference.clone().unwrap_or_else(|| ty.name().to_string());
-        self.import(&name, format, &bytes, reference, None, RevOp::New)
+        self.import(&name, format, &bytes, reference, None, RevOp::New, None)
     }
 
     /// A revision's text (the current one by default), or the part `w` asks
@@ -1009,6 +1185,13 @@ impl<S: Storage> Workspace<S> {
         let doc = self.doc(id)?;
         let rev = revision.unwrap_or(doc.head);
         let (text, rem) = self.revision(&doc, rev)?;
+        if opts.hwp && doc.format != Format::Hwpx {
+            return Err(Error::bad(format!(
+                ".hwp is HWPX in a binary container; {} exports as {}, not as hwpx.",
+                doc.id,
+                doc.format.name()
+            )));
+        }
         let engine = doc.format.engine();
         let bytes = if opts.tracked_changes {
             self.tracked_bytes(&doc, rev)?
@@ -1033,6 +1216,11 @@ impl<S: Storage> Workspace<S> {
             e.detail.surfaced = surfaced;
             return Err(e);
         }
+        let bytes = if opts.hwp {
+            hwp_out(&doc, rev, &bytes, &back.text)?
+        } else {
+            bytes
+        };
         let out = Exported {
             doc_id: doc.id,
             revision: rev,
@@ -1041,6 +1229,7 @@ impl<S: Storage> Workspace<S> {
             bytes: bytes.len(),
             digest: format!("fnv1a64:{:016x}", fnv1a(bytes.iter().copied())),
             surfaced,
+            hwp: opts.hwp,
         };
         Ok((out, bytes))
     }
@@ -1131,14 +1320,31 @@ impl<S: Storage> Workspace<S> {
         name: &str,
         bytes: &[u8],
     ) -> Result<Reimported> {
-        if let Some(f) = Format::of_name(name).filter(|f| *f != doc.format) {
-            return Err(Error::bad(format!(
-                "{} is a {} document; {name:?} is {}.",
-                doc.id,
-                doc.format.name(),
-                f.name()
-            )));
-        }
+        let (hwpx, from_hwp) = if hanji_hwpx::hwp::is_hwp(bytes) {
+            if doc.format != Format::Hwpx {
+                return Err(Error::bad(format!(
+                    "{} is a {} document; {name:?} is binary HWP, which re-imports into an hwpx document.",
+                    doc.id,
+                    doc.format.name()
+                )));
+            }
+            let (hwpx, from) = hwp_in(bytes)?;
+            doc.from_hwp = true;
+            doc.hwp_changes = from.hwp_changes.clone();
+            (Some(hwpx), Some(from))
+        } else {
+            let named = format_of(name, bytes).ok().flatten();
+            if let Some(f) = named.filter(|f| *f != doc.format) {
+                return Err(Error::bad(format!(
+                    "{} is a {} document; {name:?} is {}.",
+                    doc.id,
+                    doc.format.name(),
+                    f.name()
+                )));
+            }
+            (None, None)
+        };
+        let bytes = hwpx.as_deref().unwrap_or(bytes);
         let opts = ImportOptions::default().with_template(doc.template.clone());
         let imp = doc.format.engine().import(bytes, &opts)?;
         let parent = doc.head;
@@ -1165,6 +1371,7 @@ impl<S: Storage> Workspace<S> {
                 unchanged: true,
                 report,
                 diff,
+                from_hwp,
             });
         }
         if doc.format == Format::Xlsx && diff.is_empty() {
@@ -1185,6 +1392,7 @@ impl<S: Storage> Workspace<S> {
             unchanged: false,
             report,
             diff,
+            from_hwp,
         })
     }
 
@@ -1563,15 +1771,20 @@ mod native {
             path: &Path,
             opts: &ExportOptions,
         ) -> Result<Exported> {
-            let (mut out, bytes) = self.export_bytes(id, revision, opts)?;
-            // The extension must be the format's own: an export carries no macros.
             let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+            let hwp = opts.hwp || ext.as_deref() == Some("hwp");
+            let opts = ExportOptions {
+                hwp,
+                ..opts.clone()
+            };
+            let (mut out, bytes) = self.export_bytes(id, revision, &opts)?;
+            // The extension must be the format's own: an export carries no macros.
+            let own = if out.hwp { "hwp" } else { out.format.name() };
             if ext.as_deref().is_some_and(|e| {
-                e != out.format.name() && Format::of_name(&format!("x.{e}")).is_some()
+                e != own && (e == "hwp" || Format::of_name(&format!("x.{e}")).is_some())
             }) {
                 return Err(Error::bad(format!(
-                    "{id} exports as .{}; {} names another kind of file.",
-                    out.format.name(),
+                    "{id} exports as .{own}; {} names another kind of file.",
                     path.display()
                 )));
             }
