@@ -1308,7 +1308,7 @@ dependencies = [
 [[package]]
 name = "rhwp"
 version = "0.9.2"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "aes",
  "argon2",
@@ -1376,12 +1376,12 @@ dependencies = [
 [[package]]
 name = "rhwp-codec-resource"
 version = "0.1.1"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 
 [[package]]
 name = "rhwp-contracts"
 version = "0.1.0"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "serde_json",
 ]
@@ -1389,12 +1389,12 @@ dependencies = [
 [[package]]
 name = "rhwp-jpeg-encoder"
 version = "0.7.1-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 
 [[package]]
 name = "rhwp-ooxml-chart"
 version = "0.1.2"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "quick-xml",
 ]
@@ -1402,7 +1402,7 @@ dependencies = [
 [[package]]
 name = "rhwp-password-crypto"
 version = "0.1.1"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -1423,7 +1423,7 @@ dependencies = [
 [[package]]
 name = "rhwp-svg2pdf"
 version = "0.13.0-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "fontdb 0.23.0",
  "image",
@@ -1442,7 +1442,7 @@ dependencies = [
 [[package]]
 name = "rhwp-zune-jpeg"
 version = "0.5.15-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=975b12dae8a7bc265dfb5970a8a10428de30d036#975b12dae8a7bc265dfb5970a8a10428de30d036"
+source = "git+https://github.com/sinteric/rhwp?rev=88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07#88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07"
 dependencies = [
  "zune-core 0.5.3",
 ]

@@ -57,7 +57,7 @@ defaults to main, which merges upstream S95.4 on top of S95.2, S95.3, S95.11,
 S94 (zip 9.0.3), S93 and the chart-legend-omitted layout diagnostic
 (sinteric/rdocx#20).
 This is a renderer-family update, not an isolated syntax patch. HWPX uses rhwp 0.9.2 from sinteric/rhwp main
-(`975b12dae8a7bc265dfb5970a8a10428de30d036`, sinteric/rhwp#9 and #10, zip 9.0.4).
+(`88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07`, sinteric/rhwp#9, #10 and #11, zip 9.0.4).
 `Cargo.toml` records exact revision pins and `Cargo.lock` records the resolved
 source. A crate's version alone does not identify these fork patches.
 
