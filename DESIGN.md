@@ -65,8 +65,9 @@ Found while testing the rules, and adopted:
 9. **Preserved content can be unsafe.** Active and remote content is
    neutralised on import; hidden content is surfaced before export (§8).
 10. **Format scope is decided up front.** Ruled 2026-09-28 — in: docx,
-    pptx, xlsx, hwp/hwpx; later or out: odt/odp/ods, legacy binary
-    doc/xls/ppt, Google formats (reachable by exporting them to OOXML).
+    pptx, xlsx, hwp/hwpx (binary .hwp as HWPX through rhwp, §5.6); later
+    or out: odt/odp/ods, legacy binary doc/xls/ppt, Google formats
+    (reachable by exporting them to OOXML).
 11. **Large files need partial views** — a 100-page Document or a 100k-row
     Spreadsheet is never one text blob in a prompt.
 
@@ -1942,6 +1943,115 @@ feature, which is not hanji's job. What hanji does for both is shared (one
 Document text, §5.1–5.2), and each file stays in its home format: a docx
 exports as docx and an hwpx as hwpx. A path naming the other format is
 refused.
+
+### 5.6 Binary HWP
+
+*Built 2026-11-19.* HWP 5.0 (`.hwp`) and HWPX are one document
+model in two containers: a CFB file of binary records, and a zip of OWPML.
+hanji edits an .hwp as the HWPX rhwp writes for it, and writes .hwp back
+only when the whole way round is measured to change nothing. HWP has no
+conversion to or from docx; this is the container, not another format.
+
+- **Open by the header, not the name.** A file that starts with the CFB
+  signature or `HWP Document File` (HWP 3.0) is binary HWP whatever it is
+  called; a zip named `.hwp` opens as the hwpx it is. rhwp refuses a CFB file
+  that is not HWP (a `.doc`, `.xls` or `.ppt`) and a DRM-protected one, as
+  `package` errors. The document is an hwpx document (`format: hwpx`); the
+  store remembers that it came from .hwp.
+- **In: rhwp's HWPX, with what did not cross.** `hanji_hwpx::hwp::to_hwpx` is
+  rhwp's `export-hwpx --verify`: rhwp's HWPX export, rhwp's content-loss
+  report, and its comparison of its model of the .hwp with its model of the
+  HWPX, without the differences that are only the containers' spelling of
+  one thing. The result's `from_hwp.losses` lists each line; the CLI prints
+  them. Then the HWPX engine imports the package as any other .hwpx (§8
+  runs). Preview and re-import take an .hwp the same way.
+- **Out: .hwpx by default.** An export is an .hwpx file; Hancom Office opens
+  it and can save it as .hwp.
+- **Out as .hwp only when nothing changes.** `export DOC out.hwp` (a path
+  ending in `.hwp`, or `ExportOptions::with_hwp` in the library) writes
+  HWP 5.0, for an hwpx document only. Three checks, and any line refuses the
+  export (`refused`, listing the lines, and pointing to .hwpx):
+  1. *At open*, the unedited round trip: the HWPX hanji exports for the
+     file, written as .hwp, against the original file, both as rhwp parses
+     them (`hwp::round_trip`; kept with the document as `hwp_changes`, and
+     in `from_hwp`). rhwp's model of an opened .hwp is what Hancom would
+     show, which is not always what the file declares (a section without
+     a column definition takes the default A4 page; an empty cell paragraph
+     gets a line), and rhwp's own .hwp save writes the original records
+     back where the way through HWPX cannot. Each direction's own check
+     compares against rhwp's model and does not see it.
+  2. *At export*, rhwp's `convert --verify`: its HWPX-to-HWP adapter on a
+     copy, the HWP write, its content-loss report, and its model of the
+     adapted document against its model of the .hwp written.
+  3. *At export*, hanji's own read-back: the .hwp read again through rhwp
+     and imported gives the revision's text, placeholder ids and picture
+     part names aside (`hwp::comparable_text`). An id hashes the preserved
+     XML, and rhwp writes the same object with other bytes, which check 2
+     compared as a model. A picture part is named after the HWP storage id
+     it came from (`BinData/image3.jpg` for `BIN0003`), and rhwp numbers
+     the storage ids from 1 when it writes HWP, so a picture is compared by
+     its bytes.
+- **Found and worked around in rhwp 0.9.1, still needed in 0.9.2:** its
+  HWPX reader leaves every picture's `BinData` attribute 0 (link), and the
+  raw HWP writer writes that attribute as it is, so a .hwp made from HWPX
+  lost its pictures; the adapter (check 2) sets them back. On 0.9.2, hanji's
+  HWPX of the 300 measured files with embedded pictures, written by the
+  raw writer, kept them in none; through the adapter, in 299. rhwp writes
+  the COLORREF for no colour as `#FFFFFFFF` where Hancom writes `none`
+  (824 of 825 of rhwp's HWPX exports have one); hanji reads both as no
+  colour, and without that the read-back (check 3) refuses with a white
+  `fill` added to the base style.
+- **Measured (2026-12-08, rhwp sinteric/rhwp `975b12d`, 0.9.2; the pinned
+  `88a9ca4` adds only a typeset fix, sinteric/rhwp#11)** with
+  `crates/hanji-hwpx/hwp-roundtrip` on rhwp's 833 sample `.hwp` files of
+  1,000,000 bytes or less at sinteric/rhwp `f705d7f` (`HWP_MAX_BYTES=1000000`;
+  the 81 larger ones were left out for time). These are the files of the
+  2026-11-19 measurement on rhwp 0.9.1 (`f705d7f`), whose numbers are in
+  brackets. The tool imports with `ImportOptions::RAW`, as then:
+  - open: 829 [829]; 4 failed (3 are not HWP, 1 needs a password). 816
+    [815] with no loss line, 13 [14] with some (field parameters, character
+    shapes, stroke and cell-border metadata);
+  - import 829 of 829 [829]; GetPut 808 [806] equal, 18 [20] differ, 3 [3]
+    refused by hanji's validator (a `- ` paragraph, a negative space
+    after); an appended paragraph exports and reads back (PutGet) for 818
+    [814];
+  - check 1, the unedited round trip: 718 [715] of 826 [826] come back the
+    same and can be saved as .hwp. Of the other 108, 2 are rhwp's own
+    losses (stroke detail) and 106 change in the file: lines added to or
+    changed in (mostly empty) cell paragraphs, character-shape boundaries
+    moved, controls reordered (a table moved ahead of header and
+    page-number controls) or dropped (duplicate page-number controls, and
+    in single files a character overlap and a cell picture), default A4
+    margins written for declared ones, and picture crop rectangles filled
+    in. rhwp's own .hwp save keeps 100 [100] of those 106 [109] the same;
+  - checks 2 and 3 after the edit: 812 [809] of 818 [814] pass; the 6
+    refused lose a character overlap (a circled number such as `①`), and
+    all 6 already fail check 1. Of the 718 that pass check 1, 716 took the
+    edit and all 716 pass [714 of 714], so an edited document whose
+    unedited round trip was clean exported as .hwp in every case measured.
+    Before check 3 compared pictures by their bytes, 0.9.2 passed 800 of
+    818 and 708 of 716: rhwp 0.9.2 names a picture part after its HWP
+    storage id and writes the storage ids from 1;
+  - with the import `hanji-store` uses, which neutralises active content
+    (§8): 629 of 826 pass check 1 (89 fewer than with RAW, none more), and
+    all 627 of them that took the edit pass checks 2 and 3. The 89 hold OLE
+    objects (charts among them), which hanji removes on open, so their
+    unedited .hwp save would lose them. With that import the GetPut count
+    is not comparable (398 differ, because the neutralised package is not
+    the one rhwp wrote);
+  - rhwp alone (its parser, then its HWP writer): 820 [820] of 833
+    unchanged;
+  - time: the largest table, `issue2063_huge_cellbreak_table.hwp` (694 KB,
+    one table of over 7,000 cells), took 988 s wall to `hanji open`
+    (release build, about two thirds of a core on a shared machine; 661 s
+    of CPU, 1.1 GB peak). rhwp's HWP → HWPX took 184 s (two document
+    loads, each a full layout), hanji's HWPX import 186 s, the export 5 s,
+    and check 1 199 s (two more loads). Its check 1 finds 4,646
+    differences (lines added to empty cells), so it exports as .hwpx only.
+    The whole tool run for that one file took 1,596 s and 2.1 GB; of the
+    other 832, the median took 0.14 s, 95 % under 6.5 s and the slowest
+    90 s (6 workers sharing the machine).
+  - Not run: Hancom opening the written .hwp files (§9).
 
 ## 6. Fluency — designed for, then measured
 
