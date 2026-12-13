@@ -1001,7 +1001,7 @@ fn layout_preview(
                     file_faces.push(info);
                     files.push(FontFile {
                         family: label(i),
-                        data,
+                        data: data.into(),
                     });
                 }
                 Err(e) => warnings.push(format!(
@@ -1041,7 +1041,10 @@ fn layout_preview(
             },
         )?;
         original_labels.insert(id, family.clone());
-        files.push(FontFile { family, data });
+        files.push(FontFile {
+            family,
+            data: data.into(),
+        });
         file_faces.push(FaceInfo {
             requested: font.family.clone(),
             script,
@@ -1050,7 +1053,7 @@ fn layout_preview(
                 if input
                     .fonts
                     .iter()
-                    .any(|f| f.data.as_slice() == font.data.as_ref())
+                    .any(|f| f.data.as_ref() == font.data.as_ref())
                 {
                     Source::Embedded
                 } else {
@@ -1093,9 +1096,7 @@ fn layout_preview(
             let info = files
                 .iter()
                 .zip(&file_faces)
-                .find(|(file, _)| {
-                    file.family == f.family && file.data.as_slice() == f.data.as_ref()
-                })
+                .find(|(file, _)| file.family == f.family && file.data.as_ref() == f.data.as_ref())
                 .map(|(_, info)| info.clone())
                 // A face rpptx chose itself (a chart's, or a fallback for characters the requested face lacks).
                 .unwrap_or_else(|| FaceInfo {
@@ -1699,7 +1700,7 @@ mod tests {
                 width: 1.0,
                 height: 1.0,
             },
-            data: data.to_vec(),
+            data: data.into(),
             content_type: String::new(),
             media_id: oxml_layout::MediaId::from_bytes(data),
         }
@@ -2291,7 +2292,7 @@ mod tests {
             .unwrap();
             additions.push(FontFile {
                 family: family.into(),
-                data,
+                data: data.into(),
             });
         }
         fonts.load_additional_fonts(&additions);
@@ -2476,7 +2477,7 @@ mod tests {
                     width: 10.0,
                     height: 10.0,
                 },
-                data: b"GIF89a".to_vec(),
+                data: b"GIF89a".to_vec().into(),
                 content_type: "image/gif".into(),
                 media_id: oxml_layout::MediaId::from_bytes(b"GIF89a"),
             });
@@ -2503,7 +2504,7 @@ mod tests {
                 width: 10.0,
                 height: 10.0,
             },
-            data: b"GIF89a".to_vec(),
+            data: b"GIF89a".to_vec().into(),
             content_type: "image/gif".into(),
             media_id: oxml_layout::MediaId::from_bytes(b"GIF89a"),
         }];

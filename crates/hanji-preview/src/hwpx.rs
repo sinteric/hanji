@@ -129,7 +129,10 @@ fn resolve(bytes: &[u8]) -> Result<Resolved, String> {
     }
     let embedded = embedded
         .into_iter()
-        .map(|(family, data)| oxml_layout::FontFile { family, data })
+        .map(|(family, data)| oxml_layout::FontFile {
+            family,
+            data: data.into(),
+        })
         .collect();
     Ok((pages, embedded, diagnostics))
 }

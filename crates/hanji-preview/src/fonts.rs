@@ -486,7 +486,7 @@ impl Fonts {
     ) -> Fonts {
         let mut embedded_db = fontdb::Database::new();
         for f in embedded {
-            embedded_db.load_font_data(f.data.clone());
+            embedded_db.load_font_data(f.data.to_vec());
         }
         let mut bundled = fontdb::Database::new();
         for (_, data) in oxml_layout::bundled_fonts::bundled_font_data() {
