@@ -82,7 +82,7 @@ fn embedded_fonts(document: &rdocx::Document) -> Vec<FontFile> {
                 .filter(|f| !f.data.is_empty())
                 .map(move |f| FontFile {
                     family: font.name.clone(),
-                    data: f.data,
+                    data: f.data.into(),
                 })
         })
         .collect()
@@ -295,7 +295,7 @@ fn build(
             }
             files.push(FontFile {
                 family: requested.clone(),
-                data,
+                data: data.into(),
             });
             infos.push(FaceInfo {
                 requested: requested.clone(),
@@ -359,12 +359,12 @@ fn build(
         });
         files.push(FontFile {
             family: face.family,
-            data,
+            data: data.into(),
         });
     }
     let refs: Vec<_> = files
         .iter()
-        .map(|f| (f.family.as_str(), f.data.as_slice()))
+        .map(|f| (f.family.as_str(), f.data.as_ref()))
         .collect();
     let layout = document
         .layout_with_fonts_and_bundled_fallback(&refs)
@@ -378,7 +378,7 @@ fn build(
                 .iter()
                 .zip(&infos)
                 .find(|(file, _)| {
-                    file.family == font.family && file.data.as_slice() == font.data.as_ref()
+                    file.family == font.family && file.data.as_ref() == font.data.as_ref()
                 })
                 .map(|(_, info)| info.clone())
                 .unwrap_or_else(|| FaceInfo {
