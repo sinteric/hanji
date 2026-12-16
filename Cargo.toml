@@ -22,13 +22,13 @@ hanji-package = { path = "crates/hanji-package" }
 hanji-testkit = { path = "crates/hanji-testkit" }
 
 # One immutable renderer source keeps PPTX and DOCX layout types compatible.
-# sinteric/rdocx#28 (4c0c8ac, sync branch head): tensorbee/rdocx S96.1 sprint
-# sync on top of the fork patches of sinteric/rdocx#27.
-rdocx = { git = "https://github.com/sinteric/rdocx", rev = "4c0c8ac91a04b1002b36b278d1070173aa1dd786", default-features = false }
-rpptx = { git = "https://github.com/sinteric/rdocx", rev = "4c0c8ac91a04b1002b36b278d1070173aa1dd786", default-features = false }
-rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "4c0c8ac91a04b1002b36b278d1070173aa1dd786", default-features = false }
-rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "4c0c8ac91a04b1002b36b278d1070173aa1dd786", default-features = false }
-oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "4c0c8ac91a04b1002b36b278d1070173aa1dd786", default-features = false }
+# sinteric/rdocx#29 (c7f4bfc, sync branch head): tensorbee/rdocx S96.2 sprint
+# sync on top of the fork patches of sinteric/rdocx#28.
+rdocx = { git = "https://github.com/sinteric/rdocx", rev = "c7f4bfcb8bd7e495d3bf19ad29cc20810365ea03", default-features = false }
+rpptx = { git = "https://github.com/sinteric/rdocx", rev = "c7f4bfcb8bd7e495d3bf19ad29cc20810365ea03", default-features = false }
+rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "c7f4bfcb8bd7e495d3bf19ad29cc20810365ea03", default-features = false }
+rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "c7f4bfcb8bd7e495d3bf19ad29cc20810365ea03", default-features = false }
+oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "c7f4bfcb8bd7e495d3bf19ad29cc20810365ea03", default-features = false }
 # sinteric/rhwp main 88a9ca4 (0.9.2 plus Hanji fork contracts, zip 9.0.4 and the TAC mixed-cell typeset fix, sinteric/rhwp#9, #10 and #11).
 rhwp = { git = "https://github.com/sinteric/rhwp", rev = "88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07", default-features = false }
 
