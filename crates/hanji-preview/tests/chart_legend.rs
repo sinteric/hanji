@@ -22,7 +22,10 @@ fn oversized_korean_pie() -> rdocx::ChartData {
         ]
         .map(str::to_owned)
         .to_vec(),
-        series: vec![("매출".to_owned(), (1..=10).map(f64::from).collect())],
+        series: vec![rdocx::ChartSeries::new(
+            "매출",
+            (1..=10).map(f64::from).collect(),
+        )],
         ..rdocx::ChartData::default()
     }
 }
