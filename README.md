@@ -211,11 +211,14 @@ retain authoritative replacement semantics for compatibility.
 | Text model | Document | Document | Presentation | Spreadsheet: the structure as text, cells as row windows |
 | Edit text | yes | yes | slides, slots, text shapes, notes | range operations |
 | Styles and direct formatting | yes | yes | fills, outlines, effects, spans | cell formats; `format` op |
-| Tables | yes, with merges | yes, with merges | `<keep/>` | sheet tables |
+| Tables | yes, with merges | yes, with merges | yes: `<table>` blocks, also new ones | sheet tables |
 | Lists | yes | yes | bullets from layouts | — |
 | Add, delete, move | blocks | blocks | slides (from layouts); objects: move, resize, delete | rows, tables, sheets |
-| Pictures, charts, other objects | `<keep/>` | `<keep/>` | `<keep/>` | charts: `<chart/>` lines naming their cells; others `<keep/>`, follow row shifts |
-| Tracked changes | read; optional on export | read | — | — |
+| Pictures | `![alt](src)`, edit and add | `![alt](src)`, edit and add | `<picture>` lines, edit and add | `<picture/>` lines, edit and add |
+| Charts | `<chart/>` lines, edit and add | `<keep/>` | `<chart/>` lines, edit and add | `<chart/>` lines naming their cells, edit and add |
+| Other objects | text boxes, lines, WordArt, equations | text boxes, equations, form objects | SmartArt `<diagram>`, shapes, connectors, groups | `<shape>` and `<group>` lines |
+| Notes, comments, fields | footnotes and endnotes, comments, form fields, content controls: shown text is editable | footnotes and endnotes, form objects: shown text is editable | text fields: shown text is editable | notes, hyperlinks, validations, conditional formats, merges |
+| Tracked changes | one-line `<ins>`/`<del>`; optional on export | `<keep/>` | — | — |
 | Formulas | — | — | — | yes; changed formulas are recalculated |
 | Removed on open | macros, ActiveX, OLE, fetching fields, external links | scripts, OLE, linked files | macros, ActiveX, OLE, program actions, external links | macros, external links, DDE, connections |
 
@@ -226,6 +229,36 @@ that did not cross. It exports as .hwpx; `hanji export DOC out.hwp` writes
 it was opened, and the written .hwp reads back as the text. Otherwise the
 export is refused with what would change (DESIGN.md §5.6). The other old
 binary formats (.doc, .ppt, .xls) are not supported.
+
+### What is still `<keep/>`
+
+Content hanji cannot edit yet shows as a `<keep/>` placeholder: it stays in
+the file, and can be moved or deleted but not changed. On the test files
+([docs/keep-census.md](docs/keep-census.md)), most files have none:
+
+| | docx | hwpx | pptx | xlsx | all |
+|---|---|---|---|---|---|
+| Files with no `<keep/>` | 9 of 13 (69%) | 11 of 16 (69%) | 24 of 27 (89%) | 43 of 46 (93%) | 87 of 102 (85%) |
+
+- **docx:** nested or irregular tables, drawings that are not a picture,
+  chart, text box or line, fields without a shown result, special content
+  controls (dates, checkboxes), and notes, comments, tracked changes or
+  equations that are not plain text.
+- **hwpx:** tables that cannot be shown (nested tables, a table with text
+  on both sides), drawings other than pictures and text boxes (shapes,
+  charts, OLE), every tracked change, and equations, notes or form
+  controls the text cannot hold.
+- **pptx:** pictures that are media, linked or have effects, 3-D,
+  combination or other unsupported charts, complex SmartArt, ink, OLE
+  objects, and groups that hold one of these.
+- **xlsx:** pivot tables, threaded comments, charts and pictures the text
+  cannot show (literal data, 3-D or combination charts, linked pictures,
+  objects in a group), SmartArt, connectors, and sheet features over the
+  line limit or with overlapping ranges.
+
+Some content is kept in the file without a `<keep/>`: headers, footers and
+section settings in docx and hwpx, and xlsx 2010 extensions such as
+sparklines and slicers.
 
 ## What is verified
 
@@ -256,10 +289,9 @@ These are not supported yet:
   edited; other gradients are kept. Custom geometry (`kind="custom"`) is
   kept as the file draws it, or replaced by a preset; its paths cannot be
   edited. A turned or flipped group moves, resizes and turns as a whole,
-  and its objects move only within its box. Pictures, charts and tables
-  cannot be created.
-- Links, fields, footnotes and math in documents. They are read as
-  placeholders, and the docx engine refuses new ones on export. In hwpx, a
+  and its objects move only within its box. SmartArt cannot be created.
+- Links in documents, and new footnote definitions (`[^1]: …`), which
+  are refused on export. In hwpx, a
   Hancom equation (`hp:equation`) whose script is ordinary text is `$…$`
   or `<math>…</math>`: editing the script writes it back and keeps size,
   baseline and font; Hancom's cached box stays until it lays the formula
@@ -322,10 +354,6 @@ These are not supported yet:
   previews are bounded read-only worksheet windows with explicit cached
   formula and unsupported-feature diagnostics. Korean text needs a supplied
   or installed Korean font.
-
-What the test files still show as placeholders, by format, kind and file,
-is counted in [docs/keep-census.md](docs/keep-census.md), which also says how
-to regenerate it.
 
 For the details of each engine, see [crates/README.md](crates/README.md).
 
