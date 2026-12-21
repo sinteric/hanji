@@ -29,8 +29,8 @@ rpptx = { git = "https://github.com/sinteric/rdocx", rev = "0dd562f5013312707bae
 rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "0dd562f5013312707baef26eaed5ee65ffb26d3d", default-features = false }
 rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "0dd562f5013312707baef26eaed5ee65ffb26d3d", default-features = false }
 oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "0dd562f5013312707baef26eaed5ee65ffb26d3d", default-features = false }
-# sinteric/rhwp main 88a9ca4 (0.9.2 plus Hanji fork contracts, zip 9.0.4 and the TAC mixed-cell typeset fix, sinteric/rhwp#9, #10 and #11).
-rhwp = { git = "https://github.com/sinteric/rhwp", rev = "88a9ca4171d419e3e7daf0d47cc63d0d5fc27c07", default-features = false }
+# sinteric/rhwp#13 (6fda673, sync branch head): edwardkim/rhwp 0.9.3 on top of the fork patches (TAC spacing, Rust 1.99 lint fixes, zip 9.0.4).
+rhwp = { git = "https://github.com/sinteric/rhwp", rev = "6fda67307acc1f8761a0db50dd3a2a7be2daa4f7", default-features = false }
 
 # The spreadsheet engine's tests read 100,000-row sheets (§2 rule 11) in
 # debug builds too: its parsers and calculator are optimised there.
