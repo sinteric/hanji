@@ -82,9 +82,10 @@ pub struct OpReport {
 /// A table's columns as the operations see them: name, type, format, formula.
 type Cols = Vec<(String, String, String, String)>;
 
-struct Ctx {
-    changed: Changed,
-    changes: Recorder,
+#[derive(Default)]
+pub(crate) struct Ctx {
+    pub(crate) changed: Changed,
+    pub(crate) changes: Recorder,
     notices: Vec<Notice>,
     /// Column declarations per table (lower-case name), kept current as operations change them.
     cols: HashMap<String, Cols>,
@@ -92,7 +93,7 @@ struct Ctx {
     arrays: HashMap<usize, Vec<CellRange>>,
 }
 
-fn refused(m: String) -> EngineError {
+pub(crate) fn refused(m: String) -> EngineError {
     EngineError::Refused(m)
 }
 
@@ -147,27 +148,9 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
             lines.join("\n")
         )));
     }
-    let before: Vec<(u64, String, usize, String)> = book
-        .entries
-        .iter()
-        .filter(|e| e.kind == Kind::Range)
-        .map(|e| {
-            (
-                e.id,
-                e.meta.tag.clone(),
-                e.path[0],
-                e.meta.range.clone().unwrap_or_default(),
-            )
-        })
-        .collect();
+    let before = ranges_of(&book);
     let mut next_id = rem.next_id;
-    let mut cx = Ctx {
-        changed: Changed::default(),
-        changes: Recorder::default(),
-        notices: vec![],
-        cols: HashMap::new(),
-        arrays: HashMap::new(),
-    };
+    let mut cx = Ctx::default();
     for (_, t) in current.tables() {
         cx.cols.insert(
             t.name.to_lowercase(),
@@ -205,6 +188,35 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
         apply_structure_lines(&mut book, &parsed, &mut next_id)
             .map_err(|m| refused(format!("the structure text: {m}")))?;
     }
+    settle(book, cx, (&before, all.len()), (template, next_id))
+}
+
+/// A range entry before an operation: its id, tag, sheet and range.
+type RangeWas = (u64, String, usize, String);
+
+pub(crate) fn ranges_of(book: &Book) -> Vec<RangeWas> {
+    book.entries
+        .iter()
+        .filter(|e| e.kind == Kind::Range)
+        .map(|e| {
+            (
+                e.id,
+                e.meta.tag.clone(),
+                e.path[0],
+                e.meta.range.clone().unwrap_or_default(),
+            )
+        })
+        .collect()
+}
+
+/// The revision once cells are written: cached values, charts, pivots and
+/// dimensions follow what changed, and the report says what was done.
+pub(crate) fn settle(
+    mut book: Book,
+    mut cx: Ctx,
+    (before, applied): (&[RangeWas], usize),
+    (template, next_id): (Option<&str>, u64),
+) -> Result<Applied, EngineError> {
     let recalc = calc::recompute(&mut book, &cx.changed).map_err(refused)?;
     crate::chart::refresh(&mut book, &cx.changed, recalc.written > 0).map_err(refused)?;
     shift::refresh_pivots(&mut book, &cx.changed, &mut cx.notices);
@@ -213,23 +225,22 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
             fix_dimension(&mut book, i).map_err(refused)?;
         }
     }
-    let names: Vec<String> = book.sheets.iter().map(|s| s.name.clone()).collect();
     let entries = before
-        .into_iter()
+        .iter()
         .map(|(id, tag, sheet, range)| EntryOutcome {
-            id,
-            tag,
-            sheet: names[sheet].clone(),
-            before: range,
+            id: *id,
+            tag: tag.clone(),
+            sheet: book.sheets[*sheet].name.clone(),
+            before: range.clone(),
             after: book
                 .entries
                 .iter()
-                .find(|e| e.id == id)
+                .find(|e| e.id == *id)
                 .and_then(|e| e.meta.range.clone()),
         })
         .collect();
     let report = OpReport {
-        applied: all.len(),
+        applied,
         entries,
         notices: cx.notices,
         recalc,
@@ -1623,7 +1634,7 @@ fn write_formula(
 /// a data table (the engine does not model them); the sheet's shared
 /// formulas become plain ones when the cell holds one (a shared formula's
 /// other cells read their text from its first cell).
-fn prepare_cell(
+pub(crate) fn prepare_cell(
     book: &mut Book,
     i: usize,
     row: u32,
@@ -1734,7 +1745,13 @@ fn merges_at(book: &Book, i: usize, col: u32, row: u32) -> Option<CellRange> {
         .find(|m| m.contains(CellRef::new(col, row)))
 }
 
-fn check_merge(book: &Book, i: usize, col: u32, row: u32, at: &str) -> Result<(), String> {
+pub(crate) fn check_merge(
+    book: &Book,
+    i: usize,
+    col: u32,
+    row: u32,
+    at: &str,
+) -> Result<(), String> {
     match merges_at(book, i, col, row) {
         Some(m) if m.first != CellRef::new(col, row) => Err(format!(
             "{at} is covered by the merged cells {m}; a merged area's value is in its top-left cell, {}",

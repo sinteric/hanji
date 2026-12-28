@@ -24,7 +24,7 @@ pub const MAX_CHANGES: usize = 100;
 /// Most bytes of each old/new cell state included before a truncation marker.
 pub const MAX_STATE_BYTES: usize = 256;
 
-#[derive(Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 enum Value {
     #[default]
@@ -41,22 +41,40 @@ enum Value {
     },
 }
 
-#[derive(PartialEq, Eq, Serialize)]
-struct Formula {
-    text: String,
+#[derive(Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct Formula {
+    pub(crate) text: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    attributes: Vec<(String, String)>,
+    pub(crate) attributes: Vec<(String, String)>,
 }
 
-#[derive(Default, PartialEq, Eq, Serialize)]
-struct Content {
+#[derive(Clone, Default, PartialEq, Eq, Serialize)]
+pub(crate) struct Content {
     /// For a formula this is its stored cache, including a missing cache.
     value: Value,
     #[serde(skip_serializing_if = "Option::is_none")]
-    formula: Option<Formula>,
+    pub(crate) formula: Option<Formula>,
 }
 
-type Masters = BTreeMap<String, (u32, u32, String)>;
+impl Content {
+    pub(crate) fn text(&self) -> Option<&str> {
+        match &self.value {
+            Value::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    /// Whether both were written alike: the same formula, or the same value
+    /// where neither has one. A formula's cache is computed, not written.
+    pub(crate) fn is_written_as(&self, other: &Content) -> bool {
+        match (&self.formula, &other.formula) {
+            (None, None) => self.value == other.value,
+            (one, two) => one == two,
+        }
+    }
+}
+
+pub(crate) type Masters = BTreeMap<String, (u32, u32, String)>;
 
 fn shared_text(text: &str, dr: i64, dc: i64) -> String {
     if dr == 0 && dc == 0 {
@@ -72,7 +90,7 @@ fn shared_text(text: &str, dr: i64, dc: i64) -> String {
     })
 }
 
-fn masters(store: &Store) -> Result<Masters, String> {
+pub(crate) fn masters(store: &Store) -> Result<Masters, String> {
     let mut out = BTreeMap::new();
     for r in store.row_numbers() {
         let row = store.try_row(r)?.expect("an indexed row exists");
@@ -92,7 +110,7 @@ fn masters(store: &Store) -> Result<Masters, String> {
     Ok(out)
 }
 
-fn content(
+pub(crate) fn content(
     book: &Book,
     shared: &Masters,
     row: u32,
@@ -249,8 +267,21 @@ fn sheet(book: &Book, index: Option<usize>) -> Result<Option<Store>, String> {
         .transpose()
 }
 
-pub(crate) fn cells(before: &Remainder, after: &Remainder) -> Result<String, EngineError> {
-    let (a, b) = (book_of(before)?, book_of(after)?);
+/// A cell that differs between two revisions, as each of them holds it.
+pub(crate) struct Differs<'a> {
+    pub(crate) sheet: &'a str,
+    pub(crate) row: u32,
+    pub(crate) col: u32,
+    pub(crate) old: Content,
+    pub(crate) new: Content,
+    pub(crate) old_cell: Option<&'a Cell>,
+}
+
+/// Every cell whose content differs, in sheet, row and column order.
+pub(crate) fn each_changed(
+    (a, b): (&Book, &Book),
+    each: &mut dyn FnMut(Differs<'_>),
+) -> Result<(), EngineError> {
     // Names identify sheets, independently of their order and part names.
     // A renamed sheet appears as removed/added; its rename is in the text diff.
     let mut sheets: BTreeMap<&str, (Option<usize>, Option<usize>)> = BTreeMap::new();
@@ -274,11 +305,9 @@ pub(crate) fn cells(before: &Remainder, after: &Remainder) -> Result<String, Eng
             return Err(pkg(format!("more than one worksheet named {:?}", s.name)));
         }
     }
-    let mut count = 0;
-    let mut changes = String::new();
     for (name, (ai, bi)) in sheets {
         // Drop each pair after comparison instead of keeping all sheets parsed.
-        let (ast, bst) = (sheet(&a, ai).map_err(pkg)?, sheet(&b, bi).map_err(pkg)?);
+        let (ast, bst) = (sheet(a, ai).map_err(pkg)?, sheet(b, bi).map_err(pkg)?);
         let am = ast
             .as_ref()
             .map(masters)
@@ -294,47 +323,64 @@ pub(crate) fn cells(before: &Remainder, after: &Remainder) -> Result<String, Eng
         let mut ar = ast.iter().flat_map(Store::row_numbers).peekable();
         let mut br = bst.iter().flat_map(Store::row_numbers).peekable();
         while let Some(row) = next_number(&mut ar, &mut br) {
-            let old = ast
+            let old_row = ast
                 .as_ref()
                 .map(|s| s.try_row(row))
                 .transpose()
                 .map_err(pkg)?
                 .flatten();
-            let new = bst
+            let new_row = bst
                 .as_ref()
                 .map(|s| s.try_row(row))
                 .transpose()
                 .map_err(pkg)?
                 .flatten();
-            let mut ac = old
+            let mut ac = old_row
                 .iter()
                 .flat_map(|r| r.cells.iter().map(|c| c.col))
                 .peekable();
-            let mut bc = new
+            let mut bc = new_row
                 .iter()
                 .flat_map(|r| r.cells.iter().map(|c| c.col))
                 .peekable();
             while let Some(col) = next_number(&mut ac, &mut bc) {
-                let old =
-                    content(&a, &am, row, old.as_ref().and_then(|r| r.cell(col))).map_err(pkg)?;
-                let new =
-                    content(&b, &bm, row, new.as_ref().and_then(|r| r.cell(col))).map_err(pkg)?;
-                if old == new {
-                    continue;
-                }
-                count += 1;
-                if count <= MAX_CHANGES {
-                    changes.push_str(&format!(
-                        "@@ {}!{}{row} @@\n- {}\n+ {}\n",
-                        shown(name),
-                        col_letters(col),
-                        shown(&old),
-                        shown(&new)
-                    ));
+                let old_cell = old_row.as_ref().and_then(|r| r.cell(col));
+                let new_cell = new_row.as_ref().and_then(|r| r.cell(col));
+                let old = content(a, &am, row, old_cell).map_err(pkg)?;
+                let new = content(b, &bm, row, new_cell).map_err(pkg)?;
+                if old != new {
+                    each(Differs {
+                        sheet: name,
+                        row,
+                        col,
+                        old,
+                        new,
+                        old_cell,
+                    });
                 }
             }
         }
     }
+    Ok(())
+}
+
+pub(crate) fn cells(before: &Remainder, after: &Remainder) -> Result<String, EngineError> {
+    let (a, b) = (book_of(before)?, book_of(after)?);
+    let mut count = 0;
+    let mut changes = String::new();
+    each_changed((&a, &b), &mut |cell| {
+        count += 1;
+        if count <= MAX_CHANGES {
+            changes.push_str(&format!(
+                "@@ {}!{}{} @@\n- {}\n+ {}\n",
+                shown(cell.sheet),
+                col_letters(cell.col),
+                cell.row,
+                shown(&cell.old),
+                shown(&cell.new)
+            ));
+        }
+    })?;
     if count == 0 {
         return Ok(String::new());
     }
