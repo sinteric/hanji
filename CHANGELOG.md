@@ -8,6 +8,11 @@
   and one entry for each row, column, table, sheet or format operation. A
   cell is followed when later operations of the same call move its row.
   Formulas that were only recalculated are not in it.
+- `XlsxEngine::put_back` takes back what some revisions wrote to cells and
+  keeps what others wrote since: a cell that still holds what those
+  revisions wrote gets back what it held before them, value or formula, and
+  the others are named in `PutBack::stayed`. Tables whose rows moved in
+  between refuse the whole.
 
 - Open Hancom's binary .hwp (HWP 5.0; HWP 3.0 to read) as an hwpx
   document through rhwp (DESIGN.md §5.6). The file is known by its header,

@@ -33,6 +33,7 @@ pub mod notes;
 pub mod numfmt;
 pub mod ops;
 pub mod picture;
+pub mod putback;
 pub mod safety;
 pub mod shapes;
 pub mod shift;
@@ -181,6 +182,18 @@ impl XlsxEngine {
     /// (a JSON list, §5.4), all or nothing.
     pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, EngineError> {
         ops::apply(text, rem, ops_json)
+    }
+
+    /// Take back what `stretches`, in the order they were made, wrote to
+    /// cells, and keep every cell that holds something else since. The
+    /// revisions before, after and since must have their rows in the same
+    /// places (see [`putback`]).
+    pub fn put_back(
+        text: &str,
+        rem: &Remainder,
+        stretches: &[putback::Stretch<'_>],
+    ) -> Result<putback::PutBack, EngineError> {
+        putback::put_back(text, rem, stretches)
     }
 }
 

@@ -1833,6 +1833,11 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   (`XlsxEngine::cell_diff`) cannot give this: a row inserted at the top
   changes every cell below it.
 
+- What some revisions wrote to cells can be taken back while what others
+  wrote since stays (`XlsxEngine::put_back`): a cell goes back when it still
+  holds what those revisions wrote, matched by address, so it is only for
+  revisions between which no rows moved.
+
 - The compressed view (SpreadsheetLLM-style anchors and a value index) is not
   the default: it is retested on large sheets as a later option for overview
   reads (§6 round 4).
