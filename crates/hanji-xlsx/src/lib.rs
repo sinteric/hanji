@@ -23,6 +23,7 @@
 
 pub mod book;
 pub mod calc;
+pub mod changes;
 pub mod chart;
 pub mod diff;
 pub mod drawing;
