@@ -1826,6 +1826,13 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
    {"op": "append_rows", "table": "Sales", "rows": [{"월": "2026-08", "매출": 12400000}]}]
   ```
 
+- The report of the operations also says what they did for a person to read
+  (`OpReport::changes`): each cell `set` changed, with its displayed value
+  before and after and the names of its row and column, and one entry for
+  each other operation. A cell-by-cell comparison of two revisions
+  (`XlsxEngine::cell_diff`) cannot give this: a row inserted at the top
+  changes every cell below it.
+
 - The compressed view (SpreadsheetLLM-style anchors and a value index) is not
   the default: it is retested on large sheets as a later option for overview
   reads (§6 round 4).

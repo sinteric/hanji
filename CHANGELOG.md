@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `hanji_xlsx::ops::OpReport::changes` says what range operations did, for a
+  person to read: the cells `set` wrote with what they showed before and
+  after and the names of their row and column (at most 200, all counted),
+  and one entry for each row, column, table, sheet or format operation. A
+  cell is followed when later operations of the same call move its row.
+  Formulas that were only recalculated are not in it.
+
 - Open Hancom's binary .hwp (HWP 5.0; HWP 3.0 to read) as an hwpx
   document through rhwp (DESIGN.md §5.6). The file is known by its header,
   whatever it is called; `open` and `reimport` report what rhwp did not

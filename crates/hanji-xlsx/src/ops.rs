@@ -30,6 +30,7 @@ use crate::book::{
     Book, SheetInfo, SheetKind, TableCol, TableInfo, CT_SHEET, MAIN_NS, REL_BASE, R_NS,
 };
 use crate::calc::{self, Changed, Recalc};
+use crate::changes::{Changes, Recorder};
 use crate::shift::{self, f_element};
 use crate::store::{has_formula, holds, Cell, SHEET_ORDER};
 use crate::value::CellValue;
@@ -74,6 +75,8 @@ pub struct OpReport {
     /// `removed`, `formula-text`, `unchecked-validation`, `pivot-refresh`, …).
     pub notices: Vec<Notice>,
     pub recalc: Recalc,
+    /// What the operations did, for a person to read.
+    pub changes: Changes,
 }
 
 /// A table's columns as the operations see them: name, type, format, formula.
@@ -81,6 +84,7 @@ type Cols = Vec<(String, String, String, String)>;
 
 struct Ctx {
     changed: Changed,
+    changes: Recorder,
     notices: Vec<Notice>,
     /// Column declarations per table (lower-case name), kept current as operations change them.
     cols: HashMap<String, Cols>,
@@ -159,6 +163,7 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
     let mut next_id = rem.next_id;
     let mut cx = Ctx {
         changed: Changed::default(),
+        changes: Recorder::default(),
         notices: vec![],
         cols: HashMap::new(),
         arrays: HashMap::new(),
@@ -194,6 +199,7 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
             format!("operation {} ({})", k - n_text + 1, op.name())
         };
         apply_op(&mut book, op, &mut cx).map_err(|m| refused(format!("{which}: {m}")))?;
+        cx.changes.applied(op);
     }
     if n_text == all.len() {
         apply_structure_lines(&mut book, &parsed, &mut next_id)
@@ -227,6 +233,7 @@ pub fn apply(text: &str, rem: &Remainder, ops_json: &str) -> Result<Applied, Eng
         entries,
         notices: cx.notices,
         recalc,
+        changes: cx.changes.finish(&book),
     };
     let text = serialize_spreadsheet(
         &model::structure(&mut book, template).map_err(EngineError::Package)?,
@@ -1712,6 +1719,7 @@ fn op_set(book: &mut Book, range: &str, values: &[Vec<Value>], cx: &mut Ctx) -> 
             };
             check_validation(book, i, col, rr, v, &at, cx)?;
             let w = to_write(book, v, ty.as_deref(), &fmt, &at)?;
+            cx.changes.before_set(book, i, rr, col);
             write_cell(book, i, rr, col, w, style, cx)?;
         }
     }
@@ -2017,6 +2025,7 @@ fn insert_rows(
     let rewritten = shift::apply(book, i, &sh, &mut cx.notices)?;
     cx.arrays.remove(&i);
     cx.changed.follow(i, &sh);
+    cx.changes.follow(i, &sh);
     cx.changed.formulas.extend(rewritten);
     let t = &mut book.tables[k];
     t.range.last.row = old_last + n;
@@ -2121,6 +2130,7 @@ fn delete_rows(
         let rewritten = shift::apply(book, i, &sh, &mut cx.notices)?;
         cx.arrays.remove(&i);
         cx.changed.follow(i, &sh);
+        cx.changes.follow(i, &sh);
         cx.changed.formulas.extend(rewritten);
     }
     if keep_one {
@@ -2556,6 +2566,7 @@ fn sort(book: &mut Book, k: usize, keys: &[SortKey], cx: &mut Ctx) -> Result<(),
         }
     }
     shift::drop_calc_chain(book);
+    cx.changes.sorted(i, (c0, c1), &pos);
     cx.changed.areas.push((i, block));
     cx.changed.tables.insert(tname);
     Ok(())
