@@ -15,6 +15,7 @@ pub mod export;
 pub mod form;
 pub mod format;
 pub mod import;
+mod link;
 mod math;
 pub mod note;
 pub mod numbering;
@@ -27,6 +28,7 @@ pub mod symbol;
 pub mod track;
 
 pub use hanji_package::{package, xml};
+pub use link::{links, Link};
 pub use track::{ExportOptions, History, Reviewer};
 
 use std::collections::HashMap;
@@ -157,7 +159,9 @@ impl DocxEngine {
     /// on. `rem`'s entries stop marking a paragraph whose text shows it.
     /// An equation's LaTeX takes the spelling a read of the exported file
     /// gives it (§5.2), and a `<textbox>` of one paragraph becomes that
-    /// paragraph's text, as a read shows a one-paragraph box (§5.1).
+    /// paragraph's text, as a read shows a one-paragraph box (§5.1). A new
+    /// link moves from the text into `rem`; one that cannot be written stays
+    /// in the text, and the export says why.
     pub fn complete(blocks: &mut [hanji_core::Block], rem: &mut Remainder) {
         Self::complete_with_files(blocks, rem, &picture::Files::new());
     }
@@ -178,6 +182,7 @@ impl DocxEngine {
         chart::complete_sizes(blocks, rem);
         math::canonicalize(blocks);
         drawing::canonicalize(blocks, rem);
+        link::apply(blocks, rem);
         if !rem.styles.formatting {
             return;
         }
@@ -405,12 +410,21 @@ impl DocxEngine {
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
         picture::complete_sizes(&mut blocks, &rem, files);
+        refuse(link::apply(&mut blocks, &mut rem))?;
         comment::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         note::apply(&mut rem.parts, &blocks, &rem.entries).map_err(EngineError::Refused)?;
         revision::unpair(&mut rem, &blocks);
         let changes = control::changes(&blocks, &rem.entries).map_err(EngineError::Refused)?;
         control::apply(&mut rem.parts, &changes).map_err(EngineError::Refused)?;
         write_package(&rem, export_document_with(&blocks, &rem, files)?)
+    }
+}
+
+fn refuse(reasons: Vec<String>) -> Result<(), EngineError> {
+    if reasons.is_empty() {
+        Ok(())
+    } else {
+        Err(EngineError::Refused(reasons.join("\n")))
     }
 }
 

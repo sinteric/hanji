@@ -29,6 +29,7 @@ rpptx = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d
 rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
 rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
 oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
+oxml-pdf = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
 # A snapshot (docs/fork-sync.md) of sinteric/rhwp#15 (b587b25, main): any zune-core 0.5 release, on top of the edwardkim/rhwp 0.9.3 sync of sinteric/rhwp#14.
 rhwp = { git = "https://github.com/sinteric/rhwp", rev = "e379f68295b82293ba50f83d64248ffb59821f59", default-features = false }
 

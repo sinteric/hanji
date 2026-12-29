@@ -284,9 +284,10 @@ impl Capabilities {
         lines: false,
     };
 
-    /// Direct formatting, Hancom equations, footnotes and form objects
+    /// Links, direct formatting, Hancom equations, footnotes and form objects
     /// (HWPX).
     pub const FORMATTING: Capabilities = Capabilities {
+        links: true,
         formatting: true,
         math: true,
         footnotes: true,
@@ -294,10 +295,11 @@ impl Capabilities {
         ..Capabilities::NONE
     };
 
-    /// Direct formatting, table position, comment balloons, tracked changes,
-    /// footnotes, form fields, charts, decorative lines, Word equations and
+    /// Links, direct formatting, table position, comment balloons, tracked
+    /// changes, footnotes, form fields, charts, decorative lines, Word equations and
     /// text boxes with several paragraphs (DOCX).
     pub const DOCUMENT: Capabilities = Capabilities {
+        links: true,
         formatting: true,
         lines: true,
         math: true,
@@ -693,6 +695,11 @@ fn check_inline(
             fmt::SpanKind::Link(_) if !caps.links => err(
                 "links cannot be written to this file format yet; write the link text only.".into(),
             ),
+            fmt::SpanKind::Link(address) => {
+                if let Some(why) = crate::links::address_problem(address) {
+                    err(why);
+                }
+            }
             _ => {}
         }
     }

@@ -504,6 +504,20 @@ impl Layout {
         }
     }
 
+    /// The whole document as a PDF: the pages [`Layout::page`] draws, with
+    /// text a reader can select and search, links and the headings as an
+    /// outline. Each face is embedded as a subset of the glyphs used. HWPX has
+    /// no PDF, and a face that cannot be embedded is an error.
+    pub fn pdf(&self) -> Result<Vec<u8>, String> {
+        match &self.source {
+            Source::Engine { preview, .. } => {
+                oxml_pdf::render_to_pdf_checked(&preview.layout).map_err(|e| e.to_string())
+            }
+            #[cfg(feature = "hwpx")]
+            Source::Hwpx { .. } => Err("HWPX has no PDF output".into()),
+        }
+    }
+
     /// Glyph `glyph` of `face` as a path in em: 1.0 is the run's size, y down,
     /// origin at the glyph's baseline origin. `None` for a face the layout
     /// does not have, or a glyph with no outline (a space).

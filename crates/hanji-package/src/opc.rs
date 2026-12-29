@@ -128,14 +128,7 @@ pub fn target_of(parts: &[Part], part: &str, id: &str) -> Option<String> {
 pub fn write_rels(rels: &[Rel]) -> Vec<u8> {
     let mut root = Element::new("Relationships").with_attr("xmlns", RELS_NS);
     for r in rels {
-        let mut e = Element::new("Relationship")
-            .with_attr("Id", &r.id)
-            .with_attr("Type", &r.ty)
-            .with_attr("Target", &r.target);
-        if r.external {
-            e = e.with_attr("TargetMode", "External");
-        }
-        root.children.push(Node::El(e));
+        root.children.push(Node::El(rel_element("Relationship", r)));
     }
     let d = xml::Doc {
         prolog: "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n".into(),
@@ -151,6 +144,57 @@ pub fn free_rel_id(rels: &[Rel]) -> String {
         .map(|k| format!("rId{k}"))
         .find(|id| !rels.iter().any(|r| &r.id == id))
         .unwrap()
+}
+
+/// Adds a relationship from `part`, in its `.rels` part (made when there is
+/// none), and gives the new one's id.
+pub fn add_rel(
+    parts: &mut Vec<Part>,
+    part: &str,
+    ty: &str,
+    target: &str,
+    external: bool,
+) -> Result<String, String> {
+    let name = rels_part(part);
+    let id = free_rel_id(&rels_of(parts, part));
+    let rel = Rel {
+        id: id.clone(),
+        ty: ty.into(),
+        target: target.into(),
+        external,
+    };
+    match parts.iter_mut().find(|p| p.name == name) {
+        Some(p) => {
+            let mut d = xml::parse(&p.data).map_err(|e| format!("{name}: {e}"))?;
+            let prefix = d.root.name.strip_suffix("Relationships").unwrap_or("");
+            let el = rel_element(&format!("{prefix}Relationship"), &rel);
+            d.root.children.push(Node::El(el));
+            p.data = xml::write_doc(&d);
+        }
+        None => {
+            let dos_time = parts.first().map_or(0, |p| p.dos_time);
+            parts.push(Part {
+                name,
+                data: write_rels(&[rel]),
+                dos_time,
+                external_attr: 0,
+                deflate: true,
+            });
+        }
+    }
+    Ok(id)
+}
+
+fn rel_element(name: &str, r: &Rel) -> Element {
+    let e = Element::new(name)
+        .with_attr("Id", &r.id)
+        .with_attr("Type", &r.ty)
+        .with_attr("Target", &r.target);
+    if r.external {
+        e.with_attr("TargetMode", "External")
+    } else {
+        e
+    }
 }
 
 /// Every internal part reachable from the package root through relationships.

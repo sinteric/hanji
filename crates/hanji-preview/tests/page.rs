@@ -584,3 +584,29 @@ fn skia_paint(paint: &Paint) -> Option<tiny_skia::Paint<'static>> {
     }
     Some(out)
 }
+
+/// Whether `bytes` hold `part`.
+fn holds(bytes: &[u8], part: &[u8]) -> bool {
+    bytes.windows(part.len()).any(|w| w == part)
+}
+
+#[test]
+fn a_document_and_a_deck_are_a_pdf_of_the_same_pages() {
+    for (kind, package) in [(DocumentKind::Docx, ENGLISH), (DocumentKind::Pptx, SHAPES)] {
+        let layout = page::layout_with_fonts(kind, package, &FontOptions::default()).unwrap();
+        let pdf = layout.pdf().unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert!(holds(
+            &pdf,
+            format!("/Count {}", layout.page_count()).as_bytes()
+        ));
+        assert!(holds(&pdf, b"/ToUnicode"), "text can be searched");
+    }
+}
+
+#[test]
+fn hwpx_has_no_pdf() {
+    let layout =
+        page::layout_with_fonts(DocumentKind::Hwpx, HWPX, &FontOptions::default()).unwrap();
+    assert_eq!(layout.pdf(), Err("HWPX has no PDF output".to_owned()));
+}

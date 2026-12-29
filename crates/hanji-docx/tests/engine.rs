@@ -634,7 +634,7 @@ fn invalid_text_is_refused_with_the_allowed_names() {
         }
         other => panic!("{other:?}"),
     }
-    let bad = imp.text.replace("hello", "[link](https://example.org)");
+    let bad = imp.text.replace("hello", "[link](file:///C:/x.exe)");
     assert!(matches!(
         DocxEngine.export(&bad, &imp.remainder),
         Err(EngineError::Invalid(_))

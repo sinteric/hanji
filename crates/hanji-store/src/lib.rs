@@ -1270,6 +1270,13 @@ impl<S: Storage> Workspace<S> {
         for r in &path[1..] {
             h.push_text(&self.text(doc, *r)?)?;
         }
+        let (_, written) = self.revision(doc, rev)?;
+        if hanji_docx::links(&written) != hanji_docx::links(h.remainder()) {
+            return Err(Error::new(
+                Code::Unsupported,
+                hanji_docx::track::NO_TRACKED_LINK,
+            ));
+        }
         let reviewer = hanji_docx::Reviewer::new("hanji (model edit)", TRACKED_DATE);
         let opts = hanji_docx::ExportOptions::tracked(reviewer);
         Ok(hanji_docx::DocxEngine.export_with(h.text(), h.remainder(), &opts, Some(&h))?)
@@ -1445,6 +1452,7 @@ impl<S: Storage> Workspace<S> {
         lost: Losses,
     ) -> Result<Next> {
         let f = doc.format;
+        let links = hanji_core::links::written(&ra.new);
         f.complete(&mut ra.new, &mut ra.remainder);
         f.engine().export(&ra.text, &ra.remainder)?;
         let canon = f.text_of(ra.new.clone(), &ra.remainder, doc.template.as_deref());
@@ -1459,7 +1467,8 @@ impl<S: Storage> Workspace<S> {
         } else {
             (ra.text.clone(), false)
         };
-        let mut changed = self.changed(doc, before == text);
+        let mut changed = self.changed(doc, before == text && links.is_empty());
+        changed.notices = links.into_iter().map(link_item).collect();
         changed.canonicalized = canonicalized;
         changed.placed = Some(ra.report.placed);
         (changed.removed, changed.replaced) = (lost.removed, lost.replaced);
@@ -1641,6 +1650,14 @@ struct Span {
     start: usize,
     end: usize,
     new: String,
+}
+
+fn link_item((words, address): (String, String)) -> Item {
+    Item {
+        kind: "link".into(),
+        location: words,
+        detail: format!("goes to {address}; the text shows a link's words only"),
+    }
 }
 
 /// The edits as spans of `text`, the text before the first: in order, none

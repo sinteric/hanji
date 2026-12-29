@@ -248,6 +248,19 @@ fields and HWP form objects today, §10 item 15), `<field type=slidenum/>`
 drawn on a docx page, with no attributes, §10 item 22; a Presentation's line
 is its own `<line …/>` object line, §5.3), inline `<keep/>`.
 
+- **New links (docx, hwpx):** `[words](address)` is written as the format's
+  own link: a `w:hyperlink` with an external relationship, or a `HYPERLINK`
+  field whose begin and end controls stand around the words. The stored text
+  then shows the words only, because that is what a read of the exported file
+  shows (PutGet): the engine's `complete` moves each link from the text into
+  the remainder, and `Changed::notices` names its address. Only `http://`,
+  `https://` and `mailto:` addresses are written, so an edit cannot plant a
+  link that opens a file or runs a script. A link over exactly the words of a
+  link the file has changes that link's address; one over part of them, or
+  one that would cut a field, a content control or a text box, is refused.
+  Word has no tracked form of a new link, so an export with tracked changes
+  is refused after one. A pptx has no such links yet.
+
 - **Fields (docx):** a field whose cached result is text in one paragraph (a
   page number, a caption's `SEQ`, a cross-reference, a `HYPERLINK` field) is
   read as that text, as a hyperlink's text is; the instruction and the
@@ -2587,6 +2600,11 @@ that is not one glyph per character from text, dropping the engine's
 ligatures, and draws no synthetic bold or italic) and the test rasterizer's
 (no shadows). The comparison sees only what both outputs draw: a loss shared
 by the engine's layout and its PNG is invisible to it.
+
+`Layout::pdf` writes the same laid-out pages of a DOCX or PPTX as a PDF
+through `oxml-pdf`, from the layout the page items come from, so a PDF has the
+line breaks and faces the preview shows. HWPX has none: rhwp lays it out, and
+that layout does not go through `oxml-pdf`.
 
 **Worksheets as cells**: a spreadsheet has no pages, and a viewer scrolls it,
 so `hanji_preview::xlsx::grid` answers the sheet's shape and a window's cells
