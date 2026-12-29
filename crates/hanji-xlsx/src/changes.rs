@@ -1,17 +1,21 @@
-//! What range operations did to a workbook, for a person to read: the cells
-//! `set` wrote with what they showed before and after and the names of their
-//! row and column, and one entry for each row, column, table or sheet
-//! operation. [`crate::diff`] compares two revisions cell by cell instead,
-//! so there a row inserted at the top changes every cell below it.
+//! What changed in a workbook, for a person to read: cells with what they
+//! showed before and after and the names of their row and column. Range
+//! operations report the cells `set` wrote and one entry for each row,
+//! column, table or sheet operation. Two workbooks of which nothing more is
+//! known, such as a file and a copy changed elsewhere, are compared cell by
+//! cell ([`crate::XlsxEngine::changes_between`]), so there a row inserted at
+//! the top changes every cell below it.
 
 use std::collections::{BTreeMap, HashMap};
 
 use hanji_core::cells::{CellRef, RowShift};
+use hanji_core::{EngineError, Remainder};
 use hanji_format::ops::RangeOp;
 
 use crate::book::Book;
-use crate::store::Cell;
+use crate::store::{Cell, Row};
 use crate::value::CellValue;
+use crate::{book_of, diff, pkg};
 
 /// Most cells listed; every changed cell is still counted.
 pub const MAX_CELLS: usize = 200;
@@ -22,12 +26,12 @@ pub const MAX_ROW_NAMES: usize = 3;
 /// Most rows looked through above a cell for the name of its column.
 const MAX_ROWS_ABOVE: u32 = 200;
 
-/// A cell that `set` wrote and that now holds something else.
+/// A cell that holds something else than before.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct CellChange {
     pub sheet: String,
-    /// Where the cell is after all the operations.
+    /// Where the cell is after the change.
     pub at: CellRef,
     /// The texts in the cell's row, left of it (in its table, when it is in
     /// one), from the left; at most [`MAX_ROW_NAMES`].
@@ -55,7 +59,7 @@ pub enum PartChange {
     Formatted { range: String },
 }
 
-/// Everything the operations did.
+/// Everything that changed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Changes {
@@ -63,7 +67,7 @@ pub struct Changes {
     pub cells: Vec<CellChange>,
     /// All changed cells, those not listed too.
     pub cell_count: usize,
-    /// In the order of the operations.
+    /// In the order of the operations; empty for two compared workbooks.
     pub parts: Vec<PartChange>,
 }
 
@@ -186,30 +190,12 @@ impl Recorder {
             if out.cells.len() == MAX_CELLS {
                 continue;
             }
-            let at = CellRef::new(col, row);
-            let table = book
-                .tables
-                .iter()
-                .find(|t| t.sheet == sheet && t.range.contains(at));
-            let from = table.map_or(0, |t| t.range.first.col);
-            let row_names = held.iter().flat_map(|r| &r.cells);
-            let row_names = row_names
-                .filter(|c| (from..col).contains(&c.col))
-                .filter_map(|c| text_of(book, c))
-                .take(MAX_ROW_NAMES)
-                .collect();
-            let is_text = matches!(
-                (&was.value, &now.value),
-                (CellValue::Text(_), _) | (_, CellValue::Text(_))
-            );
-            let column_name = match table {
-                Some(t) => t.cols.get((col - from) as usize).map(|c| clipped(&c.name)),
-                None if is_text => None,
-                None => above.name(book, (sheet, row, col)),
-            };
+            let is_text = is_text(&was.value) || is_text(&now.value);
+            let (row_names, column_name) =
+                above.around(book, held.as_ref(), (sheet, row, col), is_text);
             out.cells.push(CellChange {
                 sheet: book.sheets[sheet].name.clone(),
-                at,
+                at: CellRef::new(col, row),
                 row_names,
                 column_name,
                 before: was.shown,
@@ -226,6 +212,35 @@ impl Recorder {
 struct Above(HashMap<(usize, u32), (u32, Option<String>)>);
 
 impl Above {
+    /// The names of a cell's row and column; `held` is its row.
+    fn around(
+        &mut self,
+        book: &Book,
+        held: Option<&Row>,
+        (sheet, row, col): (usize, u32, u32),
+        is_text: bool,
+    ) -> (Vec<String>, Option<String>) {
+        let at = CellRef::new(col, row);
+        let table = book
+            .tables
+            .iter()
+            .find(|t| t.sheet == sheet && t.range.contains(at));
+        let from = table.map_or(0, |t| t.range.first.col);
+        let row_names = held
+            .iter()
+            .flat_map(|r| &r.cells)
+            .filter(|c| (from..col).contains(&c.col))
+            .filter_map(|c| text_of(book, c))
+            .take(MAX_ROW_NAMES)
+            .collect();
+        let column_name = match table {
+            Some(t) => t.cols.get((col - from) as usize).map(|c| clipped(&c.name)),
+            None if is_text => None,
+            None => self.name(book, (sheet, row, col)),
+        };
+        (row_names, column_name)
+    }
+
     fn name(&mut self, book: &Book, (sheet, row, col): (usize, u32, u32)) -> Option<String> {
         let known = self.0.get(&(sheet, col)).cloned();
         let store = book.store(sheet);
@@ -246,6 +261,69 @@ impl Above {
         self.0.insert((sheet, col), (row, found.clone()));
         found
     }
+}
+
+/// A changed cell of two compared workbooks, before its row and column are
+/// named.
+struct Unnamed {
+    is_text: bool,
+    change: CellChange,
+}
+
+pub(crate) fn between(before: &Remainder, after: &Remainder) -> Result<Changes, EngineError> {
+    let (mut old, mut new) = (book_of(before)?, book_of(after)?);
+    let mut out = Changes::default();
+    let mut found = Vec::new();
+    diff::each_changed((&old, &new), &mut |cell| {
+        if cell.old.is_written_as(&cell.new) {
+            return;
+        }
+        let (was, now) = (Was::of(&old, cell.old_cell), Was::of(&new, cell.new_cell));
+        let has_formula = cell.old.formula.is_some() || cell.new.formula.is_some();
+        if !has_formula && was.value == now.value {
+            return;
+        }
+        out.cell_count += 1;
+        if found.len() < MAX_CELLS {
+            found.push(Unnamed {
+                is_text: is_text(&was.value) || is_text(&now.value),
+                change: CellChange {
+                    sheet: cell.sheet.to_owned(),
+                    at: CellRef::new(cell.col, cell.row),
+                    row_names: Vec::new(),
+                    column_name: None,
+                    before: was.shown,
+                    after: now.shown,
+                },
+            });
+        }
+    })?;
+    let (mut above_old, mut above_new) = (Above::default(), Above::default());
+    for Unnamed {
+        is_text,
+        mut change,
+    } in found
+    {
+        let CellRef { col, row, .. } = change.at;
+        for (book, above) in [(&mut new, &mut above_new), (&mut old, &mut above_old)] {
+            let Some(sheet) = book.sheet_index(&change.sheet) else {
+                continue;
+            };
+            book.load_store(sheet).map_err(pkg)?;
+            let held = book.store(sheet).row(row);
+            let (rows, column) = above.around(book, held.as_ref(), (sheet, row, col), is_text);
+            if change.row_names.is_empty() {
+                change.row_names = rows;
+            }
+            change.column_name = change.column_name.or(column);
+        }
+        out.cells.push(change);
+    }
+    Ok(out)
+}
+
+fn is_text(value: &CellValue) -> bool {
+    matches!(value, CellValue::Text(_))
 }
 
 fn text_of(book: &Book, cell: &Cell) -> Option<String> {

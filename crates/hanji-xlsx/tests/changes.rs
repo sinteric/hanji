@@ -200,3 +200,92 @@ fn a_long_list_and_a_long_text_are_cut_and_still_counted() {
     );
     assert!(after.ends_with('…'), "{after}");
 }
+
+fn between(before: &Remainder, after: &Remainder) -> Changes {
+    XlsxEngine::changes_between(before, after).expect("both workbooks read")
+}
+
+#[test]
+fn two_workbooks_are_told_apart_like_the_operations_between_them() {
+    let first = opened(SALES);
+    let ops = r#"[{"op": "set", "range": "매출!D5", "values": [[18420000]]},
+                  {"op": "set", "range": "매출!B6", "values": [["서초"]]}]"#;
+    let done = applied(&first, ops);
+    let compared = between(&first.1, &done.remainder);
+    assert_eq!(
+        compared.cell_count, 2,
+        "recalculated formulas are not in it"
+    );
+    assert_eq!(compared, done.report.changes);
+    assert_eq!(between(&first.1, &first.1), Changes::default());
+}
+
+fn rewritten(from: &Remainder, was: &str, now: &str) -> Remainder {
+    let mut out = from.clone();
+    let mut count = 0;
+    for part in &mut out.parts {
+        let Ok(text) = std::str::from_utf8(&part.data) else {
+            continue;
+        };
+        if text.contains(was) {
+            count += 1;
+            part.data = text.replace(was, now).into_bytes();
+        }
+    }
+    assert_eq!(count, 1, "one part holds {was}");
+    out
+}
+
+#[test]
+fn a_formula_put_over_a_value_is_a_change_even_with_the_same_result() {
+    let first = opened(SALES).1;
+    let now = "<f>8761000</f><v>8761000</v>";
+    let computed = rewritten(&first, "<v>8761000</v>", now);
+    assert_eq!(
+        told(&between(&first, &computed)),
+        ["매출!D5 강남 모바일|매출: 8,761,000 -> 8,761,000"]
+    );
+}
+
+#[test]
+fn a_file_saved_by_another_program_with_other_digits_is_unchanged() {
+    let first = opened(SALES).1;
+    let resaved = rewritten(&first, "<v>8761000</v>", "<v>8761000.0</v>");
+    assert_eq!(between(&first, &resaved), Changes::default());
+}
+
+#[test]
+fn a_removed_row_keeps_its_name() {
+    let first = opened(SALES);
+    let ops = r#"[{"op": "add_sheet", "name": "계획"},
+                  {"op": "set", "range": "계획!A1:B1", "values": [["타일", "가격"]]},
+                  {"op": "set", "range": "계획!A2:B2", "values": [["석영", 98000]]}]"#;
+    let planned = applied(&first, ops);
+    let planned = (planned.text, planned.remainder);
+    let emptied = applied(
+        &planned,
+        r#"[{"op": "set", "range": "계획!A2:B2", "values": [[null, null]]}]"#,
+    );
+    assert_eq!(
+        told(&between(&planned.1, &emptied.remainder)),
+        ["계획!A2 |-: 석영 -> ", "계획!B2 석영|가격: 98000 -> "]
+    );
+}
+
+#[test]
+fn a_long_comparison_counts_the_cells_it_leaves_out() {
+    let first = opened(SALES);
+    let sheet = applied(&first, r#"[{"op": "add_sheet", "name": "계획"}]"#);
+    let sheet = (sheet.text, sheet.remainder);
+    let rows = vec!["[1]"; MAX_CELLS + 5].join(", ");
+    let filled = applied(
+        &sheet,
+        &format!(
+            r#"[{{"op": "set", "range": "계획!A1:A{}", "values": [{rows}]}}]"#,
+            MAX_CELLS + 5
+        ),
+    );
+    let compared = between(&sheet.1, &filled.remainder);
+    assert_eq!(compared.cells.len(), MAX_CELLS);
+    assert_eq!(compared.cell_count, MAX_CELLS + 5);
+}
