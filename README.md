@@ -290,8 +290,8 @@ These are not supported yet:
   kept as the file draws it, or replaced by a preset; its paths cannot be
   edited. A turned or flipped group moves, resizes and turns as a whole,
   and its objects move only within its box. SmartArt cannot be created.
-- Links in documents, and new footnote definitions (`[^1]: …`), which
-  are refused on export. In hwpx, a
+- New footnote definitions (`[^1]: …`), and links in a pptx, which are
+  refused on export. In hwpx, a
   Hancom equation (`hp:equation`) whose script is ordinary text is `$…$`
   or `<math>…</math>`: editing the script writes it back and keeps size,
   baseline and font; Hancom's cached box stays until it lays the formula

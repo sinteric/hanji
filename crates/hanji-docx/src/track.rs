@@ -96,6 +96,10 @@ pub struct History {
     rem: Remainder,
 }
 
+/// Why a new link has no tracked form.
+pub const NO_TRACKED_LINK: &str =
+    "a link was written or changed since the file was opened, and Word has no tracked form of that: export without tracked changes";
+
 fn refused(m: impl Into<String>) -> EngineError {
     EngineError::Refused(m.into())
 }
@@ -137,6 +141,9 @@ impl History {
                 "the edit would lose content the text does not show ({} entries could not be placed)",
                 r.report.refused.len()
             )));
+        }
+        if !hanji_core::links::written(&r.new).is_empty() {
+            return Err(refused(NO_TRACKED_LINK));
         }
         if !r.alignment.ambiguous.is_empty() || !r.alignment.unsure.is_empty() {
             return Err(refused(

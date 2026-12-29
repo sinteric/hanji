@@ -815,7 +815,9 @@ impl<'a> Exporter<'a> {
         let mut at: HashMap<Target, Vec<&Entry>> = HashMap::new();
         for m in zw {
             let s = m.start.unwrap();
-            let own = |g: &(usize, usize, Option<&Entry>)| g.2.map(|o| o.id) == m.meta.run;
+            let own = |g: &(usize, usize, Option<&Entry>)| {
+                m.meta.run.is_some() && g.2.map(|o| o.id) == m.meta.run
+            };
             let t = segs
                 .iter()
                 .position(|g| own(g) && g.0 <= s && s <= g.1)

@@ -1121,6 +1121,7 @@ dependencies = [
  "hanji-store",
  "hanji-xlsx",
  "oxml-layout",
+ "oxml-pdf",
  "rdocx",
  "resvg 0.48.1",
  "rhwp",

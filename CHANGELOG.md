@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- `[words](https://example.com)` in a docx or hwpx text is written as a link
+  of the file; it was refused before. The address starts with `http://`,
+  `https://` or `mailto:`. The stored text shows the words only, as it does
+  for a link the file already had, and `Changed::notices` names the address.
+  Writing a link over exactly the words of an existing one changes its
+  address. An export with tracked changes is refused after a new link, which
+  Word cannot track. `hanji_docx::links` lists a file's links.
+- `hanji_preview::page::Layout::pdf` gives the pages of a DOCX or PPTX as a
+  PDF.
+- A DOCX page draws a Latin run in its own font when the run also names that
+  font for East Asian text, such as code in `Courier New`. It was drawn in a
+  Korean face before.
 - `hanji_preview::xlsx::grid` reads a worksheet as data, for a caller that
   draws the grid itself. `Workbook::shape` gives how far the sheet reaches
   and its row heights and column widths; `Workbook::cells` gives a window's

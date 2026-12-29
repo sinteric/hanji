@@ -8,6 +8,7 @@ pub mod cells;
 pub mod diff;
 pub mod edit;
 pub mod engine;
+pub mod links;
 pub mod lists;
 pub mod model;
 pub mod place;

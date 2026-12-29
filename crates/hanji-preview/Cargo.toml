@@ -35,6 +35,7 @@ rdocx.workspace = true
 rhwp = { workspace = true, optional = true }
 ttf-parser = "0.25"
 oxml-layout.workspace = true
+oxml-pdf.workspace = true
 fontdb = { version = "0.23", default-features = false, features = ["std"] }
 allsorts = { version = "0.17", default-features = false, features = ["flate2_zlib-rs"] }
 resvg = { version = "=0.48.1", default-features = false, features = ["text", "raster-images"] }

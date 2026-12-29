@@ -19,6 +19,7 @@ pub mod format;
 pub mod header;
 pub mod hwp;
 pub mod import;
+mod link;
 pub mod owpml;
 pub mod picture;
 pub mod safety;
@@ -238,6 +239,10 @@ impl HwpxEngine {
         let mut rem = rem.clone();
         hanji_core::model::restyle(&mut rem.styles, &styles, &blocks);
         complete_pictures(&mut blocks, &rem, files);
+        let refused = link::apply(&mut blocks, &mut rem);
+        if !refused.is_empty() {
+            return Err(EngineError::Refused(refused.join("\n")));
+        }
         write_package(&rem, export_sections_with(&blocks, &rem, files)?)
     }
 }
@@ -280,7 +285,9 @@ impl HwpxEngine {
     /// the file's first table cell (Hancom's, solid 0.12 mm lines and
     /// centred, in a file without one); and values as hwpx holds them
     /// (border widths snapped to Hancom's, line spacing in whole percents).
-    /// `rem`'s entries stop marking a paragraph whose text shows it.
+    /// `rem`'s entries stop marking a paragraph whose text shows it. A new
+    /// link moves from the text into `rem`; one that cannot be written stays
+    /// in the text, and the export says why.
     pub fn complete(blocks: &mut [Block], rem: &mut Remainder) {
         Self::complete_with_files(blocks, rem, &picture::Files::new());
     }
@@ -293,6 +300,7 @@ impl HwpxEngine {
     pub fn complete_with_files(blocks: &mut [Block], rem: &mut Remainder, files: &picture::Files) {
         use hanji_format::{styled, Cell, Inline, Props};
         complete_pictures(blocks, rem, files);
+        link::apply(blocks, rem);
         if !rem.styles.formatting {
             return;
         }
