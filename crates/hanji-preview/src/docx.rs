@@ -113,6 +113,8 @@ fn requested_fonts(bytes: &[u8]) -> Result<RequestedFonts, String> {
         ("Times New Roman".to_string(), Script::Latin),
     ]);
     let mut observed = BTreeMap::new();
+    let mut east_asian: BTreeMap<String, usize> = BTreeMap::new();
+    let mut in_latin_runs: BTreeMap<String, usize> = BTreeMap::new();
     let mut chars = BTreeSet::new();
     let mut has_hangul = false;
     let mut symbol_charset = false;
@@ -172,6 +174,9 @@ fn requested_fonts(bytes: &[u8]) -> Result<RequestedFonts, String> {
                                 _ => false,
                             };
                             let family = xml::unescape(value);
+                            if !active && xml::local_name(name) == "eastAsia" {
+                                *in_latin_runs.entry(family.clone()).or_default() += 1;
+                            }
                             if active && !family.is_empty() {
                                 observed
                                     .entry(family)
@@ -190,6 +195,9 @@ fn requested_fonts(bytes: &[u8]) -> Result<RequestedFonts, String> {
                         _ => continue,
                     };
                     let family = xml::unescape(value);
+                    if xml::local_name(name) == "eastAsia" {
+                        *east_asian.entry(family.clone()).or_default() += 1;
+                    }
                     if !family.is_empty() {
                         requested
                             .entry(family)
@@ -213,6 +221,12 @@ fn requested_fonts(bytes: &[u8]) -> Result<RequestedFonts, String> {
                 }
             }
         });
+    }
+    for (family, script) in &mut requested {
+        let named = east_asian.get(family);
+        if named.is_some() && named == in_latin_runs.get(family) {
+            *script = Script::Latin;
+        }
     }
     // East Asian style declarations do not imply Korean text. Prefer the
     // actual run script when a family is explicit, then the document script
@@ -560,7 +574,10 @@ mod tests {
             "&amp; &#xAC00; &#65; <tag>&B".chars().collect()
         );
         assert!(!requested.chars.contains(&'가'));
-        assert_eq!(requested.families.get("Run East Asian"), Some(&Script::Cjk));
+        assert_eq!(
+            requested.families.get("Run East Asian"),
+            Some(&Script::Latin)
+        );
         assert_eq!(
             requested.families.get("Inherited East Asian"),
             Some(&Script::Cjk)
@@ -645,6 +662,16 @@ mod tests {
                 package::read(&original).unwrap()
             );
         }
+    }
+
+    #[test]
+    fn a_font_that_only_latin_runs_name_is_a_latin_font() {
+        let named = |text: &str| {
+            let package = font_discovery_package(&format!("<x:t>{text}</x:t>"));
+            requested_fonts(&package).unwrap().families["Run East Asian"]
+        };
+        assert_eq!(named("let a = 1;"), Script::Latin);
+        assert_eq!(named("let 값 = 1;"), Script::Hangul);
     }
 
     #[test]

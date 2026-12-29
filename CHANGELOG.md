@@ -11,6 +11,9 @@
   Word cannot track. `hanji_docx::links` lists a file's links.
 - `hanji_preview::page::Layout::pdf` gives the pages of a DOCX or PPTX as a
   PDF.
+- A DOCX page draws a Latin run in its own font when the run also names that
+  font for East Asian text, such as code in `Courier New`. It was drawn in a
+  Korean face before.
 - `hanji_preview::xlsx::grid` reads a worksheet as data, for a caller that
   draws the grid itself. `Workbook::shape` gives how far the sheet reaches
   and its row heights and column widths; `Workbook::cells` gives a window's
