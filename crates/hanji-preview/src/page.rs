@@ -324,11 +324,11 @@ enum Source {
         kind: DocumentKind,
     },
     /// rhwp's pages as SVG; `diagnostics` adds each page's lowering to the
-    /// preview's own.
+    /// preview's own when they are first asked for.
     #[cfg(feature = "hwpx")]
     Hwpx {
         preview: Box<crate::hwpx::Preview>,
-        diagnostics: Vec<Diagnostic>,
+        diagnostics: std::sync::OnceLock<Vec<Diagnostic>>,
     },
 }
 
@@ -365,7 +365,7 @@ pub fn layout_with_fonts_and_limits(
         DocumentKind::Pptx => crate::layout_pptx(package, fonts, limits)?,
         DocumentKind::Docx => crate::docx::layout(package, fonts, limits)?,
         #[cfg(feature = "hwpx")]
-        DocumentKind::Hwpx => return Layout::hwpx(crate::hwpx::render_with_fonts(package, fonts)?),
+        DocumentKind::Hwpx => return Ok(Layout::hwpx(crate::hwpx::layout(package, fonts)?)),
         #[cfg(not(feature = "hwpx"))]
         DocumentKind::Hwpx => {
             return Err("HWPX layout requires the hanji-preview hwpx feature".into())
@@ -419,10 +419,8 @@ impl Layout {
         }
     }
 
-    /// Lowers every page once, dry, so [`Layout::diagnostics`] holds what the
-    /// pages leave out before any page is asked for.
     #[cfg(feature = "hwpx")]
-    fn hwpx(preview: crate::hwpx::Preview) -> Result<Self, String> {
+    fn hwpx(preview: crate::hwpx::Preview) -> Self {
         let faces = preview
             .face_bytes()
             .into_iter()
@@ -437,23 +435,13 @@ impl Layout {
                 )
             })
             .collect();
-        let mut diagnostics = preview.diagnostics.clone();
-        for index in 0..preview.page_count() {
-            let Some(page) = preview.usvg_page(index) else {
-                continue;
-            };
-            let (tree, svg_faces) = page?;
-            let mut lowering = crate::page_svg::SvgLowering::new(&svg_faces, index, false);
-            lowering.tree(&tree, Transform::IDENTITY);
-            diagnostics.extend(lowering.diagnostics);
-        }
-        Ok(Self {
+        Self {
             source: Source::Hwpx {
                 preview: Box::new(preview),
-                diagnostics,
+                diagnostics: std::sync::OnceLock::new(),
             },
             faces,
-        })
+        }
     }
 
     pub fn page_count(&self) -> usize {
@@ -472,8 +460,8 @@ impl Layout {
         }
     }
 
-    /// Page `index` (0-based) as items. Its diagnostics are already in
-    /// [`Layout::diagnostics`], made when the layout was.
+    /// Page `index` (0-based) as items. [`Layout::diagnostics`] has its
+    /// diagnostics, whether the page was asked for or not.
     pub fn page(&self, index: usize) -> Result<Page, String> {
         let out_of_range = || format!("page index {index} is out of range");
         match &self.source {
@@ -520,11 +508,7 @@ impl Layout {
     /// origin at the glyph's baseline origin. `None` for a face the layout
     /// does not have, or a glyph with no outline (a space).
     pub fn outline(&self, face: FaceId, glyph: u16) -> Option<Path> {
-        let face = self.faces.get(&face)?;
-        let mut parsed = ttf_parser::Face::parse(&face.data, face.index).ok()?;
-        for (tag, value) in &face.variations {
-            parsed.set_variation(ttf_parser::Tag::from_bytes(tag), *value);
-        }
+        let parsed = self.face(face)?;
         let scale = 1.0 / f64::from(parsed.units_per_em());
         let mut builder = OutlineBuilder {
             scale,
@@ -535,6 +519,24 @@ impl Layout {
             commands: builder.commands,
             fill_rule: FillRule::NonZero,
         })
+    }
+
+    /// How far glyph `glyph` of `face` moves the pen, in em. The page places
+    /// each glyph itself, so a caller needs this only for where the last one
+    /// of a run ends. `None` for a face the layout does not have.
+    pub fn advance(&self, face: FaceId, glyph: u16) -> Option<f64> {
+        let parsed = self.face(face)?;
+        let units = parsed.glyph_hor_advance(ttf_parser::GlyphId(glyph))?;
+        Some(f64::from(units) / f64::from(parsed.units_per_em()))
+    }
+
+    fn face(&self, face: FaceId) -> Option<ttf_parser::Face<'_>> {
+        let face = self.faces.get(&face)?;
+        let mut parsed = ttf_parser::Face::parse(&face.data, face.index).ok()?;
+        for (tag, value) in &face.variations {
+            parsed.set_variation(ttf_parser::Tag::from_bytes(tag), *value);
+        }
+        Some(parsed)
     }
 
     pub fn fonts(&self) -> &FontsReport {
@@ -554,12 +556,16 @@ impl Layout {
     }
 
     /// The layout's own diagnostics and every page's, with zero-based
-    /// `pages[i]` paths, as [`crate::Preview::diagnostics`] has them.
+    /// `pages[i]` paths, as [`crate::Preview::diagnostics`] has them. For HWPX
+    /// the first call goes through every page.
     pub fn diagnostics(&self) -> &[Diagnostic] {
         match &self.source {
             Source::Engine { preview, .. } => &preview.diagnostics,
             #[cfg(feature = "hwpx")]
-            Source::Hwpx { diagnostics, .. } => diagnostics,
+            Source::Hwpx {
+                preview,
+                diagnostics,
+            } => diagnostics.get_or_init(|| hwpx_diagnostics(preview)),
         }
     }
 
@@ -567,17 +573,35 @@ impl Layout {
         match &self.source {
             Source::Engine { preview, kind } => preview.quality(*kind),
             #[cfg(feature = "hwpx")]
-            Source::Hwpx {
-                preview,
-                diagnostics,
-            } => crate::quality::QualityReport::inspect(
+            Source::Hwpx { preview, .. } => crate::quality::QualityReport::inspect(
                 crate::quality::PreviewSource::Hwpx,
-                diagnostics,
+                self.diagnostics(),
                 &preview.fonts,
                 &preview.warnings,
             ),
         }
     }
+}
+
+/// The preview's own diagnostics and those of drawing each page.
+#[cfg(feature = "hwpx")]
+fn hwpx_diagnostics(preview: &crate::hwpx::Preview) -> Vec<Diagnostic> {
+    let mut diagnostics = preview.diagnostics.clone();
+    for index in 0..preview.page_count() {
+        match preview.usvg_page(index) {
+            Some(Ok((tree, faces))) => {
+                let mut lowering = crate::page_svg::SvgLowering::new(&faces, index, false);
+                lowering.tree(&tree, Transform::IDENTITY);
+                diagnostics.extend(lowering.diagnostics);
+            }
+            Some(Err(message)) => diagnostics.push(Diagnostic {
+                path: format!("pages[{index}]"),
+                message,
+            }),
+            None => {}
+        }
+    }
+    diagnostics
 }
 
 const WHITE: Color = Color {

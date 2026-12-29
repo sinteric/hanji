@@ -1353,8 +1353,8 @@ dependencies = [
  "num-traits",
  "png 0.18.1",
  "tiff",
- "zune-core 0.5.3",
- "zune-jpeg 0.5.15",
+ "zune-core 0.5.5",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
@@ -1730,7 +1730,7 @@ dependencies = [
 [[package]]
 name = "oxml-chart"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-core",
  "oxml-drawing",
@@ -1742,7 +1742,7 @@ dependencies = [
 [[package]]
 name = "oxml-core"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "quick-xml 0.41.0",
  "thiserror",
@@ -1751,7 +1751,7 @@ dependencies = [
 [[package]]
 name = "oxml-drawing"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-core",
  "quick-xml 0.41.0",
@@ -1760,7 +1760,7 @@ dependencies = [
 [[package]]
 name = "oxml-layout"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "fontdb 0.23.0",
  "harfrust",
@@ -1776,12 +1776,12 @@ dependencies = [
 [[package]]
 name = "oxml-media"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 
 [[package]]
 name = "oxml-opc"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "quick-xml 0.41.0",
  "thiserror",
@@ -1791,7 +1791,7 @@ dependencies = [
 [[package]]
 name = "oxml-pdf"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "jpeg-encoder",
  "miniz_oxide 0.9.1",
@@ -1802,13 +1802,13 @@ dependencies = [
  "tiff",
  "tiny-skia 0.12.0",
  "ttf-parser",
- "zune-jpeg 0.5.15",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
 name = "oxml-sml"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-opc",
  "quick-xml 0.41.0",
@@ -2157,7 +2157,7 @@ checksum = "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d"
 [[package]]
 name = "rdocx"
 version = "0.18.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -2184,7 +2184,7 @@ dependencies = [
 [[package]]
 name = "rdocx-html"
 version = "0.18.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "rdocx-oxml",
 ]
@@ -2192,7 +2192,7 @@ dependencies = [
 [[package]]
 name = "rdocx-layout"
 version = "0.18.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-chart",
  "oxml-drawing",
@@ -2205,7 +2205,7 @@ dependencies = [
 [[package]]
 name = "rdocx-oxml"
 version = "0.18.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "itoa",
  "oxml-core",
@@ -2311,7 +2311,7 @@ dependencies = [
  "svgtypes 0.16.1",
  "tiny-skia 0.12.0",
  "usvg 0.47.0",
- "zune-jpeg 0.5.15",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
@@ -2329,7 +2329,7 @@ dependencies = [
  "svgtypes 0.16.1",
  "tiny-skia 0.12.0",
  "usvg 0.48.1",
- "zune-jpeg 0.5.15",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
@@ -2344,7 +2344,7 @@ dependencies = [
 [[package]]
 name = "rhwp"
 version = "0.9.3"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
  "aes",
  "argon2",
@@ -2412,12 +2412,12 @@ dependencies = [
 [[package]]
 name = "rhwp-codec-resource"
 version = "0.1.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 
 [[package]]
 name = "rhwp-contracts"
 version = "0.1.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
  "serde_json",
 ]
@@ -2425,12 +2425,12 @@ dependencies = [
 [[package]]
 name = "rhwp-jpeg-encoder"
 version = "0.7.1-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 
 [[package]]
 name = "rhwp-ooxml-chart"
 version = "0.1.3"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
  "quick-xml 0.42.0",
 ]
@@ -2438,7 +2438,7 @@ dependencies = [
 [[package]]
 name = "rhwp-password-crypto"
 version = "0.1.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
  "aes",
  "base64 0.23.1",
@@ -2459,7 +2459,7 @@ dependencies = [
 [[package]]
 name = "rhwp-svg2pdf"
 version = "0.13.0-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
  "fontdb 0.23.0",
  "image",
@@ -2478,9 +2478,9 @@ dependencies = [
 [[package]]
 name = "rhwp-zune-jpeg"
 version = "0.5.15-rhwp.1"
-source = "git+https://github.com/sinteric/rhwp?rev=542430c7820b0769e6cf70756142177f64b0bd26#542430c7820b0769e6cf70756142177f64b0bd26"
+source = "git+https://github.com/sinteric/rhwp?rev=e379f68295b82293ba50f83d64248ffb59821f59#e379f68295b82293ba50f83d64248ffb59821f59"
 dependencies = [
- "zune-core 0.5.3",
+ "zune-core 0.5.5",
 ]
 
 [[package]]
@@ -2501,7 +2501,7 @@ dependencies = [
 [[package]]
 name = "rpptx"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "gif 0.14.2",
  "jpeg-encoder",
@@ -2524,13 +2524,13 @@ dependencies = [
  "tiff",
  "tiny-skia 0.12.0",
  "zip",
- "zune-jpeg 0.5.15",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
 name = "rpptx-layout"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-chart",
  "oxml-drawing",
@@ -2541,7 +2541,7 @@ dependencies = [
 [[package]]
 name = "rpptx-oxml"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-core",
  "oxml-drawing",
@@ -2552,7 +2552,7 @@ dependencies = [
 [[package]]
 name = "rpptx-render"
 version = "0.16.0"
-source = "git+https://github.com/sinteric/rdocx?rev=0dd562f5013312707baef26eaed5ee65ffb26d3d#0dd562f5013312707baef26eaed5ee65ffb26d3d"
+source = "git+https://github.com/sinteric/rdocx?rev=f2246160a7746d9adc8d54a6e72370db5d79f9a4#f2246160a7746d9adc8d54a6e72370db5d79f9a4"
 dependencies = [
  "oxml-drawing",
  "oxml-layout",
@@ -2838,7 +2838,7 @@ version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "287f59010008f0d7cf5e3b03196d666c1acc46c8d3e9cf34c28a1a7157601e72"
 dependencies = [
- "heck 0.5.0",
+ "heck 0.4.1",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -3037,7 +3037,7 @@ dependencies = [
  "half",
  "quick-error",
  "weezl 0.1.12",
- "zune-jpeg 0.5.15",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
@@ -3743,9 +3743,9 @@ checksum = "3f423a2c17029964870cfaabb1f13dfab7d092a62a29a89264f4d36990ca414a"
 
 [[package]]
 name = "zune-core"
-version = "0.5.3"
+version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b"
+checksum = "3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453"
 
 [[package]]
 name = "zune-jpeg"
@@ -3758,9 +3758,9 @@ dependencies = [
 
 [[package]]
 name = "zune-jpeg"
-version = "0.5.15"
+version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
+checksum = "6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165"
 dependencies = [
- "zune-core 0.5.3",
+ "zune-core 0.5.5",
 ]

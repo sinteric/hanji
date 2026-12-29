@@ -619,7 +619,10 @@ fn dirty(fs: &[Formula], ch: &Changed, book: &Book) -> Vec<usize> {
     // `#REF!` in a rewritten formula. So moved areas matter only to ranges,
     // whose extent may change.
     // Formulas reading dirty formulas.
-    let range_list: Vec<(&(usize, CellRange), &Vec<usize>)> = ranges.iter().collect();
+    let mut unread: Vec<(&(usize, CellRange), &Vec<usize>)> = ranges
+        .iter()
+        .filter(|(_, ks)| ks.iter().any(|&j| !is_dirty[j]))
+        .collect();
     while let Some(k) = queue.pop() {
         let f = &fs[k];
         for j in single
@@ -630,13 +633,15 @@ fn dirty(fs: &[Formula], ch: &Changed, book: &Book) -> Vec<usize> {
         {
             mark(j, &mut queue, &mut is_dirty);
         }
-        for ((s, r), ks) in &range_list {
-            if *s == f.sheet && r.contains(CellRef::new(f.col, f.row)) {
+        unread.retain(|((s, r), ks)| {
+            let reads = *s == f.sheet && r.contains(CellRef::new(f.col, f.row));
+            if reads {
                 for &j in ks.iter() {
                     mark(j, &mut queue, &mut is_dirty);
                 }
             }
-        }
+            !reads
+        });
     }
     (0..fs.len()).filter(|&k| is_dirty[k]).collect()
 }

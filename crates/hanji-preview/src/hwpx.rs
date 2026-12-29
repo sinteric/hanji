@@ -7,7 +7,7 @@ use std::sync::Arc;
 use base64::Engine as _;
 use hanji_package::{package, xml};
 
-use crate::fonts::{FontResolver, Fonts, Metrics, Script};
+use crate::fonts::{covers_text, FontResolver, Fonts, Metrics, ResolvedFont, Script};
 use crate::{
     subset, AsRequested, Diagnostic, FaceInfo, FontOptions, FontsReport, MissingGlyph, PageData,
     PageFormat, PageInfo, RenderedPage, Substituted,
@@ -16,6 +16,8 @@ use crate::{
 struct Face {
     info: FaceInfo,
     data: Arc<[u8]>,
+    /// Bold and italic, as the text asked for them.
+    asked: (bool, bool),
     bold: bool,
     italic: bool,
     /// The text asked for bold or italic and the face has none of its own,
@@ -49,14 +51,22 @@ pub struct Preview {
 pub fn render_with_fonts(bytes: &[u8], options: &FontOptions) -> Result<Preview, String> {
     let (pages, embedded, diagnostics) = resolve(bytes)?;
     let fonts = Fonts::from_options(options, &embedded)?;
-    finish(pages, diagnostics, &fonts)
+    Ok(finish(pages, diagnostics, &fonts, FacesFor::Svg)?.with_subsets())
+}
+
+/// [`render_with_fonts`] for a caller that draws the glyphs itself: the faces
+/// keep their bytes and none is subset.
+pub(crate) fn layout(bytes: &[u8], options: &FontOptions) -> Result<Preview, String> {
+    let (pages, embedded, diagnostics) = resolve(bytes)?;
+    let fonts = Fonts::from_options(options, &embedded)?;
+    finish(pages, diagnostics, &fonts, FacesFor::Drawing)
 }
 
 #[cfg(all(feature = "host-fonts", not(target_family = "wasm")))]
 pub fn render_native(bytes: &[u8], options: &crate::Options) -> Result<Preview, String> {
     let (pages, embedded, diagnostics) = resolve(bytes)?;
     let fonts = Fonts::load(&options.font_dirs, &embedded, options.system_fonts);
-    finish(pages, diagnostics, &fonts)
+    Ok(finish(pages, diagnostics, &fonts, FacesFor::Svg)?.with_subsets())
 }
 
 type Resolved = (Vec<xml::Doc>, Vec<oxml_layout::FontFile>, Vec<Diagnostic>);
@@ -182,10 +192,151 @@ fn text_request(element: &xml::Element) -> Option<(FontRequest, String)> {
     Some(((requested, Script::of(&text), bold, italic), text))
 }
 
+/// The faces a document is drawn with, found once each.
+/// What a preview's faces are for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FacesFor {
+    /// A browser, which finds each by the name `hanji-font-<id>`.
+    Svg,
+    /// hanji's own drawing, by number: the bytes stay as the resolver gave
+    /// them, shared by every request they answer.
+    Drawing,
+}
+
+struct ChosenFaces<'a> {
+    resolver: &'a dyn FontResolver,
+    faces_for: FacesFor,
+    faces: Vec<Face>,
+    by_request: BTreeMap<FontRequest, usize>,
+    by_text: BTreeMap<(FontRequest, String), usize>,
+}
+
+impl ChosenFaces<'_> {
+    /// The face for `text`: the one that draws all of `used`, every character
+    /// the document asks of this request, and where no face has them all, one
+    /// that has this text's own.
+    fn for_text(
+        &mut self,
+        request: &FontRequest,
+        text: &str,
+        used: &BTreeSet<char>,
+    ) -> Result<usize, String> {
+        let first = match self.by_request.get(request) {
+            Some(id) => *id,
+            None => {
+                let (requested, script, bold, italic) = request;
+                let used: String = used.iter().collect();
+                let resolved = self
+                    .resolver
+                    .resolve_font_for_text(requested, *script, *bold, *italic, &used);
+                let draws_script = resolved.is_some();
+                let font = resolved
+                    .or_else(|| {
+                        self.resolver
+                            .resolve_font(requested, Script::Latin, *bold, *italic)
+                    })
+                    .ok_or_else(|| {
+                        format!("no usable font for HWPX text requesting {requested}")
+                    })?;
+                let id = self.add(request, &font, draws_script)?;
+                self.by_request.insert(request.clone(), id);
+                id
+            }
+        };
+        if covers_text(&self.faces[first].data, 0, text) {
+            return Ok(first);
+        }
+        let of_text = (request.clone(), text.to_string());
+        if let Some(id) = self.by_text.get(&of_text) {
+            return Ok(*id);
+        }
+        let (requested, script, bold, italic) = request;
+        let own = self
+            .resolver
+            .resolve_font_for_text(requested, *script, *bold, *italic, text)
+            .filter(|font| covers_text(&font.font.data, font.font.face_index, text));
+        let id = match own {
+            Some(font) => {
+                let known = self.faces.iter().position(|face| {
+                    let info = &face.info;
+                    info.requested == *requested
+                        && info.script == *script
+                        && info.drawn.as_ref() == Some(&font.family)
+                        && face.asked == (*bold, *italic)
+                });
+                match known {
+                    Some(id) => id,
+                    None => self.add(request, &font, true)?,
+                }
+            }
+            None => first,
+        };
+        self.by_text.insert(of_text, id);
+        Ok(id)
+    }
+
+    fn add(
+        &mut self,
+        (requested, script, bold, italic): &FontRequest,
+        font: &ResolvedFont,
+        draws_script: bool,
+    ) -> Result<usize, String> {
+        let id = self.faces.len();
+        let failed = |e: String| format!("font {requested}: {e}");
+        let parsed = ttf_parser::Face::parse(&font.font.data, font.font.face_index)
+            .map_err(|e| failed(e.to_string()))?;
+        let style = (parsed.is_bold(), parsed.is_italic());
+        let shares = self.faces_for == FacesFor::Drawing && font.font.face_index == 0;
+        let named = || {
+            crate::sfnt::build(
+                &font.font.data,
+                font.font.face_index,
+                &crate::sfnt::Adjust {
+                    family: format!("hanji-font-{id}"),
+                    bold: style.0,
+                    italic: style.1,
+                    line: None,
+                    ea_advance: None,
+                },
+            )
+        };
+        let data = if shares {
+            font.font.data.clone()
+        } else {
+            Arc::from(named().map_err(|e| failed(e.to_string()))?)
+        };
+        self.faces.push(Face {
+            info: FaceInfo {
+                requested: requested.clone(),
+                script: *script,
+                drawn: draws_script.then(|| font.family.clone()),
+                source: draws_script.then_some(font.source),
+                // rhwp retains source/table geometry rather than laying out with the selected drawing font.
+                metrics: if draws_script && font.metrics == Metrics::Original {
+                    Metrics::Original
+                } else {
+                    Metrics::Substitute
+                },
+            },
+            data,
+            asked: (*bold, *italic),
+            bold: style.0,
+            italic: style.1,
+            synthetic_bold: *bold && !style.0,
+            synthetic_italic: *italic && !style.1,
+            chars: BTreeSet::new(),
+            count: 0,
+            pages: BTreeSet::new(),
+        });
+        Ok(id)
+    }
+}
+
 fn finish(
     trees: Vec<xml::Doc>,
     mut diagnostics: Vec<Diagnostic>,
     resolver: &dyn FontResolver,
+    faces_for: FacesFor,
 ) -> Result<Preview, String> {
     let mut used_chars: BTreeMap<FontRequest, BTreeSet<char>> = BTreeMap::new();
     for tree in &trees {
@@ -195,8 +346,13 @@ fn finish(
             }
         });
     }
-    let mut faces: Vec<Face> = Vec::new();
-    let mut ids = BTreeMap::new();
+    let mut chosen = ChosenFaces {
+        resolver,
+        faces_for,
+        faces: Vec::new(),
+        by_request: BTreeMap::new(),
+        by_text: BTreeMap::new(),
+    };
     let mut pages = Vec::new();
     let mut missing: BTreeMap<char, (String, BTreeSet<usize>)> = BTreeMap::new();
     for (index, mut tree) in trees.into_iter().enumerate() {
@@ -209,74 +365,15 @@ fn finish(
             let Some((key, text)) = text_request(element) else {
                 return;
             };
-            let (requested, script, bold, italic) = key.clone();
-            let id = if let Some(id) = ids.get(&key) {
-                *id
-            } else {
-                let needed: String = used_chars[&key].iter().collect();
-                let resolved =
-                    resolver.resolve_font_for_text(&requested, script, bold, italic, &needed);
-                let draws_script = resolved.is_some();
-                let Some(font) = resolved
-                    .or_else(|| resolver.resolve_font(&requested, Script::Latin, bold, italic))
-                else {
-                    error = Some(format!(
-                        "no usable font for HWPX text requesting {requested}"
-                    ));
+            let id = match chosen.for_text(&key, &text, &used_chars[&key]) {
+                Ok(id) => id,
+                Err(why) => {
+                    error = Some(why);
                     return;
-                };
-                let id = faces.len();
-                let parsed = match ttf_parser::Face::parse(&font.font.data, font.font.face_index) {
-                    Ok(face) => face,
-                    Err(e) => {
-                        error = Some(format!("font {requested}: {e}"));
-                        return;
-                    }
-                };
-                let style = (parsed.is_bold(), parsed.is_italic());
-                let data = match crate::sfnt::build(
-                    &font.font.data,
-                    font.font.face_index,
-                    &crate::sfnt::Adjust {
-                        family: format!("hanji-font-{id}"),
-                        bold: style.0,
-                        italic: style.1,
-                        line: None,
-                        ea_advance: None,
-                    },
-                ) {
-                    Ok(data) => data,
-                    Err(e) => {
-                        error = Some(format!("font {requested}: {e}"));
-                        return;
-                    }
-                };
-                faces.push(Face {
-                    info: FaceInfo {
-                        requested: requested.clone(),
-                        script,
-                        drawn: draws_script.then_some(font.family),
-                        source: draws_script.then_some(font.source),
-                        // rhwp retains source/table geometry rather than laying out with the selected drawing font.
-                        metrics: if draws_script && font.metrics == Metrics::Original {
-                            Metrics::Original
-                        } else {
-                            Metrics::Substitute
-                        },
-                    },
-                    data: Arc::from(data),
-                    bold: style.0,
-                    italic: style.1,
-                    synthetic_bold: bold && !style.0,
-                    synthetic_italic: italic && !style.1,
-                    chars: BTreeSet::new(),
-                    count: 0,
-                    pages: BTreeSet::new(),
-                });
-                ids.insert(key, id);
-                id
+                }
             };
-            let face = &mut faces[id];
+            let requested = &key.0;
+            let face = &mut chosen.faces[id];
             face.count += text.chars().filter(|c| !c.is_whitespace()).count();
             face.pages.insert(index + 1);
             face.chars.extend(text.chars());
@@ -342,6 +439,7 @@ fn finish(
             subsets: BTreeMap::new(),
         });
     }
+    let faces = chosen.faces;
     let mut fonts = FontsReport::default();
     for face in &faces {
         if face.info.substituted() {
@@ -373,31 +471,6 @@ fn finish(
             pages: pages.into_iter().collect(),
         })
         .collect();
-    let mut document_subsets = BTreeMap::new();
-    for (id, face) in faces.iter().enumerate() {
-        for page in &mut pages {
-            if let Some(chars) = page.chars.get(&id) {
-                match subset::subset(&face.data, 0, chars) {
-                    Ok(data) => {
-                        page.subsets.insert(id, Arc::from(data));
-                    }
-                    Err(e) => diagnostics.push(Diagnostic {
-                        path: format!("pages[{}].fonts[{id}].subset", page.info.index),
-                        message: e,
-                    }),
-                }
-            }
-        }
-        match subset::subset(&face.data, 0, &face.chars) {
-            Ok(data) => {
-                document_subsets.insert(id, Arc::from(data));
-            }
-            Err(e) => diagnostics.push(Diagnostic {
-                path: format!("viewer.fonts[{id}].subset"),
-                message: e,
-            }),
-        }
-    }
     let mut warnings = resolver.warnings().to_vec();
     warnings.push("HWPX preview is experimental: rhwp uses source/table font geometry; drawing substitutions can differ from Hancom, and complex controls or table reflow need visual review.".into());
     if faces
@@ -414,7 +487,7 @@ fn finish(
     Ok(Preview {
         pages,
         faces,
-        document_subsets,
+        document_subsets: BTreeMap::new(),
         fonts,
         warnings,
         diagnostics,
@@ -555,6 +628,39 @@ fn viewer_svg(page: &xml::Element, index: usize) -> String {
 }
 
 impl Preview {
+    /// Each page's and the document's faces, cut to the characters they draw.
+    fn with_subsets(mut self) -> Self {
+        let mut failed = Vec::new();
+        for (id, face) in self.faces.iter().enumerate() {
+            for page in &mut self.pages {
+                if let Some(chars) = page.chars.get(&id) {
+                    match subset::subset(&face.data, 0, chars) {
+                        Ok(data) => {
+                            page.subsets.insert(id, Arc::from(data));
+                        }
+                        Err(e) => failed.push(Diagnostic {
+                            path: format!("pages[{}].fonts[{id}].subset", page.info.index),
+                            message: e,
+                        }),
+                    }
+                }
+            }
+            match subset::subset(&face.data, 0, &face.chars) {
+                Ok(data) => {
+                    self.document_subsets.insert(id, Arc::from(data));
+                }
+                Err(e) => failed.push(Diagnostic {
+                    path: format!("viewer.fonts[{id}].subset"),
+                    message: e,
+                }),
+            }
+        }
+        self.warnings
+            .extend(failed.iter().map(|d| format!("{}: {}", d.path, d.message)));
+        self.diagnostics.extend(failed);
+        self
+    }
+
     pub fn quality(&self) -> crate::quality::QualityReport {
         crate::quality::QualityReport::inspect(
             crate::quality::PreviewSource::Hwpx,
@@ -903,6 +1009,33 @@ mod tests {
         );
     }
 
+    /// Every character the document has in one font and script goes to one
+    /// face when a face has them all. One that no face has must not take the
+    /// others with it.
+    #[test]
+    fn a_character_that_no_face_has_leaves_the_others_drawn() {
+        let original = oxml_layout::bundled_fonts::bundled_font_data()[0].1;
+        let named = |family: &str, chars: &[char]| {
+            let part = subset::subset(original, 0, &chars.iter().copied().collect()).unwrap();
+            let adjust = crate::sfnt::Adjust {
+                family: family.into(),
+                bold: false,
+                italic: false,
+                line: None,
+                ea_advance: None,
+            };
+            crate::FontData::new(crate::sfnt::build(&part, 0, &adjust).unwrap())
+        };
+        let options = FontOptions::from_fonts(vec![named("House Test", &['A'])]);
+        let fonts = Fonts::from_bytes(&options.fonts, &[], None).unwrap();
+        let tree = xml::parse("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><text font-family=\"House Test\">A</text><text font-family=\"House Test\">123</text><text font-family=\"House Test\">\u{2FFF}</text></svg>".as_bytes()).unwrap();
+        let preview = finish(vec![tree], vec![], &fonts, FacesFor::Svg)
+            .unwrap()
+            .with_subsets();
+        assert_eq!(preview.fonts.missing_glyphs_total, 1);
+        assert_eq!(preview.fonts.missing_glyphs[0].char, "U+2FFF");
+    }
+
     #[test]
     fn a_sparse_latin_face_does_not_hide_later_digits() {
         let original = oxml_layout::bundled_fonts::bundled_font_data()[0].1;
@@ -922,7 +1055,9 @@ mod tests {
         let options = FontOptions::from_fonts(vec![crate::FontData::new(sparse)]);
         let fonts = Fonts::from_bytes(&options.fonts, &[], None).unwrap();
         let tree = xml::parse(br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="5" y="20" font-family="Sparse Test">A</text><text x="5" y="40" font-family="Sparse Test">123</text></svg>"#).unwrap();
-        let preview = finish(vec![tree], vec![], &fonts).unwrap();
+        let preview = finish(vec![tree], vec![], &fonts, FacesFor::Svg)
+            .unwrap()
+            .with_subsets();
         assert_eq!(preview.fonts.missing_glyphs_total, 0);
         assert!(preview
             .fonts

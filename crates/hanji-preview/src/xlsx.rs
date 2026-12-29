@@ -1,5 +1,6 @@
 //! Read-only worksheet windows from package bytes. This is a grid projection,
-//! not Excel print layout or a calculation API. No macros, links or formulas execute.
+//! not Excel print layout or a calculation API. No macros or links execute, and
+//! formulas are computed only by [`Workbook::compute_missing`].
 pub mod grid;
 mod styles;
 
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use hanji_core::cells::{col_letters, CellRange, CellRef};
 use hanji_package::{opc, package, xml};
 use hanji_xlsx::book::{Book, SheetKind, Shell};
+use hanji_xlsx::calc;
 use oxml_layout::{
     Color, FontId, GlyphRun, GroupElement, LayoutResult, PageFrame, Path, Point, PositionedElement,
     Rect, Transform,
@@ -222,6 +224,17 @@ pub fn open_xlsx(bytes: &[u8], options: XlsxOptions) -> Result<Workbook, String>
 }
 
 impl Workbook {
+    /// Compute the formulas the file holds no value for (a file written
+    /// without them, as openpyxl writes one), and show the values in the
+    /// windows and cells read from now on. Values the file holds are kept, but
+    /// for those that read a computed one, and a formula that cannot be
+    /// computed stays [`FormulaResult::Missing`]. This reads every worksheet, so a caller
+    /// that only shows a window may wait until it meets a missing value.
+    pub fn compute_missing(&mut self) -> Result<(), String> {
+        let missing = calc::uncached_formulas(&mut self.book)?;
+        calc::recompute(&mut self.book, &missing).map(drop)
+    }
+
     /// Native host-font adapter. Selection/layout stay in this library; the
     /// byte-only APIs remain available without filesystem or host discovery.
     #[cfg(all(feature = "host-fonts", not(target_family = "wasm")))]

@@ -46,6 +46,27 @@ pub struct ColumnWidth {
     pub width: f64,
 }
 
+/// The text of a worksheet's cells, for a caller that searches it.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct SheetTexts {
+    /// The cells that show a text, row by row. Cells of hidden rows and
+    /// columns are left out.
+    pub cells: Vec<CellText>,
+    /// Whether the sheet holds more than the limit let in.
+    pub is_cut: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct CellText {
+    pub at: CellRef,
+    /// The value as its number format shows it.
+    pub text: String,
+    pub formula: Option<String>,
+    pub formula_result: FormulaResult,
+}
+
 /// The cells of one window of a worksheet.
 #[derive(Clone, Debug)]
 #[non_exhaustive]
@@ -439,6 +460,60 @@ impl Workbook {
             merges,
             styles,
             diagnostics,
+        })
+    }
+
+    /// The text of every cell, from the first row on, until `most_bytes` are
+    /// taken. A cell counts as its text and one byte more.
+    pub fn texts(&mut self, sheet: usize, most_bytes: usize) -> Result<SheetTexts, String> {
+        self.load_worksheet(sheet)?;
+        let store = self.book.store(sheet);
+        let prefix = format!("sheets[{sheet}]");
+        let columns = Columns::try_new(store)?;
+        let heights = Heights::try_new(store)?;
+        let last = store.used().map_or(0, |(_, _, col, _)| col);
+        let window = columns.window(&CellRange {
+            first: CellRef::new(0, 1),
+            last: CellRef::new(last, 1),
+        });
+        let mut cells = vec![];
+        let mut remaining = most_bytes;
+        for r in store.row_numbers() {
+            let row = store
+                .try_row(r)
+                .map_err(|e| format!("{prefix}.rows[{r}]: {e}"))?;
+            let Some(row) = row else { continue };
+            if heights.of(&row.attrs)? == 0.0 {
+                continue;
+            }
+            for (col, cell) in cells_of(Some(&row), r, &prefix)? {
+                let Some(column) = window.get(col as usize).filter(|c| c.width > 0.0) else {
+                    continue;
+                };
+                let at = CellRef::new(col, r);
+                let style = style_index(Some(cell), Some(&row), column.style);
+                let shown = self.shown(Some(cell), style, &format!("{prefix}.cells[{at}]"))?;
+                if shown.text.is_empty() {
+                    continue;
+                }
+                let Some(left) = remaining.checked_sub(shown.text.len() + 1) else {
+                    return Ok(SheetTexts {
+                        cells,
+                        is_cut: true,
+                    });
+                };
+                remaining = left;
+                cells.push(CellText {
+                    at,
+                    text: shown.text,
+                    formula: shown.formula,
+                    formula_result: shown.formula_result,
+                });
+            }
+        }
+        Ok(SheetTexts {
+            cells,
+            is_cut: false,
         })
     }
 

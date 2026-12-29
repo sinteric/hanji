@@ -333,6 +333,9 @@ pub struct Fonts {
     tiers: Vec<(Source, fontdb::Database)>,
     /// [`Fonts::any_face`] per script: it reads every face.
     any_face: std::cell::RefCell<std::collections::HashMap<Script, Option<Drawn>>>,
+    /// Each face file already read, by tier: a document asks for one file under
+    /// many names, and every answer shares its bytes.
+    read: std::cell::RefCell<std::collections::HashMap<(usize, fontdb::ID), FontData>>,
     pub aliases: Aliases,
     /// Problems reading the font directories or their `aliases.toml`.
     pub warnings: Vec<String>,
@@ -498,6 +501,7 @@ impl Fonts {
         Fonts {
             tiers: before,
             any_face: Default::default(),
+            read: Default::default(),
             aliases: Aliases::builtin(),
             warnings: vec![],
         }
@@ -652,12 +656,30 @@ impl Fonts {
 
     /// The bytes and face index of `drawn`'s face nearest to `bold`/`italic`.
     pub fn face_data(&self, drawn: &Drawn, bold: bool, italic: bool) -> Option<(Vec<u8>, u32)> {
+        let font = self.nearest(drawn, bold, italic)?;
+        Some((font.data.to_vec(), font.face_index))
+    }
+
+    fn nearest(&self, drawn: &Drawn, bold: bool, italic: bool) -> Option<FontData> {
         let (id, _) = self
             .query(drawn.tier, &drawn.family, bold, italic, None)
             .or_else(|| self.query(drawn.tier, &drawn.family, false, false, None))?;
-        self.tiers[drawn.tier]
+        self.read(drawn.tier, id)
+    }
+
+    fn read(&self, tier: usize, id: fontdb::ID) -> Option<FontData> {
+        let mut read = self.read.borrow_mut();
+        if let Some(font) = read.get(&(tier, id)) {
+            return Some(font.clone());
+        }
+        let font = self.tiers[tier]
             .1
-            .with_face_data(id, |d, i| (d.to_vec(), i))
+            .with_face_data(id, |data, face_index| FontData {
+                data: Arc::from(data),
+                face_index,
+            })?;
+        read.insert((tier, id), font.clone());
+        Some(font)
     }
 }
 
@@ -670,17 +692,14 @@ impl FontResolver for Fonts {
         italic: bool,
     ) -> Option<ResolvedFont> {
         let drawn = self.resolve(requested, script)?;
-        let (data, face_index) = self.face_data(&drawn, bold, italic)?;
+        let font = self.nearest(&drawn, bold, italic)?;
         Some(ResolvedFont {
             family: drawn.family,
             source: drawn.source,
             metrics: drawn.metrics,
             ea_advance: drawn.ea_advance,
             line: drawn.line,
-            font: FontData {
-                data: data.into(),
-                face_index,
-            },
+            font,
         })
     }
 
@@ -730,18 +749,14 @@ impl FontResolver for Fonts {
                 {
                     continue;
                 }
-                let (data, face_index) =
-                    db.with_face_data(id, |data, index| (data.to_vec(), index))?;
+                let font = self.read(tier, id)?;
                 return Some(ResolvedFont {
                     family,
                     source: *source,
                     metrics: Metrics::Substitute,
                     ea_advance: None,
                     line: None,
-                    font: FontData {
-                        data: data.into(),
-                        face_index,
-                    },
+                    font,
                 });
             }
         }

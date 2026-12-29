@@ -60,6 +60,25 @@ fn every_page_starts_white_and_its_glyphs_have_outlines() {
 }
 
 #[test]
+fn a_glyph_ends_where_the_next_one_starts() {
+    let layout =
+        page::layout_with_fonts(DocumentKind::Docx, ENGLISH, &FontOptions::default()).unwrap();
+    let page = layout.page(0).unwrap();
+    let mut met = 0;
+    let mut steps = 0;
+    for item in &page.items {
+        let Item::Glyphs(run) = item else { continue };
+        for pair in run.glyphs.windows(2) {
+            let advance = layout.advance(run.face, pair[0].id).unwrap() * run.size;
+            steps += 1;
+            met += usize::from((pair[1].x - pair[0].x - advance).abs() < run.size * 0.1);
+        }
+    }
+    assert!(steps > 0 && met * 10 >= steps * 9, "{met} of {steps}");
+    assert_eq!(layout.advance(page::FaceId(u32::MAX), 0), None, "no face");
+}
+
+#[test]
 fn a_revision_is_laid_out_through_its_export() {
     let engine = hanji_pptx::PptxEngine;
     let imported = engine.import(SHAPES, &ImportOptions::default()).unwrap();
