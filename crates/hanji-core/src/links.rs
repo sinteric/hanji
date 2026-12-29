@@ -100,7 +100,7 @@ pub fn written(blocks: &[Block]) -> Vec<(String, String)> {
 
 /// Why `address` cannot be a new link's, if it cannot: a file never gets a
 /// link that opens a file or runs a script on the reader's computer.
-pub(crate) fn address_problem(address: &str) -> Option<String> {
+pub fn address_problem(address: &str) -> Option<String> {
     let lower = address.to_ascii_lowercase();
     let known = SCHEMES
         .iter()
