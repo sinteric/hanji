@@ -1,15 +1,14 @@
 //! Read-only worksheet windows from package bytes. This is a grid projection,
 //! not Excel print layout or a calculation API. No macros, links or formulas execute.
+pub mod grid;
 mod styles;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-use hanji_core::cells::{col_letters, CellRange, CellRef, MAX_COL, MAX_ROW};
+use hanji_core::cells::{col_letters, CellRange, CellRef};
 use hanji_package::{opc, package, xml};
 use hanji_xlsx::book::{Book, SheetKind, Shell};
-use hanji_xlsx::store::{Cell, Row};
-use hanji_xlsx::value::CellValue;
 use oxml_layout::{
     Color, FontId, GlyphRun, GroupElement, LayoutResult, PageFrame, Path, Point, PositionedElement,
     Rect, Transform,
@@ -21,6 +20,7 @@ use crate::{
     Diagnostic, FaceInfo, FontOptions, FontResolver, FontsReport, PageFormat, PageInfo, Preview,
     RenderedPage,
 };
+use grid::{cells_of, rows_of, style_index, Columns, Heights, ValueKind};
 use styles::Style;
 
 /// Configurable workload budgets, independent of Excel's address limits.
@@ -270,50 +270,20 @@ impl Workbook {
     ) -> Result<Window, String> {
         let range =
             CellRange::parse(range).ok_or("invalid worksheet window; expected an A1 range")?;
-        if range.rows() > self.options.max_window_rows
-            || range.cols() > self.options.max_window_columns
-            || u64::from(range.rows()) * u64::from(range.cols()) > self.options.max_window_cells
-        {
-            return Err(
-                "worksheet window exceeds the configured row/column/cell budget; request a smaller range".into()
-            );
-        }
-        let info = self
-            .sheets
-            .get(sheet)
-            .ok_or("worksheet index is out of range")?
-            .clone();
-        if !info.is_worksheet {
-            return Err("chart/macro/dialog sheets do not have a worksheet grid preview".into());
-        }
-        self.book.load_store(sheet)?;
+        self.check_window(&range)?;
+        let info = self.load_worksheet(sheet)?;
         let store = self.book.store(sheet);
         let prefix = format!("sheets[{sheet}]");
         let mut diagnostics = self.diagnostics.clone();
         diagnostics.push(diagnostic(format!("{prefix}.grid"), "worksheet window only: column widths use a 7-pixel maximum-digit approximation; text wraps by character, clips to cells, and stored row heights are not auto-fitted; rich-text runs use the cell font; print pagination is not applied"));
-        let mut merges = vec![];
-        if let Some(list) = store.child("mergeCells") {
-            for e in list.elements().filter(|e| e.local() == "mergeCell") {
-                let m = e
-                    .get("ref")
-                    .and_then(|s| CellRange::parse(&s))
-                    .ok_or("invalid merged-cell range")?;
-                if !m.intersects(&range) {
-                    continue;
-                }
-                if merges.len() >= self.options.max_window_merges {
-                    return Err("window exceeds the configured merged-range budget".into());
-                }
-                if merges.iter().any(|o: &CellRange| o.intersects(&m)) {
-                    return Err("overlapping merged-cell ranges are not supported".into());
-                }
-                if m.intersects(&range) && (!range.contains(m.first) || !range.contains(m.last)) {
-                    return Err(format!(
-                        "window cuts merged range {m}; request a window containing that complete range"
-                    ));
-                }
-                merges.push(m);
-            }
+        let merges = self.merges_in(store, &range)?;
+        if let Some(m) = merges
+            .iter()
+            .find(|m| !range.contains(m.first) || !range.contains(m.last))
+        {
+            return Err(format!(
+                "window cuts merged range {m}; request a window containing that complete range"
+            ));
         }
         for feature in [
             "drawing",
@@ -336,60 +306,16 @@ impl Workbook {
                 diagnostics.push(diagnostic(format!("{prefix}.{feature}"), format!("{feature} semantics are not applied in the worksheet grid (charts/images, rules, table styles, filters, protection, links, freeze panes and print settings are separate work)")));
             }
         }
-        let mut rows = BTreeMap::<u32, Row>::new();
-        for r in range.first.row..=range.last.row {
-            if let Some(row) = store
-                .try_row(r)
-                .map_err(|e| format!("{prefix}.rows[{r}]: {e}"))?
-            {
-                rows.insert(r, row);
-            }
-        }
-        let format = store.child("sheetFormatPr");
-        let default_height = size(format.and_then(|f| f.get("defaultRowHeight")), 15.0, 409.0)?;
-        let default_width = size(format.and_then(|f| f.get("defaultColWidth")), 8.43, 255.0)?;
-        let mut widths = vec![(default_width * 7.0 + 5.0) * 0.75; range.cols() as usize];
-        let mut col_styles = vec![0usize; widths.len()];
-        if let Some(cols) = store.child("cols") {
-            for c in cols.elements().filter(|c| c.local() == "col") {
-                let min = c
-                    .get("min")
-                    .and_then(|s| s.parse::<u32>().ok())
-                    .ok_or("invalid column min")?;
-                let max = c
-                    .get("max")
-                    .and_then(|s| s.parse::<u32>().ok())
-                    .ok_or("invalid column max")?;
-                if min == 0 || min > max || max > MAX_COL {
-                    return Err("invalid column span".into());
-                }
-                let width = size(c.get("width"), default_width, 255.0)?;
-                let width = if yes(c.get("hidden")) || width == 0.0 {
-                    0.0
-                } else {
-                    (width * 7.0 + 5.0) * 0.75
-                };
-                for col in (min - 1).max(range.first.col)..=(max - 1).min(range.last.col) {
-                    widths[(col - range.first.col) as usize] = width;
-                    col_styles[(col - range.first.col) as usize] =
-                        c.get("style").and_then(|s| s.parse().ok()).unwrap_or(0);
-                }
-            }
-        }
-        let default_hidden = yes(format.and_then(|f| f.get("zeroHeight")));
-        let mut heights =
-            vec![if default_hidden { 0.0 } else { default_height }; range.rows() as usize];
-        for (&r, row) in &rows {
-            if r == 0 || r > MAX_ROW {
-                return Err("invalid row address".into());
-            }
-            heights[(r - range.first.row) as usize] =
-                if attr(&row.attrs, "hidden").map_or(default_hidden, |v| v == "1" || v == "true") {
-                    0.0
-                } else {
-                    size(attr(&row.attrs, "ht"), default_height, 409.0)?
-                };
-        }
+        let rows = rows_of(store, &range, &prefix)?;
+        let columns = Columns::try_new(store)?.window(&range);
+        let widths: Vec<f64> = columns.iter().map(|c| c.width).collect();
+        let row_heights = Heights::try_new(store)?;
+        let heights = (range.first.row..=range.last.row)
+            .map(|r| match rows.get(&r) {
+                Some(row) => row_heights.of(&row.attrs),
+                None => Ok(row_heights.default_height()),
+            })
+            .collect::<Result<Vec<f64>, String>>()?;
         let offsets = |sizes: &[f64], start: f64| {
             let mut out = vec![start];
             for n in sizes {
@@ -439,25 +365,7 @@ impl Workbook {
                 "header",
             )?;
             let row = rows.get(&r);
-            let values: BTreeMap<u32, &Cell> = row
-                .into_iter()
-                .flat_map(|r| &r.cells)
-                .map(|c| (c.col, c))
-                .collect();
-            if row.is_some_and(|row| {
-                row.r != r
-                    || values.len() != row.cells.len()
-                    || row.cells.iter().any(|c| {
-                        c.col >= MAX_COL
-                            || c.get("r")
-                                .and_then(CellRef::parse)
-                                .is_none_or(|a| a.row != r || a.col != c.col)
-                    })
-            }) {
-                return Err(format!(
-                    "{prefix}.rows[{r}]: duplicate or invalid cell column"
-                ));
-            }
+            let values = cells_of(row, r, &prefix)?;
             for (ci, _) in widths.iter().enumerate().filter(|(_, w)| **w > 0.0) {
                 let col = range.first.col + ci as u32;
                 let address = CellRef::new(col, r);
@@ -473,15 +381,7 @@ impl Workbook {
                     height: ys[(last_row - range.first.row + 1) as usize] - ys[ri],
                 };
                 let cell = values.get(&col).copied();
-                let style_index = cell
-                    .and_then(|c| c.get("s"))
-                    .and_then(|s| s.parse().ok())
-                    .or_else(|| {
-                        row.filter(|r| yes(attr(&r.attrs, "customFormat")))
-                            .and_then(|r| attr(&r.attrs, "s"))
-                            .and_then(|s| s.parse().ok())
-                    })
-                    .unwrap_or(col_styles[ci]);
+                let style_index = style_index(cell, row, columns[ci].style);
                 let style = self.styles.get(style_index).ok_or_else(|| {
                     format!("{prefix}.cells[{address}]: invalid cell style {style_index}")
                 })?;
@@ -493,88 +393,32 @@ impl Workbook {
                     }
                 }
                 let path = format!("{prefix}.cells[{address}]");
-                if let Some(c) = cell {
-                    if c.ty() == "s"
-                        && c.v
-                            .as_deref()
-                            .and_then(|s| s.parse::<usize>().ok())
-                            .and_then(|i| self.book.sst.as_ref()?.get(i))
-                            .is_none()
-                    {
-                        return Err(format!("{path}: invalid shared-string reference"));
-                    }
-                    if c.ty() == "b"
-                        && c.v
-                            .as_deref()
-                            .is_some_and(|v| !matches!(v.trim(), "0" | "1" | "true" | "false"))
-                    {
-                        return Err(format!("{path}: invalid boolean value"));
-                    }
-                    if c.ty() == "n"
-                        && c.v
-                            .as_deref()
-                            .and_then(|s| s.parse::<f64>().ok())
-                            .is_some_and(|v| !v.is_finite())
-                    {
-                        return Err(format!("{path}: nonfinite numeric value"));
-                    }
-                    if !matches!(c.ty(), "n" | "s" | "str" | "inlineStr" | "b" | "e" | "d") {
-                        return Err(format!("{path}: unsupported cell value type {:?}", c.ty()));
-                    }
-                }
-                // Use the same effective style as the visual projection: a cell
-                // without `s` can inherit its number format from the row/column.
-                let mut display = cell
-                    .map(|c| {
-                        let format = self.book.styles.format_of(style_index as u32);
-                        hanji_xlsx::numfmt::display(
-                            &self.book.value(c),
-                            &format,
-                            self.book.date1904,
-                        )
-                    })
-                    .unwrap_or_default();
-                let formula = cell.and_then(Cell::formula);
-                let formula_result = if let Some(c) = cell.filter(|c| c.f.is_some()) {
-                    if c.lacks_cached_value()
-                        || (c.ty() != "str" && c.v.as_deref().is_some_and(|v| v.trim().is_empty()))
-                    {
-                        display = "#UNEVALUATED".into();
-                        builder.diagnostics.push(diagnostic(
-                            format!("{path}.formula"),
-                            crate::quality::FORMULA_MISSING,
-                        ));
-                        FormulaResult::Missing
-                    } else {
-                        builder.diagnostics.push(diagnostic(format!("{path}.formula"), if self.possibly_stale {
-                            "stored formula result shown; workbook requests recalculation or uses manual calculation, so this cache may be stale; no evaluation was performed"
-                        } else { "stored formula result shown; cache freshness is unverified; no evaluation was performed" }));
-                        if self.possibly_stale {
-                            FormulaResult::CachedPossiblyStale
-                        } else {
-                            FormulaResult::CachedUnverified
-                        }
-                    }
-                } else {
-                    FormulaResult::NotFormula
+                let shown = self.shown(cell, style_index, &path)?;
+                let told = match shown.formula_result {
+                    FormulaResult::NotFormula => None,
+                    FormulaResult::Missing => Some(crate::quality::FORMULA_MISSING),
+                    FormulaResult::CachedPossiblyStale => Some("stored formula result shown; workbook requests recalculation or uses manual calculation, so this cache may be stale; no evaluation was performed"),
+                    FormulaResult::CachedUnverified => Some("stored formula result shown; cache freshness is unverified; no evaluation was performed"),
                 };
-                let numeric = cell.is_some_and(|c| {
-                    c.ty() == "d" || matches!(self.book.value(c), CellValue::Number(_))
-                });
+                if let Some(message) = told {
+                    builder
+                        .diagnostics
+                        .push(diagnostic(format!("{path}.formula"), message));
+                }
                 builder.cell(
                     rect,
-                    &display,
+                    &shown.text,
                     style,
-                    numeric,
-                    formula_result == FormulaResult::Missing,
+                    shown.kind == ValueKind::Number,
+                    shown.formula_result == FormulaResult::Missing,
                     &path,
                 )?;
                 if cell.is_some() {
                     cells.push(CellInfo {
                         address: address.to_string(),
-                        display,
-                        formula,
-                        formula_result,
+                        display: shown.text,
+                        formula: shown.formula,
+                        formula_result: shown.formula_result,
                     });
                 }
             }

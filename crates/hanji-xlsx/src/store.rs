@@ -96,6 +96,21 @@ fn set_attr(attrs: &mut Vec<(String, String)>, k: &str, v: &str, first: bool) {
     }
 }
 
+fn attrs_of(
+    tag: &quick_xml::events::BytesStart<'_>,
+) -> Result<Vec<(String, String)>, quick_xml::events::attributes::AttrError> {
+    let mut out = vec![];
+    for a in tag.attributes() {
+        let a = a?;
+        let mut v = a.value.to_string();
+        if v.contains('"') {
+            v = v.replace('"', "&quot;");
+        }
+        out.push((a.key.as_ref().to_string(), v));
+    }
+    Ok(out)
+}
+
 impl Cell {
     pub fn new(col: u32, row: u32) -> Cell {
         Cell {
@@ -284,19 +299,6 @@ impl Row {
         let mut rd = Reader::from_str(text);
         rd.config_mut().check_end_names = true;
         let bad = |e: &dyn std::fmt::Display| format!("row {implied}: {e}");
-        let attrs_of =
-            |s: &quick_xml::events::BytesStart<'_>| -> Result<Vec<(String, String)>, String> {
-                let mut out = vec![];
-                for a in s.attributes() {
-                    let a = a.map_err(|e| bad(&e))?;
-                    let mut v = a.value.to_string();
-                    if v.contains('"') {
-                        v = v.replace('"', "&quot;");
-                    }
-                    out.push((a.key.as_ref().to_string(), v));
-                }
-                Ok(out)
-            };
         // The element starting at `from` whose start tag was just read (`empty`: `<x/>`), parsed whole.
         let element =
             |rd: &mut Reader<&[u8]>, from: usize, empty: bool| -> Result<Element, String> {
@@ -329,7 +331,7 @@ impl Row {
                 _ => continue,
             };
             let Some(row) = row.as_mut() else {
-                let mut attrs = attrs_of(&s)?;
+                let mut attrs = attrs_of(&s).map_err(|e| bad(&e))?;
                 let r = attr(&attrs, "r")
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(implied);
@@ -353,7 +355,7 @@ impl Row {
                 row.extra.push(Node::El(element(&mut rd, before, empty)?));
                 continue;
             }
-            let attrs = attrs_of(&s)?;
+            let attrs = attrs_of(&s).map_err(|e| bad(&e))?;
             let col = match attr(&attrs, "r") {
                 Some(a) => {
                     let k = a
@@ -652,6 +654,31 @@ impl Store {
             RowSlot::Raw(r) => r.r,
             RowSlot::Parsed(r) => r.r,
         })
+    }
+
+    /// Each row's number and attributes as written, without reading its cells.
+    pub fn row_attrs(
+        &self,
+    ) -> impl Iterator<Item = Result<(u32, Vec<(String, String)>), String>> + '_ {
+        self.rows.iter().map(|slot| match slot {
+            RowSlot::Parsed(row) => Ok((row.r, row.attrs.clone())),
+            RowSlot::Raw(raw) => self
+                .raw_row_attrs(raw)
+                .map(|attrs| (raw.r, attrs))
+                .map_err(|e| format!("row {}: {e}", raw.r)),
+        })
+    }
+
+    fn raw_row_attrs(&self, raw: &RawRow) -> Result<Vec<(String, String)>, String> {
+        let bytes = &self.raw[raw.start as usize..raw.end as usize];
+        let text = std::str::from_utf8(bytes).map_err(|_| "a row is not UTF-8")?;
+        match Reader::from_str(text)
+            .read_event()
+            .map_err(|e| e.to_string())?
+        {
+            Event::Start(tag) | Event::Empty(tag) => attrs_of(&tag).map_err(|e| e.to_string()),
+            _ => Err("no row element".into()),
+        }
     }
 
     pub fn slot_row(s: &RowSlot) -> u32 {

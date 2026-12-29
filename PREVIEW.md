@@ -41,6 +41,13 @@ PNG/JPEG images, groups), `outline(face, glyph)` a glyph's path in em, and the
 same `fonts`, `warnings` and `diagnostics` as a preview job. No font is subset
 for it. DESIGN.md §7 "Pages as a display list" says what it leaves out.
 
+A worksheet can also be read as data, for a caller that draws the grid
+itself: `xlsx::open_xlsx`, then `Workbook::shape(sheet)` for the sheet's reach
+and its row and column sizes, and `Workbook::cells(sheet, range)` for a
+window's cells with their shown text, alignment and look and the merged ranges
+that reach into it. Neither needs a font. What a look leaves out is in the
+same `diagnostics` as in a worksheet preview.
+
 The default features are `host-fonts` and `hwpx`. Use
 `default-features = false` for PPTX/DOCX/XLSX jobs with caller font bytes and
 bundled fallbacks; add `features = ["hwpx"]` for portable HWPX. The byte APIs

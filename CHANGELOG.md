@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `hanji_preview::xlsx::grid` reads a worksheet as data, for a caller that
+  draws the grid itself. `Workbook::shape` gives how far the sheet reaches
+  and its row heights and column widths; `Workbook::cells` gives a window's
+  cells with their shown text, place and look, and the merged ranges that
+  reach into it, also those that start outside. Neither needs a font.
+  `Store::row_attrs` in `hanji-xlsx` gives each row's attributes without
+  reading its cells.
 - `hanji_xlsx::ops::OpReport::changes` says what range operations did, for a
   person to read: the cells `set` wrote with what they showed before and
   after and the names of their row and column (at most 200, all counted),
