@@ -18,6 +18,11 @@
 - An HWPX page draws each character with a face that has it. A font missing
   one character of a document no longer leaves the document's other
   characters, such as `「」`, as empty boxes.
+- `hanji_preview::page` opens an HWPX document two to three times faster. It
+  makes no font subsets, shares each font's bytes between the requests it
+  answers, and goes through the pages for `Layout::diagnostics` when those are
+  first asked for. A page whose SVG does not parse is such a diagnostic now,
+  and an error of `Layout::page`, in place of an error for the whole document.
 - The spreadsheet calculator finds what a changed cell makes stale in one
   pass, so a file with 200,000 formulas and no values is computed in seconds.
 - rhwp is pinned to a snapshot, a commit that holds only the files a build
