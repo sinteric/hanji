@@ -2588,6 +2588,13 @@ ligatures, and draws no synthetic bold or italic) and the test rasterizer's
 (no shadows). The comparison sees only what both outputs draw: a loss shared
 by the engine's layout and its PNG is invisible to it.
 
+**Worksheets as cells**: a spreadsheet has no pages, and a viewer scrolls it,
+so `hanji_preview::xlsx::grid` answers the sheet's shape and a window's cells
+instead of a drawing. The text is what the number format shows and the look is
+the one the worksheet preview draws, read by the same code. A merged range
+that starts outside the window brings its first cell along, because a
+scrolling caller cannot choose windows that hold every range whole.
+
 Found by [prototype/tracked-changes/SPIKE.md](prototype/tracked-changes/SPIKE.md):
 rhwp 0.8.6 drops hwpx track-change marks on save without a loss report, and a
 plain rdocx 0.14 open/save of one corpus file wrote a `styles.xml` that is not

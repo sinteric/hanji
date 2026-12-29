@@ -999,7 +999,7 @@ fn rect_of(r: oxml_layout::Rect) -> Rect {
     }
 }
 
-fn color_of(c: oxml_layout::Color) -> Color {
+pub(crate) fn color_of(c: oxml_layout::Color) -> Color {
     let channel = |v: f64| if v.is_nan() { 0.0 } else { v.clamp(0.0, 1.0) };
     Color {
         r: channel(c.r),
