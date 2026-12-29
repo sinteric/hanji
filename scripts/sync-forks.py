@@ -6,6 +6,7 @@
     scripts/sync-forks.py check FORK
     scripts/sync-forks.py pr-body FORK
     scripts/sync-forks.py pin FORK REV [--also PKG@VER]...
+    scripts/sync-forks.py snapshot FORK REV
     scripts/sync-forks.py watch
 
 The daily scheduled task (docs/fork-sync.md) drives these. Only git is used,
@@ -24,6 +25,10 @@ so `status` is cheap and does nothing on a day upstream has not moved.
   the merge keeps, files both sides changed, and the check results.
 - pin: points every Hanji workspace dependency on the fork at REV and updates
   Cargo.lock for them (and for any --also package a version conflict names).
+  For a fork with a snapshot it pins the snapshot of REV, made when missing.
+- snapshot: puts only the files a build of REV reads in one commit without
+  history on the fork's branch `snapshot/REV`, and prints that commit. An
+  existing branch is reused.
 - watch: checks the rhwp checkout for the known upstream bugs in WATCHED that
   hold a Hanji change, by rendering their inputs the way hanji-preview does.
   Prints one line per bug, `fixed` or `still present`.
@@ -34,12 +39,15 @@ HANJI_SYNC_NO_FETCH=1 uses the refs already in that checkout.
 """
 import argparse
 import datetime
+import fnmatch
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -56,6 +64,10 @@ FORKS = {
             "suite:issue_598_footnote_marker_nav",
             "suite:hanji_rust199_compatibility",
         ],
+        # Cargo fetches a pinned commit with its whole history, and rhwp's is
+        # over 1.4 GB, of which a build reads 20 MB. Beside what the package
+        # itself lists (`include`), a build reads the path dependencies here.
+        "snapshot": ["crates/*", "vendor/*"],
     },
     "rdocx": {
         "fork": "sinteric/rdocx",
@@ -82,6 +94,8 @@ FORKS = {
 }
 
 SYNC_PREFIX = "sync/upstream-main-"
+SNAPSHOT_PREFIX = "snapshot/"
+SNAPSHOT_TRAILER = "Snapshot-of"
 
 # Upstream rhwp bugs a Hanji change waits on. Each renders `input` (relative to
 # Hanji's root) with hanji-preview's rhwp calls and counts rhwp's table
@@ -110,8 +124,9 @@ fn main() {
 """
 
 
-def git(repo, *args, check=True):
-    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+def git(repo, *args, check=True, stdin=None, env=None):
+    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, input=stdin,
+                         env={**os.environ, **(env or {})})
     if check and out.returncode != 0:
         sys.exit(f"git {' '.join(args)} failed in {repo}:\n{out.stderr.strip()}")
     return out.stdout.strip()
@@ -151,6 +166,33 @@ def hanji_pins(name):
     return dict(pattern.findall(toml))
 
 
+def snapshot_source(repo, commit):
+    """The fork commit a snapshot commit was made from, or None for any other commit."""
+    return git(repo, "log", "-1", f"--format=%(trailers:key={SNAPSHOT_TRAILER},valueonly)", commit) or None
+
+
+def snapshot(name, rev):
+    """The commit that holds only the files a build of `rev` reads, made and pushed when missing."""
+    pushed = git(ROOT, "ls-remote", url(FORKS[name]["fork"]), f"refs/heads/{SNAPSHOT_PREFIX}{rev}")
+    if pushed:
+        return pushed.split()[0]
+    repo = fork_dir(name)
+    git(repo, "fetch", "--quiet", "origin", rev, check=False)
+    package = tomllib.loads(git(repo, "show", f"{rev}:Cargo.toml"))["package"]
+    patterns = [p.lstrip("/") for p in package["include"]] + FORKS[name]["snapshot"]
+    entries = [line for line in git(repo, "ls-tree", "-r", "--full-tree", rev).splitlines()
+               if any(fnmatch.fnmatchcase(line.split("\t", 1)[1], p) for p in patterns)]
+    with tempfile.TemporaryDirectory() as folder:
+        index = {"GIT_INDEX_FILE": os.path.join(folder, "index")}
+        git(repo, "update-index", "--index-info", stdin="\n".join(entries) + "\n", env=index)
+        tree = git(repo, "write-tree", env=index)
+    message = (f"Files a build of {package['name']} {package['version']} reads, at {rev[:9]}\n\n"
+               f"{SNAPSHOT_TRAILER}: {rev}\n")
+    commit = git(repo, "commit-tree", tree, stdin=message)
+    git(repo, "push", "--quiet", "origin", f"{commit}:refs/heads/{SNAPSHOT_PREFIX}{rev}")
+    return commit
+
+
 def status(name):
     repo = fetch(name)
     up = git(repo, "rev-parse", "refs/remotes/upstream/main")
@@ -170,6 +212,10 @@ def status(name):
         pin_state = "inconsistent"
     else:
         git(repo, "fetch", "--quiet", "origin", pin, check=False)
+        source = snapshot_source(repo, pin)
+        if source:
+            pin = source
+            git(repo, "fetch", "--quiet", "origin", pin, check=False)
         # A fork commit that only touches its own CI (.github/) changes nothing Hanji builds.
         same = subprocess.run(["git", "-C", repo, "diff", "--quiet", pin, "refs/remotes/origin/main",
                                "--", ".", ":(exclude).github"]).returncode == 0
@@ -346,10 +392,21 @@ def cmd_pr_body(args):
     print("\n".join(lines))
 
 
-def cmd_pin(args):
-    name, rev = args.fork, args.rev
+def full_rev(rev):
     if not re.fullmatch(r"[0-9a-f]{40}", rev):
         sys.exit("REV must be a full 40-character commit SHA")
+    return rev
+
+
+def cmd_snapshot(args):
+    if "snapshot" not in FORKS[args.fork]:
+        sys.exit(f"{args.fork} is pinned as it is: its history is small enough for cargo")
+    print(snapshot(args.fork, full_rev(args.rev)))
+
+
+def cmd_pin(args):
+    name, source = args.fork, full_rev(args.rev)
+    rev = snapshot(name, source) if "snapshot" in FORKS[name] else source
     path = os.path.join(ROOT, "Cargo.toml")
     text = open(path).read()
     pattern = re.compile(r'^([\w-]+)( = \{ git = "' + re.escape(url(FORKS[name]["fork"])) + r'", rev = ")[0-9a-f]+"', re.M)
@@ -360,17 +417,15 @@ def cmd_pin(args):
     update = ["cargo", "update"]
     for package in [p for p, _ in packages] + args.also:
         update += ["-p", package]
-    env = dict(os.environ)
-    # git's own client fetches the large rhwp repository much faster.
-    env.setdefault("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
-    if subprocess.run(update, cwd=ROOT, env=env).returncode != 0:
+    if subprocess.run(update, cwd=ROOT).returncode != 0:
         sys.exit("cargo update failed. If it names a version conflict, rerun with --also NAME@VERSION "
                  "for the crate it names (the smallest update that resolves it).")
     lock = open(os.path.join(ROOT, "Cargo.lock")).read()
     stale = set(re.findall(re.escape(url(FORKS[name]["fork"])) + r"\?rev=([0-9a-f]+)", lock)) - {rev}
     if stale:
         sys.exit(f"Cargo.lock still has {FORKS[name]['fork']} at {', '.join(stale)}")
-    print(f"pinned {', '.join(p for p, _ in packages)} to {rev}")
+    print(f"pinned {', '.join(p for p, _ in packages)} to {rev}"
+          + (f", the snapshot of {source}" if rev != source else ""))
     print("Update the comment above the pins in Cargo.toml to say what the new rev carries.")
 
 
@@ -418,6 +473,10 @@ def main():
     p.add_argument("rev")
     p.add_argument("--also", action="append", default=[], metavar="PKG@VER")
     p.set_defaults(func=cmd_pin)
+    p = sub.add_parser("snapshot")
+    p.add_argument("fork", choices=sorted(FORKS))
+    p.add_argument("rev")
+    p.set_defaults(func=cmd_snapshot)
     p = sub.add_parser("watch")
     p.set_defaults(func=cmd_watch)
     args = parser.parse_args()

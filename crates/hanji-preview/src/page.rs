@@ -520,11 +520,7 @@ impl Layout {
     /// origin at the glyph's baseline origin. `None` for a face the layout
     /// does not have, or a glyph with no outline (a space).
     pub fn outline(&self, face: FaceId, glyph: u16) -> Option<Path> {
-        let face = self.faces.get(&face)?;
-        let mut parsed = ttf_parser::Face::parse(&face.data, face.index).ok()?;
-        for (tag, value) in &face.variations {
-            parsed.set_variation(ttf_parser::Tag::from_bytes(tag), *value);
-        }
+        let parsed = self.face(face)?;
         let scale = 1.0 / f64::from(parsed.units_per_em());
         let mut builder = OutlineBuilder {
             scale,
@@ -535,6 +531,24 @@ impl Layout {
             commands: builder.commands,
             fill_rule: FillRule::NonZero,
         })
+    }
+
+    /// How far glyph `glyph` of `face` moves the pen, in em. The page places
+    /// each glyph itself, so a caller needs this only for where the last one
+    /// of a run ends. `None` for a face the layout does not have.
+    pub fn advance(&self, face: FaceId, glyph: u16) -> Option<f64> {
+        let parsed = self.face(face)?;
+        let units = parsed.glyph_hor_advance(ttf_parser::GlyphId(glyph))?;
+        Some(f64::from(units) / f64::from(parsed.units_per_em()))
+    }
+
+    fn face(&self, face: FaceId) -> Option<ttf_parser::Face<'_>> {
+        let face = self.faces.get(&face)?;
+        let mut parsed = ttf_parser::Face::parse(&face.data, face.index).ok()?;
+        for (tag, value) in &face.variations {
+            parsed.set_variation(ttf_parser::Tag::from_bytes(tag), *value);
+        }
+        Some(parsed)
     }
 
     pub fn fonts(&self) -> &FontsReport {

@@ -67,6 +67,19 @@ CI tests the merge before anyone merges it. Merge the fork PR with a merge
 commit (not squash): the pinned commit is then part of the fork's `main`, and
 `status` reports the pin as current.
 
+## Snapshots of rhwp
+
+Cargo fetches a pinned commit with its whole history. For rhwp that is over
+1.4 GB, and a build reads about 20 MB of it. So Hanji pins a snapshot: a commit
+without history that holds the files a build reads, on the fork's branch
+`snapshot/<full SHA>`. Its message names the commit it was made from
+(`Snapshot-of`), which `status` reads.
+
+`pin rhwp <SHA>` makes and pushes the snapshot when the fork has none for that
+commit, and pins it. `snapshot rhwp <SHA>` does only the first part. Ryan
+allowed these pushes for every new rhwp commit on 2026-12-29. That covers the
+snapshot branch alone: a change to the fork's own code goes through a PR.
+
 ## When only the pin is behind
 
 A fork PR merged without an upstream sync (a new Hanji patch, for example)
@@ -77,8 +90,8 @@ count: `status` still reports the pin as current.
 ## Disk
 
 A cloud sandbox has a fixed disk allowance. `check` builds without debug info
-(about 1.5 GB for rdocx). Cargo's git checkouts of rhwp grow large, so after a
-pin, delete `~/.cargo/git/checkouts` if space is short. `~/.cache/hanji-sync-target`
+(about 1.5 GB for rdocx). A clone of the rhwp fork takes over 6 GB, most of it
+sample files. `~/.cache/hanji-sync-target`
 is a build cache and is safe to delete.
 
 ## Never

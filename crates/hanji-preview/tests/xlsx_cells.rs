@@ -141,3 +141,51 @@ fn a_window_past_the_budget_and_a_sheet_that_is_not_there_are_refused() {
     assert!(book.cells(7, range("A1")).is_err());
     assert!(book.shape(7).is_err());
 }
+
+#[test]
+fn a_missing_value_is_computed_when_asked_and_a_stored_one_is_kept() {
+    let mut book = open(&sheet(
+        r#"<row r="1"><c r="A1"><v>2</v></c><c r="B1"><f>A1*3</f></c><c r="C1"><f>B1+1</f><v>99</v></c><c r="D1"><f>NOW()</f></c></row>"#,
+        "",
+    ));
+    let shown = |book: &mut Workbook, at: &str| {
+        let cells = book.cells(0, range("A1:D1")).unwrap();
+        let cell = cell(&cells, at);
+        (cell.text.clone(), cell.formula_result.clone())
+    };
+    assert_eq!(shown(&mut book, "B1").1, FormulaResult::Missing);
+    book.compute_missing().unwrap();
+    assert_eq!(shown(&mut book, "B1").0, "6");
+    assert_ne!(shown(&mut book, "B1").1, FormulaResult::Missing);
+    assert_eq!(
+        shown(&mut book, "D1").1,
+        FormulaResult::Missing,
+        "a value that changes every time is not made up"
+    );
+    assert_eq!(shown(&mut book, "C1").0, "7", "it reads the computed one");
+}
+
+#[test]
+fn the_texts_of_a_sheet_leave_out_what_is_hidden_and_stop_at_the_limit() {
+    let mut book = open(&sheet(
+        r#"<row r="2"><c r="A2" t="inlineStr"><is><t>stone</t></is></c><c r="B2"><v>1</v></c><c r="D2"><v>2</v></c><c r="E2"/></row><row r="3" hidden="1"><c r="A3"><v>3</v></c></row><row r="900000"><c r="D900000"><f>A2</f></c></row>"#,
+        "",
+    )
+    .replace(
+        r#"width="10" style="1""#,
+        r#"width="10" hidden="1""#,
+    ));
+    let said = |book: &mut Workbook, most: usize| {
+        let texts = book.texts(0, most).unwrap();
+        let cells = texts.cells.iter();
+        let cells: Vec<_> = cells.map(|c| (c.at.to_string(), c.text.clone())).collect();
+        (cells, texts.is_cut)
+    };
+    let cell = |at: &str, text: &str| (at.to_owned(), text.to_owned());
+    let missing = cell("D900000", "#UNEVALUATED");
+    let all = vec![cell("A2", "stone"), cell("D2", "2"), missing];
+    assert_eq!(said(&mut book, 100), (all.clone(), false));
+    assert_eq!(said(&mut book, 8), (all[..2].to_vec(), true));
+    assert_eq!(said(&mut book, 7), (all[..1].to_vec(), true));
+    assert!(book.texts(7, 100).is_err(), "no such sheet");
+}

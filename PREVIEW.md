@@ -37,16 +37,17 @@ library jobs. Existing PPTX entry points remain available.
 `page::layout_revision(engine, text, remainder, &FontOptions)` return an owned
 `page::Layout` for PPTX, DOCX and HWPX (HWPX needs the `hwpx` feature):
 `page(i)` answers a page as display-list items (placed glyph ids, paths,
-PNG/JPEG images, groups), `outline(face, glyph)` a glyph's path in em, and the
-same `fonts`, `warnings` and `diagnostics` as a preview job. No font is subset
-for it. DESIGN.md §7 "Pages as a display list" says what it leaves out.
+PNG/JPEG images, groups), `outline(face, glyph)` a glyph's path and
+`advance(face, glyph)` its width, both in em, and the same `fonts`, `warnings`
+and `diagnostics` as a preview job. No font is subset for it. DESIGN.md §7 "Pages as a display list" says what it leaves out.
 
 A worksheet can also be read as data, for a caller that draws the grid
 itself: `xlsx::open_xlsx`, then `Workbook::shape(sheet)` for the sheet's reach
 and its row and column sizes, and `Workbook::cells(sheet, range)` for a
 window's cells with their shown text, alignment and look and the merged ranges
-that reach into it. Neither needs a font. What a look leaves out is in the
-same `diagnostics` as in a worksheet preview.
+that reach into it. `Workbook::texts(sheet, most_bytes)` gives the text of
+every cell, for a search. None of them needs a font. What a look leaves out is
+in the same `diagnostics` as in a worksheet preview.
 
 The default features are `host-fonts` and `hwpx`. Use
 `default-features = false` for PPTX/DOCX/XLSX jobs with caller font bytes and
@@ -316,7 +317,8 @@ an indicator rather than readable numeric fragments. If the drawing font lacks
 the marker, a vector cross supplies an unambiguous fallback. Hidden zero-size
 rows/columns remain hidden.
 
-Missing formula caches retain `#UNEVALUATED` and `formula_result: "missing"`;
+Missing formula caches retain `#UNEVALUATED` and `formula_result: "missing"`,
+unless the caller asks `Workbook::compute_missing` for their values first;
 a narrow uncached marker uses `?`, separately from numeric overflow. A cached
 zero remains `0`, with its existing unverified/possibly-stale cache state.
 `xlsx.numeric-overflow` and `xlsx.formula-cache-missing` have distinct codes

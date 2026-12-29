@@ -9,6 +9,21 @@
   reach into it, also those that start outside. Neither needs a font.
   `Store::row_attrs` in `hanji-xlsx` gives each row's attributes without
   reading its cells.
+- `hanji_preview::xlsx::Workbook::compute_missing` computes the formulas a
+  file holds no value for, so a caller that only reads can show them.
+- `hanji_preview::xlsx::Workbook::texts` gives the text of every cell of a
+  worksheet up to a limit, for a caller that searches it.
+- `hanji_preview::page::Layout::advance` gives a glyph's width in em, so a
+  caller that selects text knows where the last glyph of a run ends.
+- An HWPX page draws each character with a face that has it. A font missing
+  one character of a document no longer leaves the document's other
+  characters, such as `「」`, as empty boxes.
+- The spreadsheet calculator finds what a changed cell makes stale in one
+  pass, so a file with 200,000 formulas and no values is computed in seconds.
+- rhwp is pinned to a snapshot, a commit that holds only the files a build
+  reads: cargo fetches 19 MB in place of the fork's whole history. rdocx and
+  rhwp take zune-core 0.5.3 or later (sinteric/rdocx#32,
+  sinteric/rhwp#15), so a program that links Hanji can use zune-jpeg 0.5.17.
 - `hanji_xlsx::ops::OpReport::changes` says what range operations did, for a
   person to read: the cells `set` wrote with what they showed before and
   after and the names of their row and column (at most 200, all counted),
