@@ -161,6 +161,18 @@ impl XlsxEngine {
         diff::cells(before, after)
     }
 
+    /// What a person changed between two workbooks: every cell whose value or
+    /// formula is another one, with what it showed before and after and the
+    /// names of its row and column. Cells are matched by sheet name and
+    /// address. A formula that only gives another result is not a change, and
+    /// neither is a number written with other digits for the same value.
+    pub fn changes_between(
+        before: &Remainder,
+        after: &Remainder,
+    ) -> Result<changes::Changes, EngineError> {
+        changes::between(before, after)
+    }
+
     /// The structure with each table's first `rows` data rows as windows
     /// (round 4's read view A, for small workbooks and tests).
     pub fn view(rem: &Remainder, rows: u32) -> Result<String, EngineError> {

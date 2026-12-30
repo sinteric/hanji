@@ -47,6 +47,10 @@
   and one entry for each row, column, table, sheet or format operation. A
   cell is followed when later operations of the same call move its row.
   Formulas that were only recalculated are not in it.
+- `XlsxEngine::changes_between` compares two workbooks for a person to read:
+  the same `Changes` as the operations report gives, for a file and a copy
+  changed elsewhere. A formula that only gives another result and a number
+  written with other digits are not changes.
 - `XlsxEngine::put_back` takes back what some revisions wrote to cells and
   keeps what others wrote since: a cell that still holds what those
   revisions wrote gets back what it held before them, value or formula, and

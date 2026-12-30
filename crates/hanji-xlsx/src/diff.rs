@@ -275,6 +275,7 @@ pub(crate) struct Differs<'a> {
     pub(crate) old: Content,
     pub(crate) new: Content,
     pub(crate) old_cell: Option<&'a Cell>,
+    pub(crate) new_cell: Option<&'a Cell>,
 }
 
 /// Every cell whose content differs, in sheet, row and column order.
@@ -356,6 +357,7 @@ pub(crate) fn each_changed(
                         old,
                         new,
                         old_cell,
+                        new_cell,
                     });
                 }
             }

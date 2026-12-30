@@ -1846,6 +1846,11 @@ A grid does not fit a text view, so the Spreadsheet splits in two:
   (`XlsxEngine::cell_diff`) cannot give this: a row inserted at the top
   changes every cell below it.
 
+- A file and a copy changed in another program have no operations between
+  them. `XlsxEngine::changes_between` gives a person the cells that hold
+  another value or formula in the same form as the operations report, matched
+  by sheet name and address.
+
 - What some revisions wrote to cells can be taken back while what others
   wrote since stays (`XlsxEngine::put_back`): a cell goes back when it still
   holds what those revisions wrote, matched by address, so it is only for
