@@ -1731,7 +1731,7 @@ dependencies = [
 [[package]]
 name = "oxml-chart"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-core",
  "oxml-drawing",
@@ -1743,7 +1743,7 @@ dependencies = [
 [[package]]
 name = "oxml-core"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "quick-xml 0.41.0",
  "thiserror",
@@ -1752,7 +1752,7 @@ dependencies = [
 [[package]]
 name = "oxml-drawing"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-core",
  "quick-xml 0.41.0",
@@ -1761,7 +1761,7 @@ dependencies = [
 [[package]]
 name = "oxml-layout"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "fontdb 0.23.0",
  "harfrust",
@@ -1777,12 +1777,12 @@ dependencies = [
 [[package]]
 name = "oxml-media"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 
 [[package]]
 name = "oxml-opc"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "quick-xml 0.41.0",
  "thiserror",
@@ -1792,7 +1792,7 @@ dependencies = [
 [[package]]
 name = "oxml-pdf"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "gif 0.14.2",
  "jpeg-encoder",
@@ -1810,7 +1810,7 @@ dependencies = [
 [[package]]
 name = "oxml-sml"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-opc",
  "quick-xml 0.41.0",
@@ -2159,7 +2159,7 @@ checksum = "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d"
 [[package]]
 name = "rdocx"
 version = "0.19.0"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "base64 0.23.1",
  "encoding_rs",
@@ -2186,7 +2186,7 @@ dependencies = [
 [[package]]
 name = "rdocx-html"
 version = "0.19.0"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "rdocx-oxml",
 ]
@@ -2194,7 +2194,7 @@ dependencies = [
 [[package]]
 name = "rdocx-layout"
 version = "0.19.0"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-chart",
  "oxml-drawing",
@@ -2207,7 +2207,7 @@ dependencies = [
 [[package]]
 name = "rdocx-oxml"
 version = "0.19.0"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "itoa",
  "oxml-core",
@@ -2503,7 +2503,7 @@ dependencies = [
 [[package]]
 name = "rpptx"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "gif 0.14.2",
  "jpeg-encoder",
@@ -2532,7 +2532,7 @@ dependencies = [
 [[package]]
 name = "rpptx-layout"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-chart",
  "oxml-drawing",
@@ -2543,7 +2543,7 @@ dependencies = [
 [[package]]
 name = "rpptx-oxml"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-core",
  "oxml-drawing",
@@ -2554,7 +2554,7 @@ dependencies = [
 [[package]]
 name = "rpptx-render"
 version = "0.17.1"
-source = "git+https://github.com/sinteric/rdocx?rev=04c1bf90b650f63a6bd32e984a87ce84b0372e9b#04c1bf90b650f63a6bd32e984a87ce84b0372e9b"
+source = "git+https://github.com/sinteric/rdocx?rev=c326791469bc8763189d003e15fa3ba5311058e7#c326791469bc8763189d003e15fa3ba5311058e7"
 dependencies = [
  "oxml-drawing",
  "oxml-layout",
