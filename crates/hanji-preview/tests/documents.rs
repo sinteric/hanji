@@ -43,23 +43,28 @@ fn renderer_upgrade_numbers_the_first_footnote_independently_of_its_storage_id()
         panic!("SVG")
     };
     let root = hanji_package::xml::parse(svg.as_bytes()).unwrap().root;
-    let mut markers = vec![];
+    let mut texts = vec![];
     root.walk(&mut |element| {
-        if element.local() == "text"
-            && element
-                .get("font-size")
-                .and_then(|size| size.parse::<f64>().ok())
-                .is_some_and(|size| size < 8.0)
-        {
-            let text = element.text_of(&["text", "tspan"]);
-            if text.chars().all(|c| c.is_ascii_digit()) && !text.is_empty() {
-                markers.push(text);
-            }
+        if element.local() == "text" {
+            texts.push(element.text_of(&["text", "tspan"]));
         }
     });
-    // Storage id 2 still draws as visible label 1 on both the body reference
-    // (~7pt in S92) and the note marker.
-    assert_eq!(markers, vec!["1", "1"]);
+    let joined: String = texts.iter().map(String::as_str).collect();
+    let element_at = |offset: usize| {
+        let mut start = 0;
+        texts.iter().position(|text| {
+            let found = start == offset;
+            start += text.len();
+            found
+        })
+    };
+    let after_reference = joined.find("증가했다.").unwrap() + "증가했다.".len();
+    let reference = element_at(after_reference).expect("the reference starts a text element");
+    let note_text = joined.find("내부 집계 기준").unwrap();
+    let marker = element_at(note_text).expect("the note text starts a text element") - 1;
+    assert_eq!(texts[reference], "1");
+    assert_eq!(texts[marker], "1");
+    assert!(marker > reference, "{texts:?}");
 }
 
 #[test]
