@@ -22,14 +22,14 @@ hanji-package = { path = "crates/hanji-package" }
 hanji-testkit = { path = "crates/hanji-testkit" }
 
 # One immutable renderer source keeps PPTX and DOCX layout types compatible.
-# sinteric/rdocx#32 (f224616, main): any zune-jpeg 0.5 release, on top of the
-# tensorbee/rdocx S99 and S99.1 sprint sync of sinteric/rdocx#31.
-rdocx = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
-rpptx = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
-rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
-rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
-oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
-oxml-pdf = { git = "https://github.com/sinteric/rdocx", rev = "f2246160a7746d9adc8d54a6e72370db5d79f9a4", default-features = false }
+# sinteric/rdocx#33 (04c1bf9, sync branch): the tensorbee/rdocx S99.2 and S99.3
+# sprint sync, on top of the zune-jpeg 0.5 change of sinteric/rdocx#32.
+rdocx = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
+rpptx = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
+rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
+rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
+oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
+oxml-pdf = { git = "https://github.com/sinteric/rdocx", rev = "04c1bf90b650f63a6bd32e984a87ce84b0372e9b", default-features = false }
 # A snapshot (docs/fork-sync.md) of sinteric/rhwp#15 (b587b25, main): any zune-core 0.5 release, on top of the edwardkim/rhwp 0.9.3 sync of sinteric/rhwp#14.
 rhwp = { git = "https://github.com/sinteric/rhwp", rev = "e379f68295b82293ba50f83d64248ffb59821f59", default-features = false }
 
