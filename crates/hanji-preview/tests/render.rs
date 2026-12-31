@@ -415,7 +415,7 @@ fn an_unsupported_picture_is_reported_instead_of_silently_omitted() {
         .unwrap();
     let name = media.name.clone();
     media.data = base64::engine::general_purpose::STANDARD
-        .decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+        .decode("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
         .unwrap();
     let types = parts
         .iter_mut()
@@ -425,13 +425,13 @@ fn an_unsupported_picture_is_reported_instead_of_silently_omitted() {
         .unwrap()
         .replace(
             "</Types>",
-            &format!("<Override PartName=\"/{name}\" ContentType=\"image/gif\"/></Types>"),
+            &format!("<Override PartName=\"/{name}\" ContentType=\"image/webp\"/></Types>"),
         )
         .into_bytes();
     let mut ws = Workspace::new(MemStorage::new());
     let id = ws
         .open_bytes(
-            "gif.pptx",
+            "webp.pptx",
             &hanji_package::package::write(&parts).unwrap(),
             None,
         )

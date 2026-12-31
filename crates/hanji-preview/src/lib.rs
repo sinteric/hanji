@@ -2313,6 +2313,7 @@ mod tests {
             origin: run.origin,
             font_id: old,
             font_size: run.font_size,
+            horizontal_scale: None,
             glyph_ids: run.glyph_ids.clone(),
             x_advances: run.advances.clone(),
             y_advances: vec![0.0; 3],
