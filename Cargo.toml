@@ -22,14 +22,15 @@ hanji-package = { path = "crates/hanji-package" }
 hanji-testkit = { path = "crates/hanji-testkit" }
 
 # One immutable renderer source keeps PPTX and DOCX layout types compatible.
-# sinteric/rdocx#35 (ee2b776, main): symbols in their own font (#34) and the gap
-# beside Hangul as in Word (#35), on top of the tensorbee/rdocx S99.3 sync (#33).
-rdocx = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
-rpptx = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
-rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
-rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
-oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
-oxml-pdf = { git = "https://github.com/sinteric/rdocx", rev = "ee2b7767b28e9a78e36ca166aadd9b28c10d2f14", default-features = false }
+# sinteric/rdocx#36 (a457f32, main): spaced cells, digits in Hangul and superscripts
+# as in Word (#36), symbols in their own font (#34) and the gap beside Hangul as in
+# Word (#35), on top of the tensorbee/rdocx S99.3 sync (#33).
+rdocx = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
+rpptx = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
+rpptx-render = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
+rpptx-layout = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
+oxml-layout = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
+oxml-pdf = { git = "https://github.com/sinteric/rdocx", rev = "a457f320b33894af9d57ec7347bc55370d7f4677", default-features = false }
 # A snapshot (docs/fork-sync.md) of sinteric/rhwp#15 (b587b25, main): any zune-core 0.5 release, on top of the edwardkim/rhwp 0.9.3 sync of sinteric/rhwp#14.
 rhwp = { git = "https://github.com/sinteric/rhwp", rev = "e379f68295b82293ba50f83d64248ffb59821f59", default-features = false }
 
